@@ -2,131 +2,1564 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>史萊姆高塔衝刺｜史萊姆施工中</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>解壓因式泡泡｜一元二次五關試煉 - 史萊姆冒險基地</title>
   <style>
-    * { box-sizing: border-box; }
-    html, body {
+    :root {
+      --bg-deep: #070b19;
+      --bg-indigo: #111936;
+      --bg-card: rgba(20, 29, 63, 0.85);
+      --border-glow: rgba(124, 92, 255, 0.35);
+      --purple-main: #8b5cf6;
+      --purple-light: #a78bfa;
+      --teal-main: #14b8a6;
+      --teal-glow: #2dd4bf;
+      --gold-main: #f59e0b;
+      --gold-light: #fbbf24;
+      --danger-main: #f43f5e;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
       margin: 0;
       padding: 0;
-      min-height: 100dvh;
-      background: radial-gradient(circle at 50% 20%, #1e2b63 0%, #090d1f 75%);
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 15%, #1b2554 0%, #0b1026 55%, #050814 100%);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 背景星塵與魔法光暈 */
+    .bg-stars {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        radial-gradient(2px 2px at 15% 25%, rgba(255,255,255,0.4) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 75% 18%, rgba(45,212,191,0.5) 50%, transparent 100%),
+        radial-gradient(2px 2px at 85% 65%, rgba(167,139,250,0.45) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 30% 80%, rgba(251,191,36,0.4) 50%, transparent 100%);
+    }
+
+    /* 頂部導覽列 */
+    header.top-bar {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: rgba(11, 16, 38, 0.82);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-glow);
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(139, 92, 246, 0.18);
+      border: 1px solid rgba(167, 139, 250, 0.45);
+      color: #e2e8f0;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn-back:hover, .btn-back:active {
+      background: rgba(139, 92, 246, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .hud-pill.gold {
+      border-color: rgba(245, 158, 11, 0.45);
+      color: var(--gold-light);
+    }
+
+    .hud-pill.star {
+      border-color: rgba(45, 212, 191, 0.45);
+      color: var(--teal-glow);
+    }
+
+    .btn-sound {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(30, 41, 59, 0.8);
       color: #f8fafc;
-      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      font-size: 1rem;
+      cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
     }
-    .card {
-      width: 100%;
-      max-width: 420px;
-      background: rgba(17, 25, 58, 0.92);
-      border: 1.5px solid rgba(125, 211, 252, 0.42);
-      border-radius: 24px;
-      padding: 24px 20px;
-      text-align: center;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
-    }
-    .badge {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 900;
-      color: #fde68a;
-      background: rgba(168, 85, 247, 0.35);
-      border: 1px solid rgba(251, 191, 36, 0.45);
-      padding: 3px 12px;
-      border-radius: 999px;
-      margin-bottom: 12px;
-    }
-    .slime-wrap {
+
+    /* 主容器 */
+    main.app-container {
       position: relative;
-      width: 96px;
-      height: 78px;
-      margin: 8px auto 14px;
-      animation: bounceSlime 1.6s ease-in-out infinite;
-    }
-    @keyframes bounceSlime {
-      0%, 100% { transform: translateY(0) scale(1, 1); }
-      50% { transform: translateY(-10px) scale(0.95, 1.06); }
-    }
-    .slime-blob {
+      z-index: 10;
+      flex: 1;
       width: 100%;
-      height: 100%;
-      border-radius: 50% 50% 38% 38% / 64% 64% 34% 34%;
-      background: linear-gradient(155deg, #bae6fd 0%, #38bdf8 55%, #0369a1 100%);
-      box-shadow: inset 0 -8px 14px rgba(8, 15, 40, 0.35), inset 5px 7px 13px rgba(255, 255, 255, 0.88), 0 0 24px rgba(56, 189, 248, 0.55);
-      position: relative;
-    }
-    .helmet {
-      position: absolute;
-      top: -16px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 24px;
-    }
-    .eyes {
-      position: absolute;
-      top: 32px;
-      left: 50%;
-      transform: translateX(-50%);
+      max-width: 780px;
+      margin: 0 auto;
       display: flex;
-      gap: 20px;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 10px 14px 14px;
     }
-    .eyes span {
-      width: 9px;
-      height: 11px;
-      background: #0f172a;
-      border-radius: 50%;
+
+    /* 畫面切換區塊 */
+    .screen {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
     }
-    h1 {
-      margin: 0 0 6px;
-      font-size: 19px;
-      font-weight: 900;
+
+    .screen.active {
+      display: flex;
     }
-    p {
-      margin: 0 0 12px;
-      font-size: 13px;
-      color: #cbd5e1;
-      line-height: 1.55;
+
+    /* ================== 關卡選擇大廳畫面 ================== */
+    .lobby-hero {
+      text-align: center;
+      padding: 8px 0 12px;
+      flex-shrink: 0;
     }
-    .file-pill {
+
+    .badge-category {
       display: inline-block;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12.5px;
-      color: #67e8f9;
-      background: rgba(9, 13, 31, 0.9);
-      border: 1px solid rgba(125, 211, 252, 0.35);
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(20, 184, 166, 0.18);
+      border: 1px solid rgba(45, 212, 191, 0.45);
+      color: var(--teal-glow);
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .game-title {
+      font-size: clamp(1.3rem, 4.5vw, 1.75rem);
+      font-weight: 800;
+      background: linear-gradient(135deg, #ffffff 0%, #c4b5fd 55%, #5eead4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 0.5px;
+    }
+
+    .player-banner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 8px;
+      background: rgba(17, 25, 54, 0.75);
+      border: 1px solid rgba(139, 92, 246, 0.3);
+      border-radius: 16px;
+      padding: 8px 14px;
+    }
+
+    .slime-avatar-box {
+      width: 48px;
+      height: 44px;
+      flex-shrink: 0;
+      animation: slimeFloat 2.4s ease-in-out infinite;
+    }
+
+    @keyframes slimeFloat {
+      0%, 100% { transform: translateY(0) scale(1, 1); }
+      50% { transform: translateY(-4px) scale(1.04, 0.96); }
+    }
+
+    .player-info-text {
+      text-align: left;
+      font-size: 0.85rem;
+      line-height: 1.4;
+      color: var(--text-secondary);
+    }
+
+    .player-info-text strong {
+      color: #fff;
+      font-size: 0.95rem;
+    }
+
+    .stages-list {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .stage-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(24, 34, 72, 0.92), rgba(15, 22, 48, 0.95));
+      border: 1px solid rgba(139, 92, 246, 0.35);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+      color: var(--text-primary);
+    }
+
+    .stage-card:hover {
+      border-color: var(--teal-glow);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(20, 184, 166, 0.18);
+    }
+
+    .stage-card.cleared {
+      border-color: rgba(45, 212, 191, 0.55);
+    }
+
+    .stage-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .stage-num {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #6d28d9, #4f46e5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1rem;
+      flex-shrink: 0;
+      box-shadow: inset 0 1px 1px rgba(255,255,255,0.3);
+    }
+
+    .stage-card.cleared .stage-num {
+      background: linear-gradient(135deg, #0d9488, #059669);
+    }
+
+    .stage-meta h3 {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .stage-meta p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .stage-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .stage-status {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(139, 92, 246, 0.2);
+      color: var(--purple-light);
+    }
+
+    .stage-card.cleared .stage-status {
+      background: rgba(20, 184, 166, 0.22);
+      color: var(--teal-glow);
+    }
+
+    .stage-reward {
+      font-size: 0.75rem;
+      color: var(--gold-light);
+      font-weight: 600;
+    }
+
+    /* ================== 遊戲進行中畫面 ================== */
+    .game-status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-shrink: 0;
+    }
+
+    .hearts-box {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 1.05rem;
+    }
+
+    .progress-pill {
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #e2e8f0;
+    }
+
+    .combo-badge {
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(239, 68, 68, 0.25));
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      color: var(--gold-light);
+      opacity: 0;
+      transform: scale(0.9);
+      transition: all 0.2s ease;
+    }
+
+    .combo-badge.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* 題目展示面板 */
+    .question-board {
+      background: linear-gradient(180deg, rgba(23, 33, 71, 0.94) 0%, rgba(14, 21, 48, 0.96) 100%);
+      border: 1.5px solid rgba(139, 92, 246, 0.45);
+      border-radius: 20px;
+      padding: 12px 16px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      flex-shrink: 0;
+    }
+
+    .q-stage-tag {
+      font-size: 0.76rem;
+      color: var(--teal-glow);
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+
+    .q-equation {
+      font-size: clamp(1.35rem, 5vw, 1.9rem);
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 0.5px;
+      margin: 4px 0;
+      font-family: "Times New Roman", "Cambria Math", "Noto Sans TC", serif;
+    }
+
+    .q-equation sup {
+      font-size: 0.65em;
+    }
+
+    .q-prompt {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    /* 解題提示橫幅（答錯或卡關時顯示） */
+    .hint-banner {
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(244, 63, 94, 0.16);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      color: #fecdd3;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      display: none;
+      flex-shrink: 0;
+    }
+
+    .hint-banner.show {
+      display: block;
+      animation: fadeInDown 0.25s ease;
+    }
+
+    .hint-banner.success-tip {
+      background: rgba(20, 184, 166, 0.16);
+      border-color: rgba(45, 212, 191, 0.45);
+      color: #ccfbf1;
+    }
+
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 泡泡競技場 */
+    .bubble-arena {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      margin-top: 8px;
+      border-radius: 22px;
+      background: radial-gradient(circle at 50% 60%, rgba(30, 41, 82, 0.45), rgba(9, 13, 32, 0.65));
+      border: 1px dashed rgba(139, 92, 246, 0.28);
+      overflow: hidden;
+    }
+
+    /* 泡泡本體 */
+    .math-bubble {
+      position: absolute;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      padding: 8px;
+      font-weight: 800;
+      color: #ffffff;
+      background: radial-gradient(circle at 30% 28%,
+        rgba(255, 255, 255, 0.42) 0%,
+        rgba(139, 92, 246, 0.35) 35%,
+        rgba(20, 184, 166, 0.45) 85%,
+        rgba(167, 139, 250, 0.7) 100%);
+      box-shadow:
+        inset -6px -8px 16px rgba(20, 184, 166, 0.35),
+        inset 6px 6px 14px rgba(255, 255, 255, 0.45),
+        0 8px 20px rgba(7, 11, 25, 0.55);
+      border: 1.5px solid rgba(255, 255, 255, 0.48);
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+      touch-action: manipulation;
+    }
+
+    .math-bubble::before {
+      content: "";
+      position: absolute;
+      top: 14%;
+      left: 18%;
+      width: 24%;
+      height: 14%;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.65);
+      transform: rotate(-28deg);
+      pointer-events: none;
+    }
+
+    .math-bubble:hover {
+      transform: scale(1.06);
+      box-shadow:
+        inset -6px -8px 18px rgba(45, 212, 191, 0.5),
+        inset 6px 6px 16px rgba(255, 255, 255, 0.6),
+        0 0 22px rgba(45, 212, 191, 0.45);
+    }
+
+    .math-bubble:active {
+      transform: scale(0.93);
+    }
+
+    .math-bubble.pop-correct {
+      animation: bubblePop 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      pointer-events: none;
+    }
+
+    .math-bubble.shake-wrong {
+      animation: bubbleShake 0.4s ease;
+      background: radial-gradient(circle at 30% 28%,
+        rgba(255, 255, 255, 0.3) 0%,
+        rgba(244, 63, 94, 0.55) 65%,
+        rgba(190, 18, 60, 0.8) 100%);
+      border-color: #fda4af;
+    }
+
+    .math-bubble.highlight-answer {
+      border: 2.5px solid var(--teal-glow);
+      box-shadow: 0 0 24px rgba(45, 212, 191, 0.85);
+    }
+
+    @keyframes bubblePop {
+      0% { transform: scale(1); opacity: 1; }
+      45% { transform: scale(1.28); opacity: 0.85; }
+      100% { transform: scale(0.1); opacity: 0; }
+    }
+
+    @keyframes bubbleShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    .bubble-main-text {
+      font-size: clamp(0.88rem, 3.2vw, 1.08rem);
+      line-height: 1.25;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+      word-break: keep-all;
+    }
+
+    /* 粒子特效層 */
+    .particle {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      pointer-events: none;
+      animation: particleFly 0.55s ease-out forwards;
+    }
+
+    @keyframes particleFly {
+      0% { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+    }
+
+    /* 底部操作列 */
+    .arena-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-ghost {
+      padding: 7px 12px;
       border-radius: 10px;
-      padding: 6px 12px;
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(51, 65, 85, 0.85);
+      color: #fff;
+    }
+
+    /* ================== 結算畫面 ================== */
+    .result-card {
+      margin: auto;
+      width: 100%;
+      max-width: 440px;
+      background: linear-gradient(165deg, rgba(24, 34, 72, 0.96), rgba(12, 18, 42, 0.98));
+      border: 1.5px solid rgba(139, 92, 246, 0.5);
+      border-radius: 24px;
+      padding: 22px 20px;
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+    }
+
+    .result-icon {
+      font-size: 3rem;
+      margin-bottom: 6px;
+    }
+
+    .result-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .result-sub {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
       margin-bottom: 16px;
     }
-    .back-btn {
-      display: inline-block;
-      text-decoration: none;
-      background: linear-gradient(135deg, #34d399, #10b981);
-      border-bottom: 3px solid #047857;
-      color: #ffffff;
-      font-size: 14px;
-      font-weight: 900;
-      padding: 10px 20px;
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .result-stat {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.22);
       border-radius: 14px;
+      padding: 10px 6px;
+    }
+
+    .result-stat .label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .result-stat .val {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .result-stat .val.gold { color: var(--gold-light); }
+    .result-stat .val.teal { color: var(--teal-glow); }
+
+    .result-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #14b8a6, #0d9488);
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(20, 184, 166, 0.35);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 11px;
+      border-radius: 14px;
+      background: rgba(139, 92, 246, 0.22);
+      border: 1px solid rgba(167, 139, 250, 0.45);
+      color: #ede9fe;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(139, 92, 246, 0.35);
     }
   </style>
 </head>
 <body>
-  <div class="card">
-    <div class="badge">🚧 關卡施工中</div>
-    <div class="slime-wrap">
-      <div class="helmet">⛑️</div>
-      <div class="slime-blob">
-        <div class="eyes"><span></span><span></span></div>
-      </div>
+  <div class="bg-stars"></div>
+
+  <!-- 頂部固定導覽與大廳同步 HUD -->
+  <header class="top-bar">
+    <a href="./index.html" class="btn-back">← 回到冒險大廳</a>
+    <div class="hud-stats">
+      <div class="hud-pill star" title="累積總分">⭐ <span id="hudScore">0</span></div>
+      <div class="hud-pill gold" title="獲得金幣">🪙 <span id="hudCoins">0</span></div>
+      <button id="btnSound" class="btn-sound" title="切換音效" aria-label="切換音效">🔊</button>
     </div>
-    <h1>史萊姆正在努力施工中！</h1>
-    <p><strong>史萊姆高塔衝刺</strong><br />第二款數學關卡建置中，上傳同名檔案即可啟用。</p>
-    <div class="file-pill">未來正式檔名：game2.html</div><br />
-    <a class="back-btn" href="./index.html">← 回到冒險大廳</a>
-  </div>
+  </header>
+
+  <main class="app-container">
+    <!-- 畫面 1：五關試煉選擇大廳 -->
+    <section id="screenLobby" class="screen active">
+      <div class="lobby-hero">
+        <span class="badge-category">📐 代數｜國中八、九年級核心</span>
+        <h1 class="game-title">解壓因式泡泡｜一元二次五關試煉</h1>
+        <div class="player-banner">
+          <div id="slimeAvatarBox" class="slime-avatar-box"></div>
+          <div class="player-info-text">
+            <div>冒險者：<strong id="playerNameDisplay">冒險者</strong></div>
+            <div>最高通關：第 <strong id="bestStageDisplay">0</strong> / 5 關 ・ 點擊關卡開始戳泡泡！</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="stagesList" class="stages-list"></div>
+    </section>
+
+    <!-- 畫面 2：戳泡泡答題畫面 -->
+    <section id="screenGame" class="screen">
+      <div class="game-status-bar">
+        <div id="heartsBox" class="hearts-box">❤️❤️❤️</div>
+        <div id="progressPill" class="progress-pill">第 1 關 ・ 1 / 5 題</div>
+        <div id="comboBadge" class="combo-badge">🔥 2 連擊！</div>
+      </div>
+
+      <div class="question-board">
+        <div id="qStageTag" class="q-stage-tag">第 1 關：簡單因式分解型</div>
+        <div id="qEquation" class="q-equation">(x - 2)(x - 5) = 0</div>
+        <div id="qPrompt" class="q-prompt">戳破寫有「正確兩根解」的泡泡！</div>
+      </div>
+
+      <div id="hintBanner" class="hint-banner"></div>
+
+      <div id="bubbleArena" class="bubble-arena"></div>
+
+      <div class="arena-footer">
+        <button id="btnQuitStage" class="btn-ghost">↩ 放棄本關返回選單</button>
+        <button id="btnQuickHint" class="btn-ghost">💡 解題小提示</button>
+      </div>
+    </section>
+
+    <!-- 畫面 3：結算畫面 -->
+    <section id="screenResult" class="screen">
+      <div class="result-card">
+        <div id="resultIcon" class="result-icon">🏆</div>
+        <h2 id="resultTitle" class="result-title">試煉通關成功！</h2>
+        <p id="resultSub" class="result-sub">史萊姆成功吸收了所有因式能量！</p>
+
+        <div class="result-grid">
+          <div class="result-stat">
+            <div class="label">本關得分</div>
+            <div id="resStageScore" class="val teal">+150</div>
+          </div>
+          <div class="result-stat">
+            <div class="label">獲得金幣</div>
+            <div id="resStageCoins" class="val gold">+40 🪙</div>
+          </div>
+          <div class="result-stat">
+            <div class="label">最高紀錄</div>
+            <div id="resBestStage" class="val">第 1 關</div>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button id="btnNextStage" class="btn-primary">挑戰下一關 ➜</button>
+          <button id="btnBackToStages" class="btn-secondary">選擇其他關卡</button>
+          <a href="./index.html" class="btn-secondary">← 回到冒險大廳</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /* =========================================================================
+       1. 大廳資料連動與狀態管理 (slime_math_hub_v2 & quadratic_bubble_v1)
+       ========================================================================= */
+    const HUB_KEY = "slime_math_hub_v2";
+    const GAME_KEY = "quadratic_bubble_v1";
+    const COMPAT_KEY = "bubble_slime_adventure_v1";
+
+    const SLIME_SKINS = {
+      aqua:  { body: "#2dd4bf", dark: "#0f766e", highlight: "#ccfbf1", crown: false },
+      mint:  { body: "#4ade80", dark: "#15803d", highlight: "#dcfce7", crown: false },
+      berry: { body: "#f472b6", dark: "#be185d", highlight: "#fce7f3", crown: false },
+      royal: { body: "#a78bfa", dark: "#5b21b6", highlight: "#ede9fe", crown: true }
+    };
+
+    const STAGES_CONFIG = [
+      {
+        id: 1,
+        title: "第 1 關｜簡單因式分解型",
+        desc: "已分解形式 (x - p)(x - q) = 0 或 x² - a² = 0",
+        firstClearBonus: 30,
+        questionsCount: 5,
+        timeLimit: 0
+      },
+      {
+        id: 2,
+        title: "第 2 關｜十字交乘基礎型",
+        desc: "正係數一元二次方程式，找出兩數和與乘積",
+        firstClearBonus: 40,
+        questionsCount: 5,
+        timeLimit: 0
+      },
+      {
+        id: 3,
+        title: "第 3 關｜十字交乘進階型",
+        desc: "含負號與需要先移項整理成「= 0」的題型",
+        firstClearBonus: 50,
+        questionsCount: 5,
+        timeLimit: 0
+      },
+      {
+        id: 4,
+        title: "第 4 關｜乘法公式與公因式",
+        desc: "完全平方式（重根）、平方差與提出公因式",
+        firstClearBonus: 60,
+        questionsCount: 5,
+        timeLimit: 0
+      },
+      {
+        id: 5,
+        title: "第 5 關｜綜合試煉・限時連擊",
+        desc: "75 秒內混合挑戰所有題型，衝刺高分與金幣！",
+        firstClearBonus: 100,
+        questionsCount: 7,
+        timeLimit: 75
+      }
+    ];
+
+    let hubState = {
+      nickname: "冒險者",
+      equippedSkin: "aqua",
+      soundOn: true
+    };
+
+    let gameProgress = {
+      score: 0,
+      bestStage: 0,
+      coinsEarned: 0,
+      clearedStages: []
+    };
+
+    function loadAllData() {
+      try {
+        const rawHub = localStorage.getItem(HUB_KEY);
+        if (rawHub) {
+          const parsedHub = JSON.parse(rawHub);
+          if (parsedHub.nickname) hubState.nickname = parsedHub.nickname;
+          if (parsedHub.equippedSkin && SLIME_SKINS[parsedHub.equippedSkin]) {
+            hubState.equippedSkin = parsedHub.equippedSkin;
+          }
+          if (typeof parsedHub.soundOn === "boolean") {
+            hubState.soundOn = parsedHub.soundOn;
+          }
+        }
+      } catch (e) {
+        console.warn("讀取大廳資料異常，使用預設值", e);
+      }
+
+      try {
+        const rawGame = localStorage.getItem(GAME_KEY) || localStorage.getItem(COMPAT_KEY);
+        if (rawGame) {
+          const parsedGame = JSON.parse(rawGame);
+          gameProgress.score = Number(parsedGame.score) || 0;
+          gameProgress.bestStage = Number(parsedGame.bestStage) || 0;
+          gameProgress.coinsEarned = Number(parsedGame.coinsEarned) || 0;
+          gameProgress.clearedStages = Array.isArray(parsedGame.clearedStages) ? parsedGame.clearedStages : [];
+        }
+      } catch (e) {
+        console.warn("讀取遊戲進度異常，初始化新存檔", e);
+      }
+    }
+
+    function saveGameProgress() {
+      const payload = JSON.stringify(gameProgress);
+      try {
+        localStorage.setItem(GAME_KEY, payload);
+        localStorage.setItem(COMPAT_KEY, payload);
+      } catch (e) {
+        console.warn("儲存進度失敗", e);
+      }
+      updateHudUI();
+    }
+
+    function renderSlimeSVG(skinKey) {
+      const skin = SLIME_SKINS[skinKey] || SLIME_SKINS.aqua;
+      const crownSVG = skin.crown
+        ? `<path d="M18 11 L21 5 L25 9 L29 5 L32 11 Z" fill="#fbbf24" stroke="#d97706" stroke-width="1"/>`
+        : "";
+      return `
+        <svg viewBox="0 0 50 44" width="100%" height="100%">
+          ${crownSVG}
+          <path d="M8 31 C8 17, 17 11, 25 11 C33 11, 42 17, 42 31 C42 38, 35 41, 25 41 C15 41, 8 38, 8 31 Z"
+                fill="${skin.body}" stroke="${skin.dark}" stroke-width="2"/>
+          <ellipse cx="18" cy="18" rx="4.5" ry="2.5" transform="rotate(-22 18 18)" fill="${skin.highlight}" opacity="0.8"/>
+          <circle cx="19" cy="27" r="2.3" fill="#0f172a"/>
+          <circle cx="31" cy="27" r="2.3" fill="#0f172a"/>
+          <circle cx="19.7" cy="26.2" r="0.8" fill="#ffffff"/>
+          <circle cx="31.7" cy="26.2" r="0.8" fill="#ffffff"/>
+          <path d="M22 31 Q25 34 28 31" fill="none" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    function updateHudUI() {
+      document.getElementById("hudScore").textContent = gameProgress.score;
+      document.getElementById("hudCoins").textContent = gameProgress.coinsEarned;
+      document.getElementById("playerNameDisplay").textContent = hubState.nickname;
+      document.getElementById("bestStageDisplay").textContent = gameProgress.bestStage;
+      document.getElementById("btnSound").textContent = hubState.soundOn ? "🔊" : "🔇";
+      document.getElementById("slimeAvatarBox").innerHTML = renderSlimeSVG(hubState.equippedSkin);
+    }
+
+    /* =========================================================================
+       2. 輕量 Web Audio 音效合成器（泡泡爆破、答錯提示、通關音效）
+       ========================================================================= */
+    let audioCtx = null;
+
+    function playTone(type) {
+      if (!hubState.soundOn) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === "pop") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(420, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        } else if (type === "wrong") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(210, now);
+          osc.frequency.linearRampToValueAtTime(145, now + 0.22);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.start(now);
+          osc.stop(now + 0.24);
+        } else if (type === "clear") {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = "sine";
+            o.frequency.setValueAtTime(freq, now + idx * 0.08);
+            g.gain.setValueAtTime(0.16, now + idx * 0.08);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.25);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now + idx * 0.08);
+            o.stop(now + idx * 0.08 + 0.25);
+          });
+        }
+      } catch (e) {
+        // 忽略自動播放限制
+      }
+    }
+
+    /* =========================================================================
+       3. 一元二次方程式題庫動態生成器（確保數學嚴謹且無模稜兩可）
+       ========================================================================= */
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function formatRoots(r1, r2) {
+      if (r1 === r2) {
+        return `x = ${r1} (重根)`;
+      }
+      const sorted = [r1, r2].sort((a, b) => a - b);
+      return `x = ${sorted[0]} 或 ${sorted[1]}`;
+    }
+
+    function formatPoly(b, c) {
+      let str = "x<sup>2</sup>";
+      if (b === 1) str += " + x";
+      else if (b === -1) str += " - x";
+      else if (b > 0) str += ` + ${b}x`;
+      else if (b < 0) str += ` - ${Math.abs(b)}x`;
+
+      if (c > 0) str += ` + ${c}`;
+      else if (c < 0) str += ` - ${Math.abs(c)}`;
+      return str;
+    }
+
+    function generateDistractors(r1, r2, count = 3) {
+      const correctStr = formatRoots(r1, r2);
+      const set = new Set([correctStr]);
+      const candidates = [];
+
+      if (r1 === r2) {
+        candidates.push(formatRoots(-r1, -r1));
+        candidates.push(formatRoots(r1, -r1));
+        candidates.push(formatRoots(r1 + 1, r1 + 1));
+        candidates.push(formatRoots(r1 - 1, r1 - 1));
+        candidates.push(formatRoots(0, r1));
+      } else {
+        // 常見迷思：忘記變號、只變一個號、加錯常數
+        candidates.push(formatRoots(-r1, -r2));
+        candidates.push(formatRoots(-r1, r2));
+        candidates.push(formatRoots(r1, -r2));
+        candidates.push(formatRoots(r1 + 1, r2 - 1));
+        candidates.push(formatRoots(r1 - 1, r2 + 1));
+        candidates.push(formatRoots(0, r1 + r2));
+      }
+
+      for (const cand of candidates) {
+        if (!set.has(cand)) {
+          set.add(cand);
+          if (set.size === count + 1) break;
+        }
+      }
+
+      while (set.size < count + 1) {
+        const a = randInt(-7, 7);
+        const b = randInt(-7, 7);
+        set.add(formatRoots(a, b));
+      }
+
+      const arr = Array.from(set);
+      // 洗牌
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function generateQuestionForStage(stageId) {
+      // 第 5 關綜合試煉：隨機抽取 1~4 關題型
+      const actualType = stageId === 5 ? randInt(1, 4) : stageId;
+
+      if (actualType === 1) {
+        // 第 1 關：簡單因式分解型 (x - p)(x - q) = 0 或 x^2 - a^2 = 0
+        if (Math.random() < 0.65) {
+          let p = randInt(-6, 6);
+          let q = randInt(-6, 6);
+          while (p === 0 || q === 0 || p === q) {
+            p = randInt(-6, 6);
+            q = randInt(-6, 6);
+          }
+          const term1 = p > 0 ? `(x - ${p})` : `(x + ${Math.abs(p)})`;
+          const term2 = q > 0 ? `(x - ${q})` : `(x + ${Math.abs(q)})`;
+          return {
+            equationHTML: `${term1}${term2} = 0`,
+            prompt: "讓括號分別為 0，戳破正確的解泡泡！",
+            answer: formatRoots(p, q),
+            options: generateDistractors(p, q, 3),
+            hint: `令 ${term1} = 0 或 ${term2} = 0，移項記得要變號喔！`
+          };
+        } else {
+          const a = randInt(2, 9);
+          return {
+            equationHTML: `x<sup>2</sup> - ${a * a} = 0`,
+            prompt: "利用平方差或直接開平方，找出 x 的兩根！",
+            answer: formatRoots(-a, a),
+            options: generateDistractors(-a, a, 3),
+            hint: `x² = ${a * a}，正負平方根都要算進去，所以是 +${a} 和 -${a}。`
+          };
+        }
+      }
+
+      if (actualType === 2) {
+        // 第 2 關：十字交乘基礎型 (正根為主，即 b < 0, c > 0 或全正係數 b > 0, c > 0)
+        const positiveRoots = Math.random() < 0.5;
+        let r1 = randInt(1, 6);
+        let r2 = randInt(1, 6);
+        while (r1 === r2) r2 = randInt(1, 6);
+        if (!positiveRoots) {
+          r1 = -r1;
+          r2 = -r2;
+        }
+        const b = -(r1 + r2);
+        const c = r1 * r2;
+        return {
+          equationHTML: `${formatPoly(b, c)} = 0`,
+          prompt: "用十字交乘分解後，戳破正確的解！",
+          answer: formatRoots(r1, r2),
+          options: generateDistractors(r1, r2, 3),
+          hint: `找兩數相乘為 ${c}、相加為 ${b}，因式分解後再令括號為 0（記得變號）。`
+        };
+      }
+
+      if (actualType === 3) {
+        // 第 3 關：十字交乘進階型（一正一負根，或需先移項整理成 = 0）
+        let r1 = randInt(2, 7);
+        let r2 = -randInt(1, 6);
+        while (r1 + r2 === 0) r2 = -randInt(1, 6);
+        const b = -(r1 + r2);
+        const c = r1 * r2; // 必為負數
+
+        if (Math.random() < 0.5) {
+          return {
+            equationHTML: `${formatPoly(b, c)} = 0`,
+            prompt: "注意正負號！找出正確的兩根解",
+            answer: formatRoots(r1, r2),
+            options: generateDistractors(r1, r2, 3),
+            hint: `常數項 ${c} 為負，代表分解出的兩數「一正一負」，相加要等於 ${b}。`
+          };
+        } else {
+          // 移項型：x^2 + bx = -c
+          const rhs = -c;
+          return {
+            equationHTML: `${formatPoly(b, 0)} = ${rhs}`,
+            prompt: "先移項整理成「= 0」，再求 x 的解！",
+            answer: formatRoots(r1, r2),
+            options: generateDistractors(r1, r2, 3),
+            hint: `先把右邊的 ${rhs} 移項到左邊變成 ${formatPoly(b, c)} = 0，再做十字交乘！`
+          };
+        }
+      }
+
+      // 第 4 關：平方差 / 完全平方式（重根）/ 提出公因式
+      const subType = randInt(1, 3);
+      if (subType === 1) {
+        // 完全平方式 (x - a)^2 = 0
+        let a = randInt(-7, 7);
+        while (a === 0) a = randInt(-7, 7);
+        const b = -2 * a;
+        const c = a * a;
+        return {
+          equationHTML: `${formatPoly(b, c)} = 0`,
+          prompt: "觀察完全平方式，戳破正確的解！",
+          answer: formatRoots(a, a),
+          options: generateDistractors(a, a, 3),
+          hint: `這是完全平方式 (x ${a > 0 ? "-" : "+"} ${Math.abs(a)})² = 0，兩根相同稱為重根 x = ${a}。`
+        };
+      } else if (subType === 2) {
+        // 提出公因式 x^2 + bx = 0
+        let r = randInt(-8, 8);
+        while (r === 0) r = randInt(-8, 8);
+        const b = -r;
+        return {
+          equationHTML: `${formatPoly(b, 0)} = 0`,
+          prompt: "別把 x 約掉！先提出公因式 x 再求解",
+          answer: formatRoots(0, r),
+          options: generateDistractors(0, r, 3),
+          hint: `提出公因式得 x(x ${b > 0 ? "+" : "-"} ${Math.abs(b)}) = 0，所以 x = 0 或 x = ${r}。`
+        };
+      } else {
+        // 係數平方差 (2x)^2 - b^2 = 0 或 x^2 - a^2 = 0
+        const a = randInt(3, 11);
+        return {
+          equationHTML: `x<sup>2</sup> = ${a * a}`,
+          prompt: "移項用平方差公式，找出兩個解！",
+          answer: formatRoots(-a, a),
+          options: generateDistractors(-a, a, 3),
+          hint: `移項得 x² - ${a * a} = (x + ${a})(x - ${a}) = 0，故 x = -${a} 或 ${a}。`
+        };
+      }
+    }
+
+    /* =========================================================================
+       4. 遊戲核心流程與物理漂浮泡泡動畫
+       ========================================================================= */
+    let currentSession = {
+      stageId: 1,
+      qIndex: 0,
+      totalQ: 5,
+      hearts: 3,
+      combo: 0,
+      stageScore: 0,
+      currentQ: null,
+      locked: false,
+      timeLeft: 0,
+      timerInterval: null
+    };
+
+    let bubbleEntities = [];
+    let animFrameId = null;
+
+    function switchScreen(screenId) {
+      document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
+      document.getElementById(screenId).classList.add("active");
+    }
+
+    function renderStagesLobby() {
+      const container = document.getElementById("stagesList");
+      container.innerHTML = "";
+
+      STAGES_CONFIG.forEach(st => {
+        const isCleared = gameProgress.clearedStages.includes(st.id);
+        const card = document.createElement("button");
+        card.className = `stage-card ${isCleared ? "cleared" : ""}`;
+        card.innerHTML = `
+          <div class="stage-left">
+            <div class="stage-num">${isCleared ? "✓" : st.id}</div>
+            <div class="stage-meta">
+              <h3>${st.title}</h3>
+              <p>${st.desc}</p>
+            </div>
+          </div>
+          <div class="stage-right">
+            <span class="stage-status">${isCleared ? "已通關" : "點擊挑戰"}</span>
+            <span class="stage-reward">${isCleared ? "重玩賺分" : `首通 +${st.firstClearBonus} 🪙`}</span>
+          </div>
+        `;
+        card.addEventListener("click", () => startStage(st.id));
+        container.appendChild(card);
+      });
+    }
+
+    function startStage(stageId) {
+      const config = STAGES_CONFIG.find(s => s.id === stageId);
+      if (!config) return;
+
+      stopTimersAndAnim();
+
+      currentSession = {
+        stageId: config.id,
+        qIndex: 0,
+        totalQ: config.questionsCount,
+        hearts: 3,
+        combo: 0,
+        stageScore: 0,
+        currentQ: null,
+        locked: false,
+        timeLeft: config.timeLimit,
+        timerInterval: null
+      };
+
+      switchScreen("screenGame");
+      updateGameStatusUI();
+
+      if (config.timeLimit > 0) {
+        currentSession.timerInterval = setInterval(() => {
+          currentSession.timeLeft--;
+          updateGameStatusUI();
+          if (currentSession.timeLeft <= 0) {
+            finishStage(false, "時間到！綜合試煉挑戰結束");
+          }
+        }, 1000);
+      }
+
+      loadNextQuestion();
+    }
+
+    function stopTimersAndAnim() {
+      if (currentSession.timerInterval) {
+        clearInterval(currentSession.timerInterval);
+        currentSession.timerInterval = null;
+      }
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+    }
+
+    function updateGameStatusUI() {
+      const config = STAGES_CONFIG.find(s => s.id === currentSession.stageId);
+      const heartsStr = "❤️".repeat(Math.max(0, currentSession.hearts)) + "🖤".repeat(Math.max(0, 3 - currentSession.hearts));
+      document.getElementById("heartsBox").textContent = heartsStr;
+
+      if (config && config.timeLimit > 0) {
+        document.getElementById("progressPill").textContent = `⏱️ ${currentSession.timeLeft}s ・ ${currentSession.qIndex + 1}/${currentSession.totalQ} 題`;
+      } else {
+        document.getElementById("progressPill").textContent = `第 ${currentSession.stageId} 關 ・ ${currentSession.qIndex + 1}/${currentSession.totalQ} 題`;
+      }
+
+      const comboBadge = document.getElementById("comboBadge");
+      if (currentSession.combo >= 2) {
+        comboBadge.textContent = `🔥 ${currentSession.combo} 連擊！`;
+        comboBadge.classList.add("visible");
+      } else {
+        comboBadge.classList.remove("visible");
+      }
+    }
+
+    function loadNextQuestion() {
+      if (currentSession.qIndex >= currentSession.totalQ) {
+        finishStage(true);
+        return;
+      }
+
+      currentSession.locked = false;
+      const config = STAGES_CONFIG.find(s => s.id === currentSession.stageId);
+      const q = generateQuestionForStage(currentSession.stageId);
+      currentSession.currentQ = q;
+
+      document.getElementById("qStageTag").textContent = config.title;
+      document.getElementById("qEquation").innerHTML = q.equationHTML;
+      document.getElementById("qPrompt").textContent = q.prompt;
+
+      const hintBanner = document.getElementById("hintBanner");
+      hintBanner.className = "hint-banner";
+      hintBanner.textContent = "";
+
+      updateGameStatusUI();
+      spawnBubbles(q.options, q.answer);
+    }
+
+    function spawnBubbles(options, correctAnswer) {
+      const arena = document.getElementById("bubbleArena");
+      arena.innerHTML = "";
+      bubbleEntities = [];
+
+      const rect = arena.getBoundingClientRect();
+      const width = rect.width || 340;
+      const height = rect.height || 320;
+
+      // 依容器大小決定泡泡直徑，確保手機與桌機都好點擊且不重疊
+      const size = Math.max(88, Math.min(126, Math.floor(Math.min(width, height) * 0.34)));
+
+      // 預設四象限安全初始位置，避免一開始就重疊
+      const anchors = [
+        { x: width * 0.27, y: height * 0.28 },
+        { x: width * 0.73, y: height * 0.28 },
+        { x: width * 0.27, y: height * 0.72 },
+        { x: width * 0.73, y: height * 0.72 }
+      ];
+
+      options.forEach((optText, idx) => {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = "math-bubble";
+        el.style.width = `${size}px`;
+        el.style.height = `${size}px`;
+        el.innerHTML = `<span class="bubble-main-text">${optText}</span>`;
+
+        const isCorrect = optText === correctAnswer;
+        el.dataset.correct = isCorrect ? "1" : "0";
+
+        const anchor = anchors[idx % anchors.length];
+        const x = Math.max(size / 2 + 8, Math.min(width - size / 2 - 8, anchor.x + randInt(-14, 14)));
+        const y = Math.max(size / 2 + 8, Math.min(height - size / 2 - 8, anchor.y + randInt(-14, 14)));
+
+        const speed = 0.45 + currentSession.stageId * 0.08;
+        const angle = Math.random() * Math.PI * 2;
+
+        const entity = {
+          el,
+          x,
+          y,
+          r: size / 2,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          isCorrect,
+          popped: false
+        };
+
+        el.addEventListener("click", (e) => handleBubbleClick(entity, e));
+        arena.appendChild(el);
+        bubbleEntities.push(entity);
+      });
+
+      startBubbleLoop();
+    }
+
+    function startBubbleLoop() {
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      const arena = document.getElementById("bubbleArena");
+
+      function step() {
+        const w = arena.clientWidth;
+        const h = arena.clientHeight;
+        if (w > 0 && h > 0) {
+          for (let i = 0; i < bubbleEntities.length; i++) {
+            const b = bubbleEntities[i];
+            if (b.popped) continue;
+
+            b.x += b.vx;
+            b.y += b.vy;
+
+            const pad = 6;
+            if (b.x - b.r < pad) { b.x = b.r + pad; b.vx = Math.abs(b.vx); }
+            if (b.x + b.r > w - pad) { b.x = w - b.r - pad; b.vx = -Math.abs(b.vx); }
+            if (b.y - b.r < pad) { b.y = b.r + pad; b.vy = Math.abs(b.vy); }
+            if (b.y + b.r > h - pad) { b.y = h - b.r - pad; b.vy = -Math.abs(b.vy); }
+
+            // 泡泡間彈性碰撞，避免文字互相遮擋
+            for (let j = i + 1; j < bubbleEntities.length; j++) {
+              const b2 = bubbleEntities[j];
+              if (b2.popped) continue;
+              const dx = b2.x - b.x;
+              const dy = b2.y - b.y;
+              const dist = Math.hypot(dx, dy);
+              const minDist = b.r + b2.r + 8;
+              if (dist > 0 && dist < minDist) {
+                const overlap = (minDist - dist) / 2;
+                const nx = dx / dist;
+                const ny = dy / dist;
+                b.x -= nx * overlap;
+                b.y -= ny * overlap;
+                b2.x += nx * overlap;
+                b2.y += ny * overlap;
+
+                const tempVx = b.vx;
+                const tempVy = b.vy;
+                b.vx = b2.vx;
+                b.vy = b2.vy;
+                b2.vx = tempVx;
+                b2.vy = tempVy;
+              }
+            }
+
+            b.el.style.left = `${b.x - b.r}px`;
+            b.el.style.top = `${b.y - b.r}px`;
+          }
+        }
+        animFrameId = requestAnimationFrame(step);
+      }
+
+      animFrameId = requestAnimationFrame(step);
+    }
+
+    function spawnParticles(x, y, color) {
+      const arena = document.getElementById("bubbleArena");
+      for (let i = 0; i < 12; i++) {
+        const p = document.createElement("div");
+        p.className = "particle";
+        p.style.left = `${x}px`;
+        p.style.top = `${y}px`;
+        p.style.background = color;
+        const angle = (Math.PI * 2 * i) / 12;
+        const dist = randInt(35, 75);
+        p.style.setProperty("--dx", `${Math.cos(angle) * dist}px`);
+        p.style.setProperty("--dy", `${Math.sin(angle) * dist}px`);
+        arena.appendChild(p);
+        setTimeout(() => p.remove(), 580);
+      }
+    }
+
+    function handleBubbleClick(entity) {
+      if (currentSession.locked || entity.popped) return;
+
+      if (entity.isCorrect) {
+        currentSession.locked = true;
+        entity.popped = true;
+        entity.el.classList.add("pop-correct");
+        playTone("pop");
+        spawnParticles(entity.x, entity.y, "#2dd4bf");
+
+        currentSession.combo++;
+        const gained = 30 + Math.min(currentSession.combo - 1, 5) * 10;
+        currentSession.stageScore += gained;
+        gameProgress.score += gained;
+        saveGameProgress();
+        updateGameStatusUI();
+
+        const hintBanner = document.getElementById("hintBanner");
+        hintBanner.className = "hint-banner show success-tip";
+        hintBanner.textContent = `✨ 答對了！正解為「${currentSession.currentQ.answer}」（+${gained} 分）`;
+
+        setTimeout(() => {
+          currentSession.qIndex++;
+          loadNextQuestion();
+        }, 720);
+      } else {
+        // 答錯處理：溫和提示、扣愛心、連擊歸零，並顯示關鍵解題步驟
+        currentSession.locked = true;
+        entity.el.classList.add("shake-wrong");
+        playTone("wrong");
+        spawnParticles(entity.x, entity.y, "#f43f5e");
+
+        currentSession.combo = 0;
+        currentSession.hearts--;
+        updateGameStatusUI();
+
+        // 高亮正確泡泡讓學生看清楚正解
+        bubbleEntities.forEach(b => {
+          if (b.isCorrect) b.el.classList.add("highlight-answer");
+        });
+
+        const hintBanner = document.getElementById("hintBanner");
+        hintBanner.className = "hint-banner show";
+        hintBanner.innerHTML = `💡 <strong>差一點！</strong> ${currentSession.currentQ.hint}（正解：<strong>${currentSession.currentQ.answer}</strong>）`;
+
+        setTimeout(() => {
+          entity.el.classList.remove("shake-wrong");
+          if (currentSession.hearts <= 0) {
+            finishStage(false, "愛心用完囉！看看解題提示再挑戰一次吧！");
+          } else {
+            currentSession.qIndex++;
+            loadNextQuestion();
+          }
+        }, 1750);
+      }
+    }
+
+    function finishStage(isVictory, customMsg = "") {
+      stopTimersAndAnim();
+      const config = STAGES_CONFIG.find(s => s.id === currentSession.stageId);
+      let earnedCoins = Math.floor(currentSession.stageScore * 0.2);
+
+      if (isVictory) {
+        playTone("clear");
+        const isFirstClear = !gameProgress.clearedStages.includes(config.id);
+        if (isFirstClear) {
+          gameProgress.clearedStages.push(config.id);
+          earnedCoins += config.firstClearBonus;
+        }
+        if (config.id > gameProgress.bestStage) {
+          gameProgress.bestStage = config.id;
+        }
+      }
+
+      gameProgress.coinsEarned += earnedCoins;
+      saveGameProgress();
+
+      document.getElementById("resultIcon").textContent = isVictory ? "🏆" : "💧";
+      document.getElementById("resultTitle").textContent = isVictory
+        ? `${config.title.split("｜")[0]} 通關成功！`
+        : "差一點就過關了！";
+      document.getElementById("resultSub").textContent = isVictory
+        ? "太棒了！你已掌握這關的一元二次方程式技巧！"
+        : (customMsg || "別氣餒，記住移項與變號規則再試一次！");
+
+      document.getElementById("resStageScore").textContent = `+${currentSession.stageScore}`;
+      document.getElementById("resStageCoins").textContent = `+${earnedCoins} 🪙`;
+      document.getElementById("resBestStage").textContent = `第 ${gameProgress.bestStage} 關`;
+
+      const btnNext = document.getElementById("btnNextStage");
+      if (isVictory && config.id < 5) {
+        btnNext.textContent = `挑戰第 ${config.id + 1} 關 ➜`;
+        btnNext.onclick = () => startStage(config.id + 1);
+      } else {
+        btnNext.textContent = "再挑戰一次本關 ↻";
+        btnNext.onclick = () => startStage(config.id);
+      }
+
+      renderStagesLobby();
+      switchScreen("screenResult");
+    }
+
+    /* =========================================================================
+       5. 事件綁定與啟動初始化
+       ========================================================================= */
+    document.getElementById("btnSound").addEventListener("click", () => {
+      hubState.soundOn = !hubState.soundOn;
+      updateHudUI();
+    });
+
+    document.getElementById("btnQuitStage").addEventListener("click", () => {
+      stopTimersAndAnim();
+      renderStagesLobby();
+      switchScreen("screenLobby");
+    });
+
+    document.getElementById("btnQuickHint").addEventListener("click", () => {
+      if (!currentSession.currentQ) return;
+      const hintBanner = document.getElementById("hintBanner");
+      hintBanner.className = "hint-banner show success-tip";
+      hintBanner.innerHTML = `💡 <strong>提示：</strong> ${currentSession.currentQ.hint}`;
+    });
+
+    document.getElementById("btnBackToStages").addEventListener("click", () => {
+      renderStagesLobby();
+      switchScreen("screenLobby");
+    });
+
+    // 初始化載入
+    loadAllData();
+    updateHudUI();
+    renderStagesLobby();
+  </script>
 </body>
 </html>
