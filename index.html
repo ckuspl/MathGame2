@@ -262,6 +262,46 @@
       pointer-events: none;
     }
 
+    /* Arena Random Items: Sparkle & Mini Lightning */
+    .arena-prop {
+      position: absolute;
+      left: 50%;
+      top: 52%;
+      width: 34px;
+      height: 34px;
+      margin-left: -17px;
+      margin-top: -17px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 10;
+      animation: propPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1), propBob 1.3s ease-in-out infinite alternate;
+    }
+
+    .arena-prop.spark {
+      background: radial-gradient(circle, rgba(254, 240, 138, 0.96) 0%, rgba(250, 204, 21, 0.48) 55%, transparent 76%);
+      box-shadow: 0 0 18px rgba(253, 224, 71, 0.85);
+      font-size: 18px;
+    }
+
+    .arena-prop.bolt {
+      background: radial-gradient(circle, rgba(192, 132, 252, 0.92) 0%, rgba(56, 189, 248, 0.42) 55%, transparent 76%);
+      box-shadow: 0 0 18px rgba(168, 85, 247, 0.85);
+      font-size: 19px;
+    }
+
+    @keyframes propPopIn {
+      0% { transform: translate(var(--px, 0px), var(--py, 0px)) scale(0.2); opacity: 0; }
+      100% { transform: translate(var(--px, 0px), var(--py, 0px)) scale(1); opacity: 1; }
+    }
+
+    @keyframes propBob {
+      from { margin-top: -19px; }
+      to { margin-top: -14px; }
+    }
+
     .slime-actor {
       position: absolute;
       left: 50%;
@@ -290,7 +330,32 @@
         0 0 22px rgba(56, 189, 248, 0.55);
       position: relative;
       transform-origin: bottom center;
-      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    /* Glow state when touching a sparkle */
+    .slime-actor.glowing .slime-body {
+      filter: brightness(1.42) saturate(1.25);
+      box-shadow:
+        inset 0 0 18px rgba(255, 255, 255, 0.98),
+        0 0 34px rgba(253, 224, 71, 0.95),
+        0 0 54px rgba(125, 211, 252, 0.85);
+    }
+
+    /* Charred / shocked state when touching a mini lightning bolt */
+    .slime-actor.shocked .slime-body {
+      background: linear-gradient(155deg, #52525b 0%, #27272a 58%, #09090b 100%) !important;
+      box-shadow:
+        inset 0 -6px 12px rgba(0, 0, 0, 0.75),
+        inset 4px 5px 9px rgba(161, 161, 170, 0.35),
+        0 0 24px rgba(250, 204, 21, 0.75);
+      animation: shockJitter 0.11s linear 5;
+    }
+
+    @keyframes shockJitter {
+      0% { margin-left: -3px; }
+      50% { margin-left: 3px; }
+      100% { margin-left: 0; }
     }
 
     .slime-body::before {
@@ -303,6 +368,10 @@
       top: 12px;
       left: 16px;
       transform: rotate(-18deg);
+    }
+
+    .slime-actor.shocked .slime-body::before {
+      opacity: 0.25;
     }
 
     .crown-prop {
@@ -351,15 +420,32 @@
       left: 2px;
     }
 
-    .slime-actor.happy .s-eye {
+    .slime-actor.happy .s-eye,
+    .slime-actor.glowing .s-eye {
       height: 5px;
       border-radius: 10px 10px 0 0;
       background: transparent;
       border-top: 2.8px solid #0f172a;
     }
 
-    .slime-actor.happy .s-eye::after {
+    .slime-actor.happy .s-eye::after,
+    .slime-actor.glowing .s-eye::after {
       display: none;
+    }
+
+    .slime-actor.shocked .s-eye {
+      width: 11px;
+      height: 11px;
+      background: #fef08a;
+      border: 2px solid #09090b;
+    }
+
+    .slime-actor.shocked .s-eye::after {
+      width: 4px;
+      height: 4px;
+      background: #09090b;
+      top: 2px;
+      left: 2px;
     }
 
     .s-smile {
@@ -369,11 +455,20 @@
       border-radius: 0 0 10px 10px;
     }
 
-    .slime-actor.happy .s-smile {
+    .slime-actor.happy .s-smile,
+    .slime-actor.glowing .s-smile {
       height: 8px;
       background: #fb7185;
       border: 2px solid #0f172a;
       border-radius: 2px 2px 10px 10px;
+    }
+
+    .slime-actor.shocked .s-smile {
+      width: 14px;
+      height: 6px;
+      border: none;
+      border-top: 2.5px solid #fef08a;
+      border-radius: 8px 8px 0 0;
     }
 
     .slime-shadow {
@@ -813,6 +908,7 @@
           <div class="slime-arena" id="slimeArena">
             <div class="alchemy-circle"></div>
             <div class="altar-disc"></div>
+            <div id="arenaPropsLayer"></div>
 
             <div class="slime-actor" id="slimeActor">
               <div class="mini-emote" id="miniEmote">✨ 準備出發！</div>
@@ -1175,19 +1271,116 @@
         el.textContent = text || EMOTES[Math.floor(Math.random() * EMOTES.length)];
         el.classList.add("show");
         clearTimeout(triggerEmote._t);
-        triggerEmote._t = setTimeout(() => el.classList.remove("show"), 1100);
+        triggerEmote._t = setTimeout(() => el.classList.remove("show"), 1200);
       }
 
-      // Slime Drag & Bounce Physics
+      // Slime Drag, Gentle Autonomous Hopping & Spark/Lightning Mini-Interactions
       const slimeActor = document.getElementById("slimeActor");
       const slimeBody = document.getElementById("slimeBody");
       const slimeShadow = document.getElementById("slimeShadow");
       const slimeArena = document.getElementById("slimeArena");
+      const arenaPropsLayer = document.getElementById("arenaPropsLayer");
 
       let posX = 0, posY = 0, velX = 0, velY = 0;
       let squashX = 1, squashY = 1, squashVelX = 0, squashVelY = 0;
       let isDragging = false, dragMoved = false;
       let pointerId = null, lastClientX = 0, lastClientY = 0, lastMoveTime = 0;
+
+      // Autonomous peaceful hopping state
+      let nextAutoHopAt = performance.now() + 1400;
+      let autoHopDir = 1;
+      let shockedUntil = 0;
+      let glowTimer = null;
+      let shockTimer = null;
+
+      // Random arena props (sparkles & mini lightning bolts)
+      const activeProps = [];
+      let nextPropSpawnAt = performance.now() + 900;
+
+      function spawnArenaProp() {
+        if (activeProps.length >= 3) return;
+        const arenaRect = slimeArena.getBoundingClientRect();
+        const spanX = Math.max(55, Math.min(125, (arenaRect.width || 320) * 0.3));
+        const spanY = Math.max(24, Math.min(48, (arenaRect.height || 170) * 0.22));
+        const type = Math.random() < 0.62 ? "spark" : "bolt";
+        const px = (Math.random() * 2 - 1) * spanX;
+        const py = (Math.random() * 2 - 1) * spanY;
+
+        const el = document.createElement("div");
+        el.className = "arena-prop " + type;
+        el.style.setProperty("--px", px.toFixed(1) + "px");
+        el.style.setProperty("--py", py.toFixed(1) + "px");
+        el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
+        el.textContent = type === "spark" ? "✨" : "⚡";
+        arenaPropsLayer.appendChild(el);
+
+        activeProps.push({
+          type,
+          x: px,
+          y: py,
+          el,
+          expiresAt: performance.now() + 7500
+        });
+      }
+
+      function removePropAt(index) {
+        const item = activeProps[index];
+        if (!item) return;
+        if (item.el && item.el.parentNode) item.el.parentNode.removeChild(item.el);
+        activeProps.splice(index, 1);
+      }
+
+      function triggerSparkGlow() {
+        slimeActor.classList.remove("shocked");
+        slimeActor.classList.add("glowing");
+        impulseSquash(0.84, 1.2);
+        velY = Math.min(velY, -4.6);
+        triggerEmote("✨ 吸收光點！閃閃發亮～");
+        beep(920, 0.11);
+        clearTimeout(glowTimer);
+        glowTimer = setTimeout(() => {
+          slimeActor.classList.remove("glowing");
+        }, 1250);
+      }
+
+      function triggerLightningShock() {
+        const now = performance.now();
+        shockedUntil = now + 1350;
+        slimeActor.classList.remove("glowing", "happy");
+        slimeActor.classList.add("shocked");
+        impulseSquash(1.24, 0.76);
+        velX = 0;
+        velY = -3.2;
+        triggerEmote("⚡ 哎呀！被電焦了～");
+        beep(210, 0.14);
+        clearTimeout(shockTimer);
+        shockTimer = setTimeout(() => {
+          slimeActor.classList.remove("shocked");
+          impulseSquash(0.88, 1.14);
+          triggerEmote("🫧 呼～恢復水潤了！");
+          beep(640, 0.07);
+        }, 1350);
+      }
+
+      function checkPropCollisions(now) {
+        for (let i = activeProps.length - 1; i >= 0; i--) {
+          const p = activeProps[i];
+          if (now >= p.expiresAt) {
+            removePropAt(i);
+            continue;
+          }
+          const dist = Math.hypot(posX - p.x, posY - p.y);
+          if (dist < 44) {
+            const hitType = p.type;
+            removePropAt(i);
+            if (hitType === "spark") {
+              triggerSparkGlow();
+            } else {
+              triggerLightningShock();
+            }
+          }
+        }
+      }
 
       function applySlimeTransform() {
         slimeActor.style.transform = `translate(calc(-50% + ${posX.toFixed(1)}px), calc(-50% + ${posY.toFixed(1)}px))`;
@@ -1247,6 +1440,7 @@
         slimeActor.classList.remove("dragging");
         try { slimeActor.releasePointerCapture(pointerId); } catch (_) {}
         pointerId = null;
+        nextAutoHopAt = performance.now() + 1800;
 
         if (!dragMoved) {
           velY = -7.5;
@@ -1367,7 +1561,7 @@
         }
       }
 
-      // 讓按住下方軌道區域或軌道物件左右滑動時，整個軌道順勢一起轉動
+      // 軌道滑動方向與先前相反：向右滑動讓前方物件順勢往右轉
       orbitDeck.addEventListener("pointerdown", (e) => {
         orbitDragActive = true;
         orbitDragMoved = false;
@@ -1381,7 +1575,7 @@
         if (!orbitDragActive || e.pointerId !== orbitPointerId) return;
         const dx = e.clientX - orbitStartX;
         if (Math.abs(dx) > 6) orbitDragMoved = true;
-        targetOrbitAngle = orbitStartAngle + dx * 0.018;
+        targetOrbitAngle = orbitStartAngle - dx * 0.018;
       });
 
       function endOrbitDrag(e) {
@@ -1447,18 +1641,36 @@
         orbitAngle += shortestAngleDiff(orbitAngle, targetOrbitAngle) * Math.min(1, 0.18 * dt);
         renderOrbitPositions();
 
+        if (now >= nextPropSpawnAt) {
+          spawnArenaProp();
+          nextPropSpawnAt = now + 2600 + Math.random() * 2200;
+        }
+
         const arenaRect = slimeArena.getBoundingClientRect();
         const maxX = Math.max(46, arenaRect.width * 0.34);
         const minY = -Math.max(36, arenaRect.height * 0.28);
         const maxY = Math.max(20, arenaRect.height * 0.14);
 
         if (!isDragging) {
-          const springK = 0.045;
-          const damping = 0.9;
-          const floatTargetY = Math.sin(idlePhase) * 3.2;
+          // Peaceful autonomous hopping on the altar
+          if (now >= nextAutoHopAt && now > shockedUntil) {
+            if (Math.abs(posX) > maxX * 0.55) {
+              autoHopDir = posX > 0 ? -1 : 1;
+            } else if (Math.random() < 0.45) {
+              autoHopDir *= -1;
+            }
+            velY = -(4.4 + Math.random() * 1.8);
+            velX = autoHopDir * (1.5 + Math.random() * 1.6);
+            impulseSquash(0.84, 1.18);
+            nextAutoHopAt = now + 1350 + Math.random() * 1100;
+          }
+
+          const springK = 0.032;
+          const damping = 0.91;
+          const floatTargetY = Math.sin(idlePhase) * 3.0;
 
           const ax = -posX * springK;
-          const ay = (floatTargetY - posY) * springK + 0.28;
+          const ay = (floatTargetY - posY) * springK + 0.27;
 
           velX = (velX + ax * dt) * Math.pow(damping, dt);
           velY = (velY + ay * dt) * Math.pow(damping, dt);
@@ -1471,17 +1683,18 @@
 
           if (posY > maxY) {
             posY = maxY;
-            if (Math.abs(velY) > 1.2) {
-              impulseSquash(1.22, 0.78);
-              beep(430 + Math.min(220, Math.abs(velY) * 18), 0.05);
+            if (Math.abs(velY) > 1.4) {
+              impulseSquash(1.18, 0.82);
             }
-            velY = -Math.abs(velY) * 0.62;
+            velY = -Math.abs(velY) * 0.56;
           }
           if (posY < minY) { posY = minY; velY = Math.abs(velY) * 0.5; }
         } else {
           posX = Math.max(-maxX * 1.15, Math.min(maxX * 1.15, posX));
           posY = Math.max(minY * 1.15, Math.min(maxY * 1.15, posY));
         }
+
+        checkPropCollisions(now);
 
         const sqK = 0.18;
         const sqDamp = 0.76;
