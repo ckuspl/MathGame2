@@ -2,46 +2,56 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>史萊姆冒險基地｜秘法換裝與商店</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>史萊姆造型工坊</title>
   <style>
     :root {
       --bg-night: #090d1f;
       --bg-indigo: #131c42;
       --bg-arcane: #23164a;
-      --panel-glass: rgba(18, 26, 60, 0.88);
-      --panel-elev: rgba(25, 36, 82, 0.92);
-      --panel-soft: rgba(11, 16, 38, 0.78);
+      --panel-glass: rgba(18, 26, 60, 0.9);
+      --panel-soft: rgba(11, 16, 38, 0.86);
       --ink: #f8fafc;
       --muted: #a5b4fc;
       --cyan: #38bdf8;
-      --cyan-deep: #0284c7;
       --emerald: #10b981;
       --emerald-deep: #047857;
       --gold: #fbbf24;
       --purple: #a855f7;
-      --rose: #f472b6;
       --line-glow: rgba(96, 165, 250, 0.36);
     }
 
     * {
       box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    body {
+    html, body {
       margin: 0;
-      min-height: 100vh;
-      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      padding: 0;
+      min-height: 100%;
+      background: #050814;
       color: var(--ink);
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 520px;
+      min-height: 100dvh;
       background:
         radial-gradient(circle at 50% 18%, rgba(56, 189, 248, 0.24) 0%, transparent 46%),
         radial-gradient(circle at 82% 10%, rgba(168, 85, 247, 0.26) 0%, transparent 42%),
-        radial-gradient(circle at 16% 78%, rgba(244, 114, 182, 0.14) 0%, transparent 46%),
         linear-gradient(180deg, var(--bg-night) 0%, var(--bg-indigo) 48%, var(--bg-arcane) 100%);
+      display: flex;
+      flex-direction: column;
+      position: relative;
       overflow-x: hidden;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.85);
     }
 
-    /* 參考 save 的星塵背景與柔和光暈擺設 */
     .starfield {
       position: fixed;
       inset: 0;
@@ -52,41 +62,7 @@
         radial-gradient(2px 2px at 84% 16%, rgba(125,211,252,0.9) 50%, transparent 100%),
         radial-gradient(1.5px 1.5px at 28% 36%, rgba(255,255,255,0.65) 50%, transparent 100%),
         radial-gradient(2px 2px at 74% 40%, rgba(216,180,254,0.8) 50%, transparent 100%),
-        radial-gradient(1.5px 1.5px at 48% 8%, rgba(253,224,71,0.85) 50%, transparent 100%),
-        radial-gradient(2px 2px at 62% 72%, rgba(110,231,183,0.75) 50%, transparent 100%),
-        radial-gradient(1.5px 1.5px at 18% 84%, rgba(249,168,212,0.8) 50%, transparent 100%);
-    }
-
-    .arcane-aura {
-      position: fixed;
-      border-radius: 50%;
-      filter: blur(65px);
-      pointer-events: none;
-      z-index: 0;
-      opacity: 0.45;
-      animation: auraDrift 10s ease-in-out infinite;
-    }
-
-    .aura-cyan {
-      width: 280px;
-      height: 280px;
-      top: 6%;
-      left: 6%;
-      background: rgba(56, 189, 248, 0.24);
-    }
-
-    .aura-violet {
-      width: 320px;
-      height: 320px;
-      top: 14%;
-      right: 6%;
-      background: rgba(168, 85, 247, 0.26);
-      animation-delay: -4s;
-    }
-
-    @keyframes auraDrift {
-      0%, 100% { transform: translateY(0) scale(1); }
-      50% { transform: translateY(-14px) scale(1.05); }
+        radial-gradient(1.5px 1.5px at 48% 8%, rgba(253,224,71,0.85) 50%, transparent 100%);
     }
 
     @keyframes spinSlow {
@@ -94,260 +70,148 @@
       to { transform: rotate(360deg); }
     }
 
-    /* 頂部秘法導覽列 */
+    /* 頂部純圖示導覽列（對齊大廳風格） */
     .top-bar {
       position: sticky;
       top: 0;
-      z-index: 30;
-      background: rgba(11, 16, 38, 0.9);
+      z-index: 25;
+      background: rgba(11, 16, 38, 0.92);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--line-glow);
-      padding: 12px 18px;
+      padding: 9px 12px;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
 
-    .brand-group {
+    .top-left, .top-right {
       display: flex;
       align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
+      gap: 7px;
     }
 
-    .nav-btn {
-      border: 1.5px solid rgba(125, 211, 252, 0.42);
-      background: rgba(25, 35, 78, 0.94);
-      color: #e0f2fe;
+    .sq-icon-btn {
+      width: 38px;
+      height: 38px;
       border-radius: 12px;
-      padding: 6px 12px;
-      font-size: 12.5px;
-      font-weight: 800;
-      text-decoration: none;
+      border: 1.5px solid rgba(125, 211, 252, 0.42);
+      background: rgba(25, 35, 78, 0.95);
+      color: #e0f2fe;
+      font-size: 17px;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      justify-content: center;
+      text-decoration: none;
       cursor: pointer;
     }
 
-    .nav-btn:hover {
-      border-color: var(--cyan);
-      background: rgba(33, 47, 104, 0.98);
+    .sq-icon-btn:active {
+      transform: scale(0.95);
     }
 
-    .page-title-wrap h1 {
-      margin: 0;
-      font-size: 17px;
-      font-weight: 900;
-      letter-spacing: 0.5px;
-      background: linear-gradient(90deg, #7dd3fc 0%, #e9d5ff 55%, #fde68a 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .page-title-wrap span {
-      display: block;
-      font-size: 11px;
-      color: var(--muted);
-    }
-
-    .status-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .title-pill {
-      background: rgba(168, 85, 247, 0.22);
+    .pill-title {
+      background: rgba(168, 85, 247, 0.24);
       color: #f3e8ff;
       border: 1px solid rgba(192, 132, 252, 0.48);
+      font-size: 12px;
       font-weight: 800;
-      padding: 6px 12px;
+      padding: 6px 11px;
       border-radius: 999px;
-      font-size: 12.5px;
+      max-width: 140px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .coin-pill {
+    .pill-coin {
       background: rgba(251, 191, 36, 0.16);
       color: #fde047;
       border: 1px solid rgba(251, 191, 36, 0.5);
-      font-weight: 900;
-      padding: 6px 13px;
-      border-radius: 999px;
       font-size: 13px;
-      box-shadow: 0 0 14px rgba(251, 191, 36, 0.18);
+      font-weight: 900;
+      padding: 6px 12px;
+      border-radius: 999px;
     }
 
-    /* 華麗商店櫥窗橫幅與擺設 */
-    .boutique-banner {
+    /* 上半部：左側純圖示部位欄 ＋ 中央試穿舞台 */
+    .stage-zone {
       position: relative;
       z-index: 2;
-      max-width: 1140px;
-      margin: 16px auto 0;
-      padding: 0 16px;
-    }
-
-    .banner-glass {
-      background:
-        linear-gradient(125deg, rgba(22, 34, 78, 0.92), rgba(45, 24, 92, 0.88) 60%, rgba(16, 40, 72, 0.92));
-      border: 1.5px solid rgba(125, 211, 252, 0.4);
-      border-radius: 20px;
-      padding: 13px 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      box-shadow: 0 12px 28px rgba(4, 7, 20, 0.55);
-    }
-
-    .banner-main {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      font-size: 13px;
-      color: #e2e8f0;
-    }
-
-    .banner-badge {
-      background: linear-gradient(135deg, #38bdf8, #a855f7);
-      color: #ffffff;
-      font-size: 11px;
-      font-weight: 900;
-      padding: 4px 10px;
-      border-radius: 999px;
-      letter-spacing: 0.4px;
-    }
-
-    .banner-decor {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .decor-chip {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: #ddd6fe;
-      background: rgba(11, 16, 38, 0.78);
-      border: 1px solid rgba(192, 132, 252, 0.34);
-      padding: 4px 10px;
-      border-radius: 999px;
-    }
-
-    /* 主版面：左側試穿召喚台＋右側服飾貨架 */
-    .main-layout {
-      position: relative;
-      z-index: 2;
-      max-width: 1140px;
-      margin: 16px auto 0;
-      padding: 0 16px 42px;
+      padding: 10px 12px 6px;
       display: grid;
-      grid-template-columns: 355px 1fr;
-      gap: 20px;
-      align-items: start;
-    }
-
-    @media (max-width: 880px) {
-      .main-layout {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .glass-card {
-      background: var(--panel-glass);
-      backdrop-filter: blur(12px);
-      border: 1.5px solid var(--line-glow);
-      border-radius: 20px;
-      padding: 16px;
-      box-shadow: 0 12px 26px rgba(4, 7, 20, 0.55);
-    }
-
-    .fitting-panel {
-      position: sticky;
-      top: 76px;
-    }
-
-    @media (max-width: 880px) {
-      .fitting-panel {
-        position: static;
-      }
-    }
-
-    .sec-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+      grid-template-columns: 48px 1fr;
       gap: 8px;
-      margin-bottom: 10px;
+      align-items: stretch;
     }
 
-    .sec-title {
-      margin: 0;
-      font-size: 14.5px;
-      font-weight: 900;
-      color: #e0f2fe;
+    .quick-slots {
       display: flex;
-      align-items: center;
+      flex-direction: column;
+      justify-content: space-between;
       gap: 6px;
     }
 
-    /* 試穿舞台：結合 save 的煉金圓陣、祭壇底座與秘法燈柱擺設 */
+    .q-slot-btn {
+      flex: 1;
+      border: 1.5px solid rgba(125, 211, 252, 0.28);
+      background: var(--panel-glass);
+      color: #e2e8f0;
+      border-radius: 13px;
+      font-size: 19px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .q-slot-btn.active {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.25);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.3);
+    }
+
+    .q-slot-btn.equipped-dot::after {
+      content: "";
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #34d399;
+    }
+
     .stage-box {
       position: relative;
-      height: 232px;
-      border-radius: 16px;
+      height: 214px;
+      border-radius: 18px;
       background:
-        radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.24) 0%, rgba(168, 85, 247, 0.14) 48%, rgba(9, 13, 31, 0.88) 100%);
-      border: 1px solid rgba(125, 211, 252, 0.34);
+        radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.24) 0%, rgba(168, 85, 247, 0.14) 50%, rgba(9, 13, 31, 0.9) 100%);
+      border: 1.5px solid rgba(125, 211, 252, 0.38);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       overflow: hidden;
       cursor: pointer;
+      box-shadow: 0 10px 24px rgba(4, 7, 20, 0.55);
     }
 
     .alchemy-ring {
       position: absolute;
-      width: 168px;
-      height: 168px;
+      width: 156px;
+      height: 156px;
       border-radius: 50%;
       border: 1.5px dashed rgba(125, 211, 252, 0.45);
       animation: spinSlow 22s linear infinite;
       pointer-events: none;
     }
 
-    .alchemy-ring-inner {
-      position: absolute;
-      width: 124px;
-      height: 124px;
-      border-radius: 50%;
-      border: 1px solid rgba(216, 180, 254, 0.32);
-      pointer-events: none;
-    }
-
-    .stage-pillar {
-      position: absolute;
-      bottom: 24px;
-      width: 12px;
-      height: 54px;
-      border-radius: 999px;
-      background: linear-gradient(180deg, rgba(168, 85, 247, 0.65), rgba(56, 189, 248, 0.12));
-      box-shadow: 0 0 12px rgba(168, 85, 247, 0.45);
-      pointer-events: none;
-    }
-
-    .pillar-left { left: 26px; }
-    .pillar-right { right: 26px; }
-
     .altar-base {
-      width: 146px;
-      height: 22px;
+      width: 138px;
+      height: 20px;
       border-radius: 50%;
       background: radial-gradient(ellipse at center, rgba(56, 189, 248, 0.42) 0%, rgba(30, 41, 92, 0.82) 65%, transparent 100%);
       border: 1px solid rgba(125, 211, 252, 0.45);
@@ -356,363 +220,342 @@
       pointer-events: none;
     }
 
-    .stage-hint {
+    .stage-float-btn {
       position: absolute;
-      bottom: 6px;
-      font-size: 10.5px;
-      color: var(--muted);
-      pointer-events: none;
-    }
-
-    .equipped-title-line {
-      margin-top: 11px;
-      text-align: center;
-      font-size: 13px;
-      color: var(--muted);
-    }
-
-    .equipped-title-line strong {
-      color: #fde68a;
-    }
-
-    /* 穿搭衣櫃清單 */
-    .wardrobe-label {
-      margin-top: 13px;
-      font-size: 11.5px;
-      font-weight: 800;
-      color: var(--muted);
+      top: 8px;
+      z-index: 6;
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      border: 1px solid rgba(125, 211, 252, 0.4);
+      background: rgba(11, 16, 38, 0.88);
+      color: #e0f2fe;
+      font-size: 16px;
       display: flex;
-      justify-content: space-between;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
     }
 
-    .slot-list {
-      margin-top: 7px;
+    .stage-float-left {
+      left: 8px;
+      border-color: rgba(251, 191, 36, 0.48);
+      color: #fde047;
+    }
+
+    .stage-float-right {
+      right: 8px;
+    }
+
+    /* 中段：純小圖示分類列 ＋ 已擁有衣櫃列 */
+    .wardrobe-zone {
+      position: relative;
+      z-index: 2;
+      margin: 4px 12px 6px;
+      background: var(--panel-glass);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid var(--line-glow);
+      border-radius: 18px;
+      padding: 8px 10px 10px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
-    }
-
-    .slot-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: var(--panel-soft);
-      border: 1px solid rgba(125, 211, 252, 0.22);
-      padding: 8px 11px;
-      border-radius: 12px;
-      font-size: 13px;
-    }
-
-    .slot-row .slot-label {
-      color: var(--muted);
-      font-weight: 700;
-    }
-
-    .slot-row .slot-val {
-      font-weight: 800;
-      color: #f8fafc;
-    }
-
-    .slot-actions {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-
-    .mini-btn {
-      padding: 3px 8px;
-      font-size: 11px;
-      border-radius: 8px;
-      border: 1px solid rgba(125, 211, 252, 0.38);
-      background: rgba(25, 35, 78, 0.95);
-      color: #e0f2fe;
-      cursor: pointer;
-      font-weight: 700;
-    }
-
-    .mini-btn:hover {
-      border-color: var(--cyan);
-    }
-
-    /* 兌換碼區塊 */
-    .redeem-box {
-      margin-top: 14px;
-      padding-top: 13px;
-      border-top: 1px solid rgba(125, 211, 252, 0.24);
-    }
-
-    .redeem-box label {
-      display: block;
-      font-size: 13px;
-      font-weight: 800;
-      margin-bottom: 7px;
-      color: #e0f2fe;
-    }
-
-    .redeem-row {
-      display: flex;
       gap: 8px;
     }
 
-    .redeem-input {
-      flex: 1;
-      border: 1.5px solid rgba(125, 211, 252, 0.38);
-      border-radius: 12px;
-      padding: 9px 11px;
-      font-size: 13px;
-      font-weight: 700;
-      color: #ffffff;
-      background: rgba(9, 13, 31, 0.9);
-    }
-
-    .redeem-input:focus {
-      outline: none;
-      border-color: var(--cyan);
-    }
-
-    .redeem-hint {
-      margin-top: 7px;
-      font-size: 11px;
-      color: var(--muted);
-      line-height: 1.5;
-    }
-
-    .redeem-hint code {
-      color: #fde047;
-      background: rgba(251, 191, 36, 0.14);
-      padding: 1px 5px;
-      border-radius: 5px;
-    }
-
-    /* 右側貨架 */
-    .shelf-top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-
-    .shelf-top p {
-      margin: 2px 0 0;
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .filter-group {
-      display: flex;
-      gap: 6px;
-    }
-
-    .filter-btn {
-      padding: 5px 11px;
-      border-radius: 999px;
-      border: 1px solid rgba(125, 211, 252, 0.28);
-      background: rgba(11, 16, 38, 0.85);
-      color: #cbd5e1;
-      font-size: 12px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    .filter-btn.active {
-      border-color: var(--gold);
-      color: #fde047;
-      background: rgba(251, 191, 36, 0.16);
-    }
-
-    .tabs {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      border-bottom: 1px solid rgba(125, 211, 252, 0.24);
-      padding-bottom: 12px;
-      margin-bottom: 16px;
-    }
-
-    .tab-btn {
-      padding: 7px 13px;
-      border-radius: 999px;
-      border: 1px solid rgba(125, 211, 252, 0.3);
-      background: rgba(11, 16, 38, 0.85);
-      color: #cbd5e1;
-      font-size: 12.5px;
-      font-weight: 800;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .tab-btn.active {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.34), rgba(168, 85, 247, 0.38));
-      border-color: rgba(125, 211, 252, 0.72);
-      color: #ffffff;
-      box-shadow: inset 0 0 0 1px rgba(125, 211, 252, 0.45);
-    }
-
-    .items-grid {
+    .category-bar {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(218px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
     }
 
-    .item-card {
+    .cat-btn {
+      height: 38px;
+      border: 1.5px solid rgba(125, 211, 252, 0.25);
+      background: var(--panel-soft);
+      color: #cbd5e1;
+      border-radius: 11px;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .cat-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.36), rgba(168, 85, 247, 0.4));
+      border-color: rgba(125, 211, 252, 0.85);
+      color: #ffffff;
+    }
+
+    /* 已擁有可替換橫列（圖示＋穿戴按鈕） */
+    .owned-strip {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .owned-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .owned-chip {
+      flex: 0 0 64px;
+      height: 68px;
+      border-radius: 13px;
+      border: 1.5px solid rgba(125, 211, 252, 0.28);
+      background: var(--panel-soft);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .owned-chip.equipped {
+      border-color: #34d399;
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.32);
+      background: rgba(16, 185, 129, 0.14);
+    }
+
+    .owned-chip .eq-mark {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      font-size: 10px;
+      line-height: 1;
+      color: #6ee7b7;
+      font-weight: 900;
+    }
+
+    /* 最下方：未擁有商店區（圖示預覽 ＋ 👕試穿 ＋ 🪙購買） */
+    .shop-zone {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      margin: 2px 12px 16px;
+      background: var(--panel-glass);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid var(--line-glow);
+      border-radius: 18px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .shop-header-icons {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2px;
+      font-size: 14px;
+      color: var(--gold);
+      font-weight: 900;
+    }
+
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .shop-card {
       position: relative;
       border: 1.5px solid rgba(125, 211, 252, 0.26);
-      border-radius: 18px;
-      padding: 14px;
-      background:
-        linear-gradient(165deg, rgba(25, 36, 82, 0.94) 0%, rgba(12, 18, 44, 0.96) 100%);
+      border-radius: 15px;
+      padding: 7px;
+      background: linear-gradient(165deg, rgba(25, 36, 82, 0.94) 0%, rgba(12, 18, 44, 0.96) 100%);
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 10px;
-      transition: transform 0.15s ease, border-color 0.15s ease;
+      align-items: center;
+      gap: 6px;
     }
 
-    .item-card:hover {
-      transform: translateY(-2px);
-      border-color: rgba(125, 211, 252, 0.58);
+    .shop-card.previewing {
+      border-color: #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
     }
 
-    .item-card.equipped {
-      border-color: #34d399;
-      box-shadow: 0 0 16px rgba(52, 211, 153, 0.25);
-    }
-
-    .card-tag {
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      z-index: 2;
-      font-size: 10.5px;
-      font-weight: 800;
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
-
-    .tag-equipped {
-      background: rgba(16, 185, 129, 0.24);
-      color: #6ee7b7;
-      border: 1px solid rgba(52, 211, 153, 0.55);
-    }
-
-    .tag-owned {
-      background: rgba(56, 189, 248, 0.22);
-      color: #7dd3fc;
-      border: 1px solid rgba(56, 189, 248, 0.45);
-    }
-
-    .tag-shop {
-      background: rgba(168, 85, 247, 0.25);
-      color: #f3e8ff;
-      border: 1px solid rgba(192, 132, 252, 0.5);
-    }
-
-    .item-preview {
-      height: 118px;
-      border-radius: 14px;
-      background:
-        radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.22) 0%, rgba(9, 13, 31, 0.9) 100%);
-      border: 1px dashed rgba(125, 211, 252, 0.34);
+    .shop-thumb {
+      width: 100%;
+      height: 82px;
+      border-radius: 11px;
+      background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.22) 0%, rgba(9, 13, 31, 0.9) 100%);
+      border: 1px dashed rgba(125, 211, 252, 0.3);
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
-    }
-
-    .item-name {
-      font-weight: 800;
-      font-size: 15px;
-      margin: 0;
-      color: #ffffff;
-    }
-
-    .item-sub {
-      font-size: 11.5px;
-      color: var(--muted);
-      margin-top: 3px;
-    }
-
-    .item-price {
-      font-size: 13.5px;
-      font-weight: 900;
-      color: #fde047;
-      margin-top: 6px;
-    }
-
-    .item-owned {
-      font-size: 12px;
-      font-weight: 800;
-      color: #6ee7b7;
-      margin-top: 6px;
-    }
-
-    .btn {
-      border: 1.5px solid rgba(125, 211, 252, 0.42);
-      background: rgba(25, 35, 78, 0.94);
-      color: #e0f2fe;
-      padding: 8px 12px;
-      border-radius: 12px;
-      font-size: 13px;
-      font-weight: 800;
       cursor: pointer;
     }
 
-    .btn:hover:not(:disabled) {
-      border-color: var(--cyan);
+    .shop-btn-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 34px 1fr;
+      gap: 5px;
     }
 
-    .btn-primary {
+    .try-icon-btn {
+      height: 30px;
+      border-radius: 9px;
+      border: 1.5px solid rgba(125, 211, 252, 0.45);
+      background: rgba(25, 35, 78, 0.95);
+      color: #e0f2fe;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .try-icon-btn.active {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.3);
+    }
+
+    .buy-coin-btn {
+      height: 30px;
+      border: none;
+      border-bottom: 2.5px solid #b45309;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      color: #1e1b4b;
+      font-size: 12px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+
+    .empty-icon {
+      grid-column: 1 / -1;
+      height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      color: rgba(165, 180, 252, 0.5);
+    }
+
+    /* 購買確認彈窗（防誤觸） */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 18, 0.8);
+      backdrop-filter: blur(6px);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 310px;
+      background: linear-gradient(165deg, rgba(24, 35, 78, 0.98), rgba(13, 19, 46, 0.98));
+      border: 1.5px solid rgba(125, 211, 252, 0.55);
+      border-radius: 20px;
+      padding: 16px;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal-preview {
+      height: 112px;
+      border-radius: 14px;
+      background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.24) 0%, rgba(9, 13, 31, 0.92) 100%);
+      border: 1px solid rgba(125, 211, 252, 0.32);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+
+    .modal-cost {
+      font-size: 18px;
+      font-weight: 900;
+      color: #fde047;
+    }
+
+    .modal-bal {
+      margin-top: 3px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .m-btn {
+      height: 40px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .m-cancel {
+      border: 1.5px solid rgba(125, 211, 252, 0.35);
+      background: rgba(15, 23, 56, 0.9);
+      color: #cbd5e1;
+    }
+
+    .m-confirm {
       border: none;
       border-bottom: 3px solid var(--emerald-deep);
-      color: #ffffff;
       background: linear-gradient(135deg, #34d399, var(--emerald));
-      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.32);
+      color: #ffffff;
     }
 
-    .btn-primary:active:not(:disabled) {
-      transform: translateY(2px);
-    }
-
-    .btn-ok {
-      background: rgba(16, 185, 129, 0.18);
-      border: 1px solid #10b981;
-      color: #6ee7b7;
-    }
-
-    .btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    .empty-tip {
-      grid-column: 1 / -1;
+    .code-input {
+      width: 100%;
+      margin-top: 8px;
+      border: 1.5px solid rgba(125, 211, 252, 0.42);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+      background: rgba(9, 13, 31, 0.92);
       text-align: center;
-      padding: 26px 14px;
-      border-radius: 16px;
-      border: 1px dashed rgba(125, 211, 252, 0.28);
-      color: var(--muted);
-      font-size: 13px;
     }
 
     .toast {
       position: fixed;
-      bottom: 20px;
-      right: 20px;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
       background: rgba(11, 16, 38, 0.96);
       border: 1.5px solid rgba(125, 211, 252, 0.65);
       color: #f8fafc;
-      padding: 11px 16px;
-      border-radius: 14px;
-      font-size: 13px;
-      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 800;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease;
-      z-index: 60;
-      max-width: 360px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+      z-index: 95;
+      white-space: nowrap;
+      max-width: 92vw;
     }
 
     .toast.show {
@@ -721,100 +564,74 @@
   </style>
 </head>
 <body>
-  <div class="starfield"></div>
-  <div class="arcane-aura aura-cyan"></div>
-  <div class="arcane-aura aura-violet"></div>
+  <div class="app-shell">
+    <div class="starfield"></div>
 
-  <header class="top-bar">
-    <div class="brand-group">
-      <a class="nav-btn" href="./index.html">◀ 返回大廳</a>
-      <a class="nav-btn" href="./save.html">💾 引繼中心</a>
-      <div class="page-title-wrap">
-        <h1>✨ 秘法造型工坊</h1>
-        <span>史萊姆換裝與魔法商店</span>
+    <!-- 頂部純圖示按鈕列 -->
+    <header class="top-bar">
+      <div class="top-left">
+        <a class="sq-icon-btn" href="./index.html" aria-label="大廳">🏠</a>
+        <a class="sq-icon-btn" href="./save.html" aria-label="引繼">💾</a>
       </div>
-    </div>
-    <div class="status-bar">
-      <span class="title-pill" id="header-title">稱號：載入中</span>
-      <span class="coin-pill" id="header-coins">0 🪙</span>
-    </div>
-  </header>
+      <div class="top-right">
+        <span class="pill-title" id="header-title">【泡泡初心者】</span>
+        <span class="pill-coin" id="header-coins">0 🪙</span>
+      </div>
+    </header>
 
-  <section class="boutique-banner">
-    <div class="banner-glass">
-      <div class="banner-main">
-        <span class="banner-badge">秘法櫥窗</span>
-        <span>在星夜煉金台上試穿羽翼與光環，打造專屬史萊姆造型。</span>
-      </div>
-      <div class="banner-decor">
-        <span class="decor-chip">🔮 煉金圓陣</span>
-        <span class="decor-chip">🪽 靈動羽翼</span>
-        <span class="decor-chip">🎟️ 兌換禮包</span>
-      </div>
-    </div>
-  </section>
+    <!-- 上半部：左側部位圖示 ＋ 中央試穿台 -->
+    <section class="stage-zone">
+      <div class="quick-slots" id="quick-slots"></div>
 
-  <main class="main-layout">
-    <section class="glass-card fitting-panel">
-      <div class="sec-head">
-        <h2 class="sec-title">🫧 即時試穿祭壇</h2>
-        <button class="mini-btn" id="btn-unequip-all">卸下飾品</button>
-      </div>
-
-      <div class="stage-box" id="stage-box" title="點擊史萊姆可互動">
+      <div class="stage-box" id="stage-box">
+        <button type="button" class="stage-float-btn stage-float-left" id="btn-open-code" aria-label="兌換">🎟️</button>
+        <button type="button" class="stage-float-btn stage-float-right" id="btn-unequip-all" aria-label="卸下">🧹</button>
         <div class="alchemy-ring"></div>
-        <div class="alchemy-ring-inner"></div>
-        <div class="stage-pillar pillar-left"></div>
-        <div class="stage-pillar pillar-right"></div>
         <div id="live-slime-stage"></div>
         <div class="altar-base"></div>
-        <div class="stage-hint">點擊史萊姆可互動</div>
-      </div>
-
-      <div class="equipped-title-line">
-        目前配戴稱號：<strong id="stage-title-name">無</strong>
-      </div>
-
-      <div class="wardrobe-label">
-        <span>目前穿搭槽位</span>
-        <span>自動儲存</span>
-      </div>
-      <div class="slot-list" id="slot-summary-list"></div>
-
-      <div class="redeem-box">
-        <label for="gift-code-input">🎟️ 課堂／活動兌換碼</label>
-        <div class="redeem-row">
-          <input
-            type="text"
-            id="gift-code-input"
-            class="redeem-input"
-            placeholder="輸入兌換號碼（例：CLASS100）"
-          />
-          <button class="btn btn-primary" id="btn-redeem-code">兌換</button>
-        </div>
-        <div class="redeem-hint">
-          每組號碼限兌換 1 次；新增獎品號碼只需在 <code>catalog.js</code> 的 <code>giftCodes</code> 加入即可。
-        </div>
       </div>
     </section>
 
-    <section class="glass-card">
-      <div class="shelf-top">
-        <div>
-          <h2 class="sec-title">商店服飾與稱號貨架</h2>
-          <p>挑選部位與款式，已擁有的造型可隨時替換穿戴</p>
-        </div>
-        <div class="filter-group" id="filter-group">
-          <button class="filter-btn active" data-filter="all">全部</button>
-          <button class="filter-btn" data-filter="owned">已擁有</button>
-          <button class="filter-btn" data-filter="unowned">未擁有</button>
-        </div>
-      </div>
-
-      <div class="tabs" id="slot-tabs"></div>
-      <div class="items-grid" id="items-grid"></div>
+    <!-- 中段：種類圖示列 ＋ 已擁有衣櫃列 -->
+    <section class="wardrobe-zone">
+      <div class="category-bar" id="slot-tabs"></div>
+      <div class="owned-strip" id="owned-strip"></div>
     </section>
-  </main>
+
+    <!-- 最下方：商店未擁有裝飾區（點卡片或👕試穿、點🪙購買） -->
+    <section class="shop-zone">
+      <div class="shop-header-icons">
+        <span id="shop-cat-badge">🛍️ 🪽</span>
+        <span id="shop-count-badge">0</span>
+      </div>
+      <div class="shop-grid" id="shop-grid"></div>
+    </section>
+  </div>
+
+  <!-- 購買確認彈窗 -->
+  <div class="modal-backdrop" id="buy-modal">
+    <div class="modal-card">
+      <div class="modal-preview" id="buy-modal-preview"></div>
+      <div class="modal-cost" id="buy-modal-cost">0 🪙</div>
+      <div class="modal-bal" id="buy-modal-bal">0 🪙</div>
+      <div class="modal-actions">
+        <button type="button" class="m-btn m-cancel" id="buy-cancel-btn">✕</button>
+        <button type="button" class="m-btn m-confirm" id="buy-confirm-btn">✓ 🪙</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 兌換碼彈窗 -->
+  <div class="modal-backdrop" id="code-modal">
+    <div class="modal-card">
+      <div style="font-size:26px;">🎟️</div>
+      <input type="text" class="code-input" id="gift-code-input" placeholder="CLASS100" />
+      <div class="modal-actions">
+        <button type="button" class="m-btn m-cancel" id="code-cancel-btn">✕</button>
+        <button type="button" class="m-btn m-confirm" id="code-confirm-btn">✓</button>
+      </div>
+    </div>
+  </div>
 
   <div class="toast" id="toast"></div>
 
@@ -828,14 +645,22 @@
     (function () {
       const STORAGE_KEY = "SLIME_GAME_SAVE_V1";
 
-      const SLOT_LABELS = [
-        { key: "body", label: "主體造型" },
-        { key: "wings", label: "翅膀" },
-        { key: "halo", label: "光環" },
-        { key: "headgear", label: "頭飾（預留）" },
-        { key: "effect", label: "特效（預留）" },
-        { key: "trail", label: "軌跡（預留）" },
-        { key: "titles", label: "稱號（限戴1個）", isTitleTab: true }
+      const CATEGORIES = [
+        { key: "body", icon: "🫧" },
+        { key: "wings", icon: "🪽" },
+        { key: "halo", icon: "😇" },
+        { key: "headgear", icon: "👑" },
+        { key: "effect", icon: "✨" },
+        { key: "trail", icon: "🌠" },
+        { key: "titles", icon: "🏅" }
+      ];
+
+      const QUICK_SLOTS = [
+        { key: "body", icon: "🫧" },
+        { key: "wings", icon: "🪽" },
+        { key: "halo", icon: "😇" },
+        { key: "headgear", icon: "👑" },
+        { key: "titles", icon: "🏅" }
       ];
 
       function defaultSave() {
@@ -896,12 +721,13 @@
         toast.textContent = msg;
         toast.classList.add("show");
         clearTimeout(showToast._timer);
-        showToast._timer = setTimeout(() => toast.classList.remove("show"), 2600);
+        showToast._timer = setTimeout(() => toast.classList.remove("show"), 2000);
       }
 
       let saveData = loadSave();
       let activeTab = "wings";
-      let ownershipFilter = "all";
+      let tryOnOverride = {};
+      let pendingPurchase = null;
 
       function isOwnedCosmetic(slot, itemId) {
         if (itemId === "none") return true;
@@ -909,31 +735,61 @@
         return list.includes(itemId);
       }
 
-      function buyCosmetic(slot, item) {
-        if (isOwnedCosmetic(slot, item.id)) return;
+      function getStageEquipped() {
+        return { ...saveData.equipped, ...tryOnOverride };
+      }
+
+      function toggleTryOn(slot, itemId) {
+        if (tryOnOverride[slot] === itemId) {
+          delete tryOnOverride[slot];
+        } else {
+          tryOnOverride[slot] = itemId;
+        }
+        renderAll();
+      }
+
+      function openBuyConfirm(slot, item) {
         const price = item.price || 0;
         if (saveData.coins < price) {
-          showToast("金幣不足，可透過闖關累積或輸入課堂兌換碼領取獎勵。");
+          showToast(`🪙 × ${price}`);
           return;
         }
+        pendingPurchase = { slot, item };
+        document.getElementById("buy-modal-cost").textContent = `- ${price} 🪙`;
+        document.getElementById("buy-modal-bal").textContent = `${saveData.coins} 🪙 → ${saveData.coins - price} 🪙`;
+        renderMiniPreview(document.getElementById("buy-modal-preview"), slot, item.id, 0.68);
+        document.getElementById("buy-modal").classList.add("open");
+      }
+
+      function closeBuyConfirm() {
+        pendingPurchase = null;
+        document.getElementById("buy-modal").classList.remove("open");
+      }
+
+      function executePurchase() {
+        if (!pendingPurchase) return;
+        const { slot, item } = pendingPurchase;
+        const price = item.price || 0;
+        closeBuyConfirm();
+        if (isOwnedCosmetic(slot, item.id) || saveData.coins < price) return;
+
         saveData.coins -= price;
         saveData.ownedCosmetics[slot] = saveData.ownedCosmetics[slot] || [];
         if (!saveData.ownedCosmetics[slot].includes(item.id)) {
           saveData.ownedCosmetics[slot].push(item.id);
         }
         saveData.equipped[slot] = item.id;
+        delete tryOnOverride[slot];
         persistSave();
         renderAll();
-        showToast(`已購買並穿上「${item.name}」！`);
       }
 
       function equipCosmetic(slot, itemId) {
         if (!isOwnedCosmetic(slot, itemId)) return;
+        delete tryOnOverride[slot];
         saveData.equipped[slot] = itemId;
         persistSave();
         renderAll();
-        const item = window.GAME_CATALOG.cosmetics[slot]?.[itemId];
-        showToast(itemId === "none" ? "已卸下該欄位" : `已穿上「${item?.name || itemId}」`);
       }
 
       function equipTitle(titleId) {
@@ -941,220 +797,187 @@
         saveData.equippedTitle = titleId;
         persistSave();
         renderAll();
-        const t = window.GAME_CATALOG.titles[titleId];
-        showToast(`已配戴稱號【${t?.name || titleId}】`);
       }
 
-      function renderMiniPreview(targetEl, slot, itemId) {
-        const previewState = {
-          body: slot === "body" ? itemId : saveData.equipped.body,
-          wings: slot === "wings" ? itemId : (slot === "body" ? saveData.equipped.wings : "none"),
-          halo: slot === "halo" ? itemId : (slot === "body" ? saveData.equipped.halo : "none"),
-          effect: "none"
-        };
+      function renderMiniPreview(targetEl, slot, itemId, scale = 0.42) {
+        if (slot === "titles") {
+          targetEl.innerHTML = `<span style="font-size:22px;">🏅</span>`;
+          return;
+        }
         if (itemId === "none") {
-          targetEl.innerHTML = `<span style="font-size:12px;color:#a5b4fc;">空白／卸下</span>`;
+          targetEl.innerHTML = `<span style="font-size:18px;color:#94a3b8;">✕</span>`;
           return;
         }
         if (slot === "body" || slot === "wings" || slot === "halo") {
+          const previewState = {
+            body: slot === "body" ? itemId : saveData.equipped.body,
+            wings: slot === "wings" ? itemId : (slot === "body" ? saveData.equipped.wings : "none"),
+            halo: slot === "halo" ? itemId : (slot === "body" ? saveData.equipped.halo : "none"),
+            effect: "none"
+          };
           window.renderSlimeStage(targetEl, previewState);
           const root = targetEl.querySelector(".slime-stage-root");
           if (root) {
-            root.style.transform = "scale(0.62)";
+            root.style.transform = `scale(${scale})`;
             root.style.transformOrigin = "center center";
           }
         } else {
-          targetEl.innerHTML = `<span style="font-size:12px;color:#a5b4fc;">預留欄位（尚未繪製）</span>`;
+          const cat = CATEGORIES.find((c) => c.key === slot);
+          targetEl.innerHTML = `<span style="font-size:22px;">${cat ? cat.icon : "✦"}</span>`;
         }
       }
 
-      function renderHeaderAndStage() {
+      function renderTopAndStage() {
         const titleObj = window.GAME_CATALOG.titles[saveData.equippedTitle];
         const titleName = titleObj ? titleObj.name : "無";
         document.getElementById("header-coins").textContent = `${saveData.coins} 🪙`;
-        document.getElementById("header-title").textContent = `稱號：【${titleName}】`;
-        document.getElementById("stage-title-name").textContent = `【${titleName}】`;
+        document.getElementById("header-title").textContent = `【${titleName}】`;
 
-        window.renderSlimeStage("#live-slime-stage", saveData.equipped);
+        window.renderSlimeStage("#live-slime-stage", getStageEquipped());
 
-        const summaryEl = document.getElementById("slot-summary-list");
-        const trackedSlots = [
-          { key: "body", label: "主體" },
-          { key: "wings", label: "翅膀" },
-          { key: "halo", label: "光環" },
-          { key: "headgear", label: "頭飾" },
-          { key: "effect", label: "特效" }
-        ];
-        summaryEl.innerHTML = "";
-        trackedSlots.forEach((s) => {
-          const eqId = saveData.equipped[s.key] || "none";
-          const item = window.GAME_CATALOG.cosmetics[s.key]?.[eqId];
-          const row = document.createElement("div");
-          row.className = "slot-row";
-          const canUnequip = s.key !== "body" && eqId !== "none";
-          row.innerHTML = `
-            <span class="slot-label">${s.label}</span>
-            <div class="slot-actions">
-              <span class="slot-val">${item ? item.name : eqId}</span>
-              ${canUnequip ? `<button class="mini-btn" data-unequip="${s.key}">卸下</button>` : ""}
-            </div>
-          `;
-          summaryEl.appendChild(row);
-        });
-
-        summaryEl.querySelectorAll("[data-unequip]").forEach((btn) => {
-          btn.addEventListener("click", () => equipCosmetic(btn.dataset.unequip, "none"));
+        const quickEl = document.getElementById("quick-slots");
+        quickEl.innerHTML = "";
+        QUICK_SLOTS.forEach((q) => {
+          const isEq = q.key === "titles"
+            ? Boolean(saveData.equippedTitle)
+            : (saveData.equipped[q.key] && saveData.equipped[q.key] !== "none");
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "q-slot-btn" + (activeTab === q.key ? " active" : "") + (isEq ? " equipped-dot" : "");
+          btn.textContent = q.icon;
+          btn.addEventListener("click", () => {
+            activeTab = q.key;
+            renderAll();
+          });
+          quickEl.appendChild(btn);
         });
       }
 
-      function renderTabsAndFilters() {
+      function renderCategoryBar() {
         const tabsEl = document.getElementById("slot-tabs");
         tabsEl.innerHTML = "";
-        SLOT_LABELS.forEach((t) => {
+        CATEGORIES.forEach((c) => {
           const btn = document.createElement("button");
-          btn.className = "tab-btn" + (activeTab === t.key ? " active" : "");
-          btn.textContent = t.label;
+          btn.type = "button";
+          btn.className = "cat-btn" + (activeTab === c.key ? " active" : "");
+          btn.textContent = c.icon;
           btn.addEventListener("click", () => {
-            activeTab = t.key;
-            renderTabsAndFilters();
-            renderItemsGrid();
+            activeTab = c.key;
+            renderAll();
           });
           tabsEl.appendChild(btn);
         });
-
-        document.querySelectorAll("#filter-group .filter-btn").forEach((btn) => {
-          btn.classList.toggle("active", btn.dataset.filter === ownershipFilter);
-        });
       }
 
-      function renderItemsGrid() {
-        const grid = document.getElementById("items-grid");
-        grid.innerHTML = "";
+      function renderOwnedAndShop() {
+        const ownedStrip = document.getElementById("owned-strip");
+        const shopGrid = document.getElementById("shop-grid");
+        ownedStrip.innerHTML = "";
+        shopGrid.innerHTML = "";
+
+        const curCat = CATEGORIES.find((c) => c.key === activeTab);
+        document.getElementById("shop-cat-badge").textContent = `🛍️ ${curCat ? curCat.icon : ""}`;
 
         if (activeTab === "titles") {
-          const titles = Object.values(window.GAME_CATALOG.titles || {}).filter((t) => {
-            const owned = saveData.ownedTitles.includes(t.id);
-            if (ownershipFilter === "owned") return owned;
-            if (ownershipFilter === "unowned") return !owned;
-            return true;
+          const allTitles = Object.values(window.GAME_CATALOG.titles || {});
+          const ownedTitles = allTitles.filter((t) => saveData.ownedTitles.includes(t.id));
+          const unownedTitles = allTitles.filter((t) => !saveData.ownedTitles.includes(t.id));
+
+          ownedTitles.forEach((t) => {
+            const equipped = saveData.equippedTitle === t.id;
+            const chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "owned-chip" + (equipped ? " equipped" : "");
+            chip.innerHTML = `
+              ${equipped ? `<span class="eq-mark">✓</span>` : ""}
+              <span style="font-size:20px;">🏅</span>
+              <span style="font-size:10px;font-weight:800;color:#f8fafc;max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${t.name}</span>
+            `;
+            chip.addEventListener("click", () => equipTitle(t.id));
+            ownedStrip.appendChild(chip);
           });
 
-          if (!titles.length) {
-            grid.innerHTML = `<div class="empty-tip">這個篩選條件下目前沒有稱號。</div>`;
+          document.getElementById("shop-count-badge").textContent = `${unownedTitles.length}`;
+          if (!unownedTitles.length) {
+            shopGrid.innerHTML = `<div class="empty-icon">✨</div>`;
             return;
           }
-
-          titles.forEach((t) => {
-            const owned = saveData.ownedTitles.includes(t.id);
-            const equipped = saveData.equippedTitle === t.id;
+          unownedTitles.forEach((t) => {
             const card = document.createElement("div");
-            card.className = "item-card" + (equipped ? " equipped" : "");
-            const tagText = equipped ? "配戴中" : owned ? "已擁有" : "稱號";
-            const tagClass = equipped ? "tag-equipped" : owned ? "tag-owned" : "tag-shop";
-
+            card.className = "shop-card";
             card.innerHTML = `
-              <span class="card-tag ${tagClass}">${tagText}</span>
-              <div style="padding-top: 22px;">
-                <p class="item-name">【${t.name}】</p>
-                <div class="item-sub">${t.requirementText || ""}</div>
-              </div>
-              <div style="margin-top: 12px;">
-                ${equipped
-                  ? `<button class="btn btn-ok" style="width:100%" disabled>配戴中</button>`
-                  : owned
-                    ? `<button class="btn btn-primary" style="width:100%" data-equip-title="${t.id}">配戴此稱號</button>`
-                    : `<button class="btn" style="width:100%" disabled>尚未解鎖</button>`
-                }
-              </div>
+              <div class="shop-thumb"><span style="font-size:24px;">🔒</span></div>
+              <div style="font-size:11px;font-weight:800;color:#cbd5e1;">${t.name}</div>
             `;
-            grid.appendChild(card);
-          });
-
-          grid.querySelectorAll("[data-equip-title]").forEach((btn) => {
-            btn.addEventListener("click", () => equipTitle(btn.dataset.equipTitle));
+            shopGrid.appendChild(card);
           });
           return;
         }
 
         const slotMap = window.GAME_CATALOG.cosmetics[activeTab] || {};
-        const items = Object.values(slotMap).filter((item) => {
-          const owned = isOwnedCosmetic(activeTab, item.id);
-          if (ownershipFilter === "owned") return owned;
-          if (ownershipFilter === "unowned") return !owned;
-          return true;
+        const allItems = Object.values(slotMap);
+        const ownedItems = allItems.filter((item) => isOwnedCosmetic(activeTab, item.id));
+        const unownedItems = allItems.filter((item) => !isOwnedCosmetic(activeTab, item.id) && item.id !== "none");
+
+        ownedItems.forEach((item) => {
+          const equipped = !tryOnOverride[activeTab] && saveData.equipped[activeTab] === item.id;
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "owned-chip" + (equipped ? " equipped" : "");
+          renderMiniPreview(chip, activeTab, item.id, 0.34);
+          if (equipped) {
+            const mark = document.createElement("span");
+            mark.className = "eq-mark";
+            mark.textContent = "✓";
+            chip.appendChild(mark);
+          }
+          chip.addEventListener("click", () => equipCosmetic(activeTab, item.id));
+          ownedStrip.appendChild(chip);
         });
 
-        if (!items.length) {
-          grid.innerHTML = `<div class="empty-tip">這個篩選條件下目前沒有造型項目。</div>`;
+        document.getElementById("shop-count-badge").textContent = `${unownedItems.length}`;
+        if (!unownedItems.length) {
+          shopGrid.innerHTML = `<div class="empty-icon">✨</div>`;
           return;
         }
 
-        items.forEach((item) => {
-          const owned = isOwnedCosmetic(activeTab, item.id);
-          const equipped = saveData.equipped[activeTab] === item.id;
+        unownedItems.forEach((item) => {
+          const isTrying = tryOnOverride[activeTab] === item.id;
           const card = document.createElement("div");
-          card.className = "item-card" + (equipped ? " equipped" : "");
+          card.className = "shop-card" + (isTrying ? " previewing" : "");
 
-          const tagText = equipped ? "穿著中" : item.id === "none" ? "空白" : owned ? "已擁有" : "秘法上架";
-          const tagClass = equipped ? "tag-equipped" : owned ? "tag-owned" : "tag-shop";
+          const thumb = document.createElement("div");
+          thumb.className = "shop-thumb";
+          renderMiniPreview(thumb, activeTab, item.id, 0.45);
+          thumb.addEventListener("click", () => toggleTryOn(activeTab, item.id));
+          card.appendChild(thumb);
 
-          const tag = document.createElement("span");
-          tag.className = `card-tag ${tagClass}`;
-          tag.textContent = tagText;
-          card.appendChild(tag);
+          const btnRow = document.createElement("div");
+          btnRow.className = "shop-btn-row";
 
-          const previewBox = document.createElement("div");
-          previewBox.className = "item-preview";
-          renderMiniPreview(previewBox, activeTab, item.id);
-          card.appendChild(previewBox);
+          const tryBtn = document.createElement("button");
+          tryBtn.type = "button";
+          tryBtn.className = "try-icon-btn" + (isTrying ? " active" : "");
+          tryBtn.textContent = "👕";
+          tryBtn.addEventListener("click", () => toggleTryOn(activeTab, item.id));
 
-          const infoDiv = document.createElement("div");
-          const subText = item.id === "none"
-            ? "卸下目前裝備，保留空白槽位"
-            : item.source === "starter"
-              ? "初始基礎造型"
-              : "工坊限定款式";
-          const priceHtml = item.id === "none"
-            ? `<div class="item-owned">免費空白欄位</div>`
-            : owned
-              ? `<div class="item-owned">已擁有</div>`
-              : `<div class="item-price">${item.price || 0} 🪙</div>`;
+          const buyBtn = document.createElement("button");
+          buyBtn.type = "button";
+          buyBtn.className = "buy-coin-btn";
+          buyBtn.textContent = `${item.price || 0} 🪙`;
+          buyBtn.addEventListener("click", () => openBuyConfirm(activeTab, item));
 
-          infoDiv.innerHTML = `
-            <p class="item-name">${item.name}</p>
-            <div class="item-sub">${subText}</div>
-            ${priceHtml}
-          `;
-          card.appendChild(infoDiv);
-
-          const actionWrap = document.createElement("div");
-          const actionBtn = document.createElement("button");
-          actionBtn.style.width = "100%";
-
-          if (equipped) {
-            actionBtn.className = "btn btn-ok";
-            actionBtn.textContent = "穿著中";
-            actionBtn.disabled = true;
-          } else if (owned) {
-            actionBtn.className = "btn btn-primary";
-            actionBtn.textContent = item.id === "none" ? "設為空白" : "穿上";
-            actionBtn.addEventListener("click", () => equipCosmetic(activeTab, item.id));
-          } else {
-            actionBtn.className = "btn btn-primary";
-            actionBtn.textContent = `購買（${item.price || 0} 🪙）`;
-            actionBtn.addEventListener("click", () => buyCosmetic(activeTab, item));
-          }
-
-          actionWrap.appendChild(actionBtn);
-          card.appendChild(actionWrap);
-          grid.appendChild(card);
+          btnRow.appendChild(tryBtn);
+          btnRow.appendChild(buyBtn);
+          card.appendChild(btnRow);
+          shopGrid.appendChild(card);
         });
       }
 
       function renderAll() {
-        renderHeaderAndStage();
-        renderTabsAndFilters();
-        renderItemsGrid();
+        renderTopAndStage();
+        renderCategoryBar();
+        renderOwnedAndShop();
       }
 
       document.getElementById("stage-box").addEventListener("click", (e) => {
@@ -1169,42 +992,48 @@
         }, 180);
       });
 
-      document.querySelectorAll("#filter-group .filter-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          ownershipFilter = btn.dataset.filter;
-          renderTabsAndFilters();
-          renderItemsGrid();
-        });
-      });
-
       document.getElementById("btn-unequip-all").addEventListener("click", () => {
+        tryOnOverride = {};
         ["wings", "halo", "headgear", "effect", "trail"].forEach((s) => {
           saveData.equipped[s] = "none";
         });
         persistSave();
         renderAll();
-        showToast("已卸下所有飾品與特效，恢復空白槽位");
       });
 
+      document.getElementById("buy-cancel-btn").addEventListener("click", closeBuyConfirm);
+      document.getElementById("buy-confirm-btn").addEventListener("click", executePurchase);
+      document.getElementById("buy-modal").addEventListener("click", (e) => {
+        if (e.target.id === "buy-modal") closeBuyConfirm();
+      });
+
+      const codeModal = document.getElementById("code-modal");
       const codeInput = document.getElementById("gift-code-input");
-      document.getElementById("btn-redeem-code").addEventListener("click", () => {
-        if (typeof window.redeemGiftCode !== "function") {
-          showToast("尚未載入兌換碼模組");
-          return;
-        }
+      document.getElementById("btn-open-code").addEventListener("click", () => {
+        codeModal.classList.add("open");
+        codeInput.focus();
+      });
+      document.getElementById("code-cancel-btn").addEventListener("click", () => {
+        codeModal.classList.remove("open");
+      });
+      codeModal.addEventListener("click", (e) => {
+        if (e.target.id === "code-modal") codeModal.classList.remove("open");
+      });
+
+      document.getElementById("code-confirm-btn").addEventListener("click", () => {
+        if (typeof window.redeemGiftCode !== "function") return;
         const res = window.redeemGiftCode(codeInput.value, saveData);
         if (res.ok) {
           persistSave();
           codeInput.value = "";
+          codeModal.classList.remove("open");
           renderAll();
         }
         showToast(res.message);
       });
 
       codeInput.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
-          document.getElementById("btn-redeem-code").click();
-        }
+        if (e.key === "Enter") document.getElementById("code-confirm-btn").click();
       });
 
       renderAll();
