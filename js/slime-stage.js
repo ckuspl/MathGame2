@@ -1,4 +1,4 @@
-// slime-stage.js - 總組裝控制器，依序疊加各個圖層並注入基本動畫關鍵影格
+// slime-stage.js - 總組裝控制器，依序疊加各個圖層並注入高彈性動畫關鍵影格
 
 (function () {
   const DEFAULT_EQUIPPED = {
@@ -19,22 +19,21 @@
     style.id = "slime-stage-keyframes";
     style.textContent = `
       @keyframes slimeHop {
-        0%, 100% { transform: translateY(0px) scaleX(1) scaleY(1); }
-        20% { transform: translateY(3px) scaleX(1.06) scaleY(0.92); }
-        50% { transform: translateY(-10px) scaleX(0.96) scaleY(1.05); }
-        80% { transform: translateY(1px) scaleX(1.02) scaleY(0.98); }
+        0%, 100% { transform: translateY(5px) scaleX(1.16) scaleY(0.82); }
+        45% { transform: translateY(-22px) scaleX(0.87) scaleY(1.19); }
+        75% { transform: translateY(3px) scaleX(1.10) scaleY(0.89); }
       }
       @keyframes wingFlapLeft {
-        0%, 100% { transform: rotate(0deg); }
-        50% { transform: rotate(-16deg); }
+        0%, 100% { transform: rotate(3deg) translateY(0px); }
+        50% { transform: rotate(-10deg) translateY(-3px); }
       }
       @keyframes wingFlapRight {
-        0%, 100% { transform: rotate(0deg); }
-        50% { transform: rotate(16deg); }
+        0%, 100% { transform: rotate(-3deg) translateY(0px); }
+        50% { transform: rotate(10deg) translateY(-3px); }
       }
       @keyframes haloPulse {
         0%, 100% { transform: translateY(0px) scale(1); }
-        50% { transform: translateY(-3px) scale(1.04); }
+        50% { transform: translateY(-4px) scale(1.05); }
       }
     `;
     document.head.appendChild(style);
@@ -68,8 +67,8 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 190px;
-      height: 170px;
+      width: 204px;
+      height: 178px;
       user-select: none;
     `;
 
