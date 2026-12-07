@@ -22,7 +22,7 @@
       --shadow-deep: 0 14px 30px rgba(4, 7, 20, 0.6);
     }
 
-    * {
+* {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
@@ -992,9 +992,9 @@
   <script>
     (function () {
       /**
-       * 固定檔名接口表（日後只需上傳同名檔案即可更新，不用修改大廳）：
-       * - 四大遊戲：game1.html, game2.html, game3.html, game4.html
-       * - 三大獨立分頁：shop.html, leaderboard.html, save.html
+- 固定檔名接口表（日後只需上傳同名檔案即可更新，不用修改大廳）：
+- - 四大遊戲：game1.html, game2.html, game3.html, game4.html
+- - 三大獨立分頁：shop.html, leaderboard.html, save.html
        */
       const ENDPOINTS = {
         games: {
@@ -1695,11 +1695,10 @@
         }
 
         checkPropCollisions(now);
-
-        const sqK = 0.18;
-        const sqDamp = 0.76;
-        squashVelX = (squashVelX + (1 - squashX) * sqK * dt) * Math.pow(sqDamp, dt);
-        squashVelY = (squashVelY + (1 - squashY) * sqK * dt) * Math.pow(sqDamp, dt);
+        const squashK = 0.16;
+        const squashDamp = 0.82;
+        squashVelX = ((1 - squashX) * squashK + squashVelX) * Math.pow(squashDamp, dt);
+        squashVelY = ((1 - squashY) * squashK + squashVelY) * Math.pow(squashDamp, dt);
         squashX += squashVelX * dt;
         squashY += squashVelY * dt;
 
@@ -1707,25 +1706,148 @@
         requestAnimationFrame(tickLoop);
       }
 
-      function refreshAll() {
+      // ============================================================
+      // Supabase 雲端同步接線（僅在「進到大廳／回到分頁」與「狀態變動」時執行）
+      // ============================================================
+      const SUPABASE_CONFIG = {
+        url: "https://sgzfaajsmwiximctqrlp.supabase.co",
+        publishableKey: "sb_publishable_alp7dDot1atAi8ApEt6c5w_nSFNN5hw"
+      };
+
+      let sbClient = null;
+      let isSyncingCloud = false;
+
+      function getSupabaseClient() {
+        if (sbClient) return sbClient;
+        if (!window.supabase || !SUPABASE_CONFIG.url || !SUPABASE_CONFIG.publishableKey) return null;
+        if (SUPABASE_CONFIG.publishableKey.startsWith("sb_secret")) return null;
+        sbClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.publishableKey);
+        return sbClient;
+      }
+
+      function isTransferCode(code) {
+        return typeof code === "string" && /^SLIME-[A-Z0-9]{6}$/.test(code.trim().toUpperCase());
+      }
+
+      async function syncWithCloud(direction = "pullIfNewer", forcePush = false) {
+        if (!isTransferCode(hub.playerId)) return;
+        const client = getSupabaseClient();
+        if (!client || isSyncingCloud) return;
+        isSyncingCloud = true;
+
+        try {
+          const metrics = computeMetrics();
+          const { data, error } = await client
+            .from("players")
+            .select("*")
+            .eq("transfer_code", hub.playerId.trim().toUpperCase())
+            .maybeSingle();
+
+          if (error) return;
+
+          if (data && !forcePush) {
+            const cloudScore = Number(data.total_score) || 0;
+            const cloudCoins = Number(data.coins) || 0;
+            const cloudStage = Number(data.best_stage) || 1;
+            const localScore = metrics.totalScore;
+            const localCoins = metrics.coins;
+
+            // 若雲端分數或金幣較高（例如從別台裝置引繼或更新過），或本機尚未有成績，則以雲端為準更新畫面
+            if (cloudScore > localScore || cloudCoins > localCoins || (localScore === 0 && data.nickname)) {
+              if (typeof data.nickname === "string" && data.nickname.trim()) {
+                hub.nickname = data.nickname.trim().slice(0, 16);
+              }
+              if (SKINS.some(s => s.id === data.equipped_skin)) {
+                hub.equippedSkin = data.equipped_skin;
+              }
+              if (Array.isArray(data.unlocked_skins) && data.unlocked_skins.length) {
+                hub.unlockedSkins = data.unlocked_skins;
+              }
+              hub.spentCoins = 0;
+              hub.bonusCoins = cloudCoins;
+              saveHub();
+
+              const bubbleRaw = localStorage.getItem(STORAGE_KEYS.bubble);
+              let bubbleObj = { score: 0, bestStage: 1, coinsEarned: 0 };
+              try { if (bubbleRaw) bubbleObj = JSON.parse(bubbleRaw); } catch (_) {}
+              bubbleObj.score = Math.max(Number(bubbleObj.score) || 0, cloudScore);
+              bubbleObj.bestStage = Math.max(Number(bubbleObj.bestStage) || 1, cloudStage);
+              localStorage.setItem(STORAGE_KEYS.bubble, JSON.stringify(bubbleObj));
+
+              refreshAll(false);
+              return;
+            }
+          }
+
+          // 若本機有最新狀態（例如剛玩完遊戲回傳分數或改了暱稱），則同步寫回雲端
+          if (direction === "push" || forcePush || metrics.totalScore > 0 || hub.nickname !== "冒險者") {
+            const payload = {
+              transfer_code: hub.playerId.trim().toUpperCase(),
+              nickname: hub.nickname,
+              equipped_skin: hub.equippedSkin,
+              unlocked_skins: hub.unlockedSkins,
+              total_score: metrics.totalScore,
+              coins: metrics.coins,
+              best_stage: metrics.bestStage,
+              updated_at: new Date().toISOString()
+            };
+            await client.from("players").upsert([payload], { onConflict: "transfer_code" });
+          }
+        } catch (_) {
+          // 網路暫時異常時保持本機正常運作，不干擾玩家
+        } finally {
+          isSyncingCloud = false;
+        }
+      }
+
+      function refreshAll(shouldSync = false) {
+        hub = loadHubState();
         const metrics = computeMetrics();
         const activeTitle = getActiveTitle(metrics);
         const activeSkin = getActiveSkin();
         renderHUD(metrics, activeTitle, activeSkin);
-        updateSelectedHUD();
+        if (shouldSync) {
+          syncWithCloud("pullIfNewer", false);
+        }
       }
 
       document.getElementById("launchBtn").addEventListener("click", launchSelectedGame);
       document.getElementById("soundToggle").addEventListener("click", () => {
         hub.soundOn = !hub.soundOn;
         saveHub();
-        refreshAll();
-        if (hub.soundOn) beep(660, 0.08);
+        renderHUD(computeMetrics(), getActiveTitle(computeMetrics()), getActiveSkin());
+        if (hub.soundOn) beep(660, 0.07);
+        showToast(hub.soundOn ? "音效已開啟" : "音效已靜音");
       });
 
+      // 每次回到大廳或分頁重新顯示時，重新讀取本機與雲端最新狀態
+      window.addEventListener("pageshow", () => {
+        refreshAll(true);
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          refreshAll(true);
+        }
+      });
+      // 若同分頁或遊戲回傳修改了 localStorage，即時刷新並同步雲端
+      window.addEventListener("storage", (e) => {
+        if (e.key === STORAGE_KEYS.hub || e.key === STORAGE_KEYS.bubble || e.key === STORAGE_KEYS.bubbleLegacy) {
+          refreshAll(true);
+        }
+      });
+
+      // 動態載入 Supabase SDK 後再進行雲端同步，避免擋住大廳首屏渲染
+      const sbScript = document.createElement("script");
+      sbScript.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+      sbScript.onload = () => {
+        syncWithCloud("pullIfNewer", false);
+      };
+      document.head.appendChild(sbScript);
+
       buildOrbitNodes();
-      refreshAll();
-      renderOrbitPositions();
+      updateSelectedHUD();
+      refreshAll(false);
+      applySlimeTransform();
       requestAnimationFrame(tickLoop);
     })();
   </script>
