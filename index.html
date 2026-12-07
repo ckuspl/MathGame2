@@ -22,7 +22,7 @@
       --shadow-deep: 0 14px 30px rgba(4, 7, 20, 0.6);
     }
 
-* {
+    * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
@@ -262,7 +262,6 @@
       pointer-events: none;
     }
 
-    /* Arena Random Items: Sparkle & Mini Lightning */
     .arena-prop {
       position: absolute;
       left: 50%;
@@ -306,12 +305,15 @@
       position: absolute;
       left: 50%;
       top: 52%;
-      width: 82px;
-      height: 66px;
+      width: 132px;
+      height: 122px;
       transform: translate(-50%, -50%);
       z-index: 12;
       cursor: grab;
       touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .slime-actor.dragging {
@@ -319,36 +321,29 @@
       z-index: 35;
     }
 
-    .slime-body {
-      width: 100%;
-      height: 100%;
-      border-radius: 50% 50% 38% 38% / 64% 64% 34% 34%;
-      background: var(--slime-bg, linear-gradient(155deg, #bae6fd 0%, #38bdf8 55%, #0369a1 100%));
-      box-shadow:
-        inset 0 -8px 14px rgba(8, 15, 40, 0.34),
-        inset 5px 7px 13px rgba(255, 255, 255, 0.88),
-        0 0 22px rgba(56, 189, 248, 0.55);
-      position: relative;
+    .slime-visual-mount {
       transform-origin: bottom center;
-      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease, box-shadow 0.18s ease;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
-    /* Glow state when touching a sparkle */
-    .slime-actor.glowing .slime-body {
-      filter: brightness(1.42) saturate(1.25);
-      box-shadow:
-        inset 0 0 18px rgba(255, 255, 255, 0.98),
-        0 0 34px rgba(253, 224, 71, 0.95),
-        0 0 54px rgba(125, 211, 252, 0.85);
+    /* 讓 slime-stage 渲染出來的舞台在大廳尺寸合適，並關閉內建重複 hop 以便與物理跳動配合 */
+    .slime-visual-mount .slime-stage-root {
+      width: 128px !important;
+      height: 118px !important;
+    }
+    .slime-visual-mount .slime-body-layer {
+      animation: none !important;
     }
 
-    /* Charred / shocked state when touching a mini lightning bolt */
-    .slime-actor.shocked .slime-body {
-      background: linear-gradient(155deg, #52525b 0%, #27272a 58%, #09090b 100%) !important;
-      box-shadow:
-        inset 0 -6px 12px rgba(0, 0, 0, 0.75),
-        inset 4px 5px 9px rgba(161, 161, 170, 0.35),
-        0 0 24px rgba(250, 204, 21, 0.75);
+    .slime-actor.glowing .slime-visual-mount {
+      filter: brightness(1.38) saturate(1.25) drop-shadow(0 0 14px rgba(253, 224, 71, 0.9));
+    }
+
+    .slime-actor.shocked .slime-visual-mount {
+      filter: grayscale(0.95) brightness(0.45);
       animation: shockJitter 0.11s linear 5;
     }
 
@@ -358,122 +353,9 @@
       100% { margin-left: 0; }
     }
 
-    .slime-body::before {
-      content: "";
-      position: absolute;
-      width: 19px;
-      height: 10px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.88);
-      top: 12px;
-      left: 16px;
-      transform: rotate(-18deg);
-    }
-
-    .slime-actor.shocked .slime-body::before {
-      opacity: 0.25;
-    }
-
-    .crown-prop {
-      position: absolute;
-      top: -19px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 20px;
-      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55));
-      pointer-events: none;
-    }
-
-    .slime-face {
-      position: absolute;
-      top: 26px;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      pointer-events: none;
-    }
-
-    .eyes-pair {
-      display: flex;
-      gap: 17px;
-    }
-
-    .s-eye {
-      width: 8.5px;
-      height: 10.5px;
-      background: #0f172a;
-      border-radius: 50%;
-      position: relative;
-    }
-
-    .s-eye::after {
-      content: "";
-      position: absolute;
-      width: 3px;
-      height: 3px;
-      border-radius: 50%;
-      background: #ffffff;
-      top: 2px;
-      left: 2px;
-    }
-
-    .slime-actor.happy .s-eye,
-    .slime-actor.glowing .s-eye {
-      height: 5px;
-      border-radius: 10px 10px 0 0;
-      background: transparent;
-      border-top: 2.8px solid #0f172a;
-    }
-
-    .slime-actor.happy .s-eye::after,
-    .slime-actor.glowing .s-eye::after {
-      display: none;
-    }
-
-    .slime-actor.shocked .s-eye {
-      width: 11px;
-      height: 11px;
-      background: #fef08a;
-      border: 2px solid #09090b;
-    }
-
-    .slime-actor.shocked .s-eye::after {
-      width: 4px;
-      height: 4px;
-      background: #09090b;
-      top: 2px;
-      left: 2px;
-    }
-
-    .s-smile {
-      width: 12px;
-      height: 6px;
-      border-bottom: 2.5px solid #0f172a;
-      border-radius: 0 0 10px 10px;
-    }
-
-    .slime-actor.happy .s-smile,
-    .slime-actor.glowing .s-smile {
-      height: 8px;
-      background: #fb7185;
-      border: 2px solid #0f172a;
-      border-radius: 2px 2px 10px 10px;
-    }
-
-    .slime-actor.shocked .s-smile {
-      width: 14px;
-      height: 6px;
-      border: none;
-      border-top: 2.5px solid #fef08a;
-      border-radius: 8px 8px 0 0;
-    }
-
     .slime-shadow {
       position: absolute;
-      bottom: -6px;
+      bottom: 2px;
       left: 50%;
       transform: translateX(-50%);
       width: 68px;
@@ -485,7 +367,7 @@
 
     .mini-emote {
       position: absolute;
-      top: -26px;
+      top: -18px;
       left: 50%;
       transform: translateX(-50%);
       background: rgba(15, 23, 54, 0.94);
@@ -499,6 +381,7 @@
       pointer-events: none;
       opacity: 0;
       transition: opacity 0.16s ease, transform 0.2s ease;
+      z-index: 20;
     }
 
     .mini-emote.show {
@@ -912,16 +795,7 @@
 
             <div class="slime-actor" id="slimeActor">
               <div class="mini-emote" id="miniEmote">✨ 準備出發！</div>
-              <div class="crown-prop" id="crownProp" style="visibility:hidden;">👑</div>
-              <div class="slime-body" id="slimeBody">
-                <div class="slime-face">
-                  <div class="eyes-pair">
-                    <span class="s-eye"></span>
-                    <span class="s-eye"></span>
-                  </div>
-                  <span class="s-smile"></span>
-                </div>
-              </div>
+              <div class="slime-visual-mount" id="slimeVisualMount"></div>
               <div class="slime-shadow" id="slimeShadow"></div>
             </div>
           </div>
@@ -989,13 +863,16 @@
     </nav>
   </div>
 
+  <!-- 共用外觀目錄與繪圖模組 -->
+  <script src="./js/catalog.js"></script>
+  <script src="./js/draw-body.js"></script>
+  <script src="./js/draw-wings.js"></script>
+  <script src="./js/draw-halo.js"></script>
+  <script src="./js/slime-stage.js"></script>
+  <script src="./js/gift-redeem.js"></script>
+
   <script>
     (function () {
-      /**
-- 固定檔名接口表（日後只需上傳同名檔案即可更新，不用修改大廳）：
-- - 四大遊戲：game1.html, game2.html, game3.html, game4.html
-- - 三大獨立分頁：shop.html, leaderboard.html, save.html
-       */
       const ENDPOINTS = {
         games: {
           game1: {
@@ -1040,24 +917,10 @@
 
       const STORAGE_KEYS = {
         hub: "slime_math_hub_v2",
+        shopSave: "SLIME_GAME_SAVE_V1",
         bubble: "quadratic_bubble_v1",
         bubbleLegacy: "bubble_slime_adventure_v1"
       };
-
-      const SKINS = [
-        { id: "aqua", name: "晴空水滴", emoji: "🫧", bg: "linear-gradient(155deg, #bae6fd 0%, #38bdf8 55%, #0369a1 100%)", crown: false },
-        { id: "mint", name: "薄荷果凍", emoji: "🍃", bg: "linear-gradient(155deg, #a7f3d0 0%, #10b981 55%, #047857 100%)", crown: false },
-        { id: "berry", name: "葡萄星雲", emoji: "🍇", bg: "linear-gradient(155deg, #e9d5ff 0%, #a855f7 55%, #581c87 100%)", crown: false },
-        { id: "royal", name: "黃金皇冠王", emoji: "👑", bg: "linear-gradient(155deg, #fef08a 0%, #f59e0b 55%, #b45309 100%)", crown: true }
-      ];
-
-      const TITLES = [
-        { id: "novice", name: "泡泡初心者", check: () => true },
-        { id: "starter", name: "方程式探險家", check: (m) => m.totalScore >= 20 },
-        { id: "maker", name: "配方法學徒", check: (m) => m.bestStage >= 4 },
-        { id: "collector", name: "造型收藏家", check: (m) => m.unlockedSkins.length >= 2 },
-        { id: "master", name: "二次方程式達人", check: (m) => m.totalScore >= 100 || m.bestStage >= 8 }
-      ];
 
       const GAMES = [
         {
@@ -1122,29 +985,44 @@
         }
       }
 
+      function readShopSave() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEYS.shopSave);
+          return raw ? JSON.parse(raw) : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
       function loadHubState() {
         const fallback = {
           playerId: generatePlayerId(),
           nickname: "冒險者",
-          equippedSkin: "aqua",
-          equippedTitle: "novice",
-          unlockedSkins: ["aqua"],
-          spentCoins: 0,
-          bonusCoins: 0,
+          equipped: {
+            body: "slime_classic",
+            wings: "none",
+            halo: "none",
+            headgear: "none",
+            effect: "none",
+            trail: "none"
+          },
+          equippedTitleId: "novice_bubble",
           soundOn: true
         };
         try {
           const raw = localStorage.getItem(STORAGE_KEYS.hub);
-          if (!raw) return fallback;
-          const p = JSON.parse(raw);
+          const p = raw ? JSON.parse(raw) : {};
+          const shop = readShopSave();
+          const mergedEquipped = {
+            ...fallback.equipped,
+            ...(p.equipped || {}),
+            ...(shop && shop.equipped ? shop.equipped : {})
+          };
           return {
             playerId: typeof p.playerId === "string" && p.playerId ? p.playerId : generatePlayerId(),
             nickname: typeof p.nickname === "string" && p.nickname.trim() ? p.nickname.trim().slice(0, 16) : "冒險者",
-            equippedSkin: SKINS.some(s => s.id === p.equippedSkin) ? p.equippedSkin : "aqua",
-            equippedTitle: TITLES.some(t => t.id === p.equippedTitle) ? p.equippedTitle : "novice",
-            unlockedSkins: Array.isArray(p.unlockedSkins) && p.unlockedSkins.length ? p.unlockedSkins : ["aqua"],
-            spentCoins: Number.isFinite(p.spentCoins) && p.spentCoins >= 0 ? p.spentCoins : 0,
-            bonusCoins: Number.isFinite(p.bonusCoins) && p.bonusCoins >= 0 ? p.bonusCoins : 0,
+            equipped: mergedEquipped,
+            equippedTitleId: (shop && shop.equippedTitle) || p.equippedTitleId || "novice_bubble",
             soundOn: typeof p.soundOn === "boolean" ? p.soundOn : true
           };
         } catch (_) {
@@ -1192,26 +1070,27 @@
         } catch (_) {}
       }
 
-      function computeMetrics() {
+      function computeCoins() {
+        const shop = readShopSave();
+        if (shop && typeof shop.coins === "number") return shop.coins;
         const b = readBubbleStats();
-        const totalScore = b.score;
-        const earnedCoins = Math.max(b.coinsEarned || 0, Math.floor(totalScore * 0.5)) + (hub.bonusCoins || 0);
-        const coins = Math.max(0, earnedCoins - hub.spentCoins);
-        return {
-          totalScore,
-          bestStage: b.bestStage,
-          coins,
-          unlockedSkins: hub.unlockedSkins
-        };
+        return Math.max(0, b.coinsEarned || Math.floor((b.score || 0) * 0.5));
       }
 
-      function getActiveSkin() {
-        return SKINS.find(s => s.id === hub.equippedSkin) || SKINS[0];
+      function getTitleName() {
+        const titles = window.GAME_CATALOG?.titles || {};
+        const found = titles[hub.equippedTitleId] || Object.values(titles)[0];
+        return found ? found.name : "泡泡初心者";
       }
 
-      function getActiveTitle(metrics) {
-        const current = TITLES.find(t => t.id === hub.equippedTitle) || TITLES[0];
-        return current.check(metrics) ? current : TITLES[0];
+      function renderSharedSlime() {
+        const mount = document.getElementById("slimeVisualMount");
+        if (!mount) return;
+        if (typeof window.renderSlimeStage === "function") {
+          window.renderSlimeStage(mount, hub.equipped);
+        } else {
+          mount.innerHTML = `<div style="width:82px;height:66px;border-radius:50%;background:#38bdf8;"></div>`;
+        }
       }
 
       function jumpToUrl(href, label) {
@@ -1274,26 +1153,22 @@
         triggerEmote._t = setTimeout(() => el.classList.remove("show"), 1200);
       }
 
-      // Slime Drag, Gentle Autonomous Hopping & Spark/Lightning Mini-Interactions
       const slimeActor = document.getElementById("slimeActor");
-      const slimeBody = document.getElementById("slimeBody");
       const slimeShadow = document.getElementById("slimeShadow");
       const slimeArena = document.getElementById("slimeArena");
       const arenaPropsLayer = document.getElementById("arenaPropsLayer");
 
       let posX = 0, posY = 0, velX = 0, velY = 0;
-      let squashX = 1, squashY = 1, squashVelX = 0, squashVelY = 0;
+      let squashX = 1, squashY = 1;
       let isDragging = false, dragMoved = false;
       let pointerId = null, lastClientX = 0, lastClientY = 0, lastMoveTime = 0;
 
-      // Autonomous peaceful hopping state
       let nextAutoHopAt = performance.now() + 1400;
       let autoHopDir = 1;
       let shockedUntil = 0;
       let glowTimer = null;
       let shockTimer = null;
 
-      // Random arena props (sparkles & mini lightning bolts)
       const activeProps = [];
       let nextPropSpawnAt = performance.now() + 900;
 
@@ -1384,7 +1259,10 @@
 
       function applySlimeTransform() {
         slimeActor.style.transform = `translate(calc(-50% + ${posX.toFixed(1)}px), calc(-50% + ${posY.toFixed(1)}px))`;
-        slimeBody.style.transform = `scale(${squashX.toFixed(3)}, ${squashY.toFixed(3)})`;
+        const mount = document.getElementById("slimeVisualMount");
+        if (mount) {
+          mount.style.transform = `scale(${squashX.toFixed(3)}, ${squashY.toFixed(3)})`;
+        }
         const heightFactor = Math.max(0.55, Math.min(1.15, 1 - posY / 220));
         slimeShadow.style.transform = `translateX(-50%) scale(${(heightFactor * squashX).toFixed(2)})`;
         slimeShadow.style.opacity = (0.35 + 0.25 * heightFactor).toFixed(2);
@@ -1458,7 +1336,6 @@
       slimeActor.addEventListener("pointerup", endSlimeDrag);
       slimeActor.addEventListener("pointercancel", endSlimeDrag);
 
-      // Rotary Orbital Carousel
       const orbitDeck = document.getElementById("orbitDeck");
       const orbitStage = document.getElementById("orbitStage");
       const nodeEls = [];
@@ -1561,7 +1438,6 @@
         }
       }
 
-      // 軌道滑動方向與先前相反：向右滑動讓前方物件順勢往右轉
       orbitDeck.addEventListener("pointerdown", (e) => {
         orbitDragActive = true;
         orbitDragMoved = false;
@@ -1618,16 +1494,23 @@
         jumpToUrl(g.href, g.title);
       }
 
-      function renderHUD(metrics, activeTitle, activeSkin) {
-        document.getElementById("hudAvatar").textContent = activeSkin.emoji;
-        document.getElementById("hudTitle").textContent = `【${activeTitle.name}】`;
+      function renderHUD() {
+        const b = readBubbleStats();
+        const coins = computeCoins();
+        const titleName = getTitleName();
+        const bodyId = hub.equipped?.body || "slime_classic";
+        const bodyObj = window.GAME_CATALOG?.cosmetics?.body?.[bodyId];
+
+        document.getElementById("hudAvatar").textContent = bodyId === "slime_berry" ? "🍓" : (bodyId === "slime_mint" ? "🍃" : "🫧");
+        document.getElementById("hudTitle").textContent = `【${titleName}】`;
         document.getElementById("hudName").textContent = `${hub.nickname} ✏️`;
-        document.getElementById("hudCoins").textContent = `🪙 ${metrics.coins}`;
-        document.getElementById("hudStars").textContent = `⭐ ${metrics.totalScore}`;
+        document.getElementById("hudCoins").textContent = `🪙 ${coins}`;
+        document.getElementById("hudStars").textContent = `⭐ ${b.score}`;
         document.getElementById("soundToggle").textContent = hub.soundOn ? "🔊" : "🔇";
 
-        slimeBody.style.setProperty("--slime-bg", activeSkin.bg);
-        document.getElementById("crownProp").style.visibility = activeSkin.crown ? "visible" : "hidden";
+        if (bodyObj && bodyObj.params?.primaryColor) {
+          document.getElementById("hudAvatar").style.background = bodyObj.params.primaryColor;
+        }
       }
 
       let lastTime = performance.now();
@@ -1652,7 +1535,6 @@
         const maxY = Math.max(20, arenaRect.height * 0.14);
 
         if (!isDragging) {
-          // Peaceful autonomous hopping on the altar
           if (now >= nextAutoHopAt && now > shockedUntil) {
             if (Math.abs(posX) > maxX * 0.55) {
               autoHopDir = posX > 0 ? -1 : 1;
@@ -1695,159 +1577,40 @@
         }
 
         checkPropCollisions(now);
-        const squashK = 0.16;
-        const squashDamp = 0.82;
-        squashVelX = ((1 - squashX) * squashK + squashVelX) * Math.pow(squashDamp, dt);
-        squashVelY = ((1 - squashY) * squashK + squashVelY) * Math.pow(squashDamp, dt);
-        squashX += squashVelX * dt;
-        squashY += squashVelY * dt;
+
+        squashX += (1 - squashX) * Math.min(1, 0.2 * dt);
+        squashY += (1 - squashY) * Math.min(1, 0.2 * dt);
 
         applySlimeTransform();
         requestAnimationFrame(tickLoop);
       }
 
-      // ============================================================
-      // Supabase 雲端同步接線（僅在「進到大廳／回到分頁」與「狀態變動」時執行）
-      // ============================================================
-      const SUPABASE_CONFIG = {
-        url: "https://sgzfaajsmwiximctqrlp.supabase.co",
-        publishableKey: "sb_publishable_alp7dDot1atAi8ApEt6c5w_nSFNN5hw"
-      };
-
-      let sbClient = null;
-      let isSyncingCloud = false;
-
-      function getSupabaseClient() {
-        if (sbClient) return sbClient;
-        if (!window.supabase || !SUPABASE_CONFIG.url || !SUPABASE_CONFIG.publishableKey) return null;
-        if (SUPABASE_CONFIG.publishableKey.startsWith("sb_secret")) return null;
-        sbClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.publishableKey);
-        return sbClient;
-      }
-
-      function isTransferCode(code) {
-        return typeof code === "string" && /^SLIME-[A-Z0-9]{6}$/.test(code.trim().toUpperCase());
-      }
-
-      async function syncWithCloud(direction = "pullIfNewer", forcePush = false) {
-        if (!isTransferCode(hub.playerId)) return;
-        const client = getSupabaseClient();
-        if (!client || isSyncingCloud) return;
-        isSyncingCloud = true;
-
-        try {
-          const metrics = computeMetrics();
-          const { data, error } = await client
-            .from("players")
-            .select("*")
-            .eq("transfer_code", hub.playerId.trim().toUpperCase())
-            .maybeSingle();
-
-          if (error) return;
-
-          if (data && !forcePush) {
-            const cloudScore = Number(data.total_score) || 0;
-            const cloudCoins = Number(data.coins) || 0;
-            const cloudStage = Number(data.best_stage) || 1;
-            const localScore = metrics.totalScore;
-            const localCoins = metrics.coins;
-
-            // 若雲端分數或金幣較高（例如從別台裝置引繼或更新過），或本機尚未有成績，則以雲端為準更新畫面
-            if (cloudScore > localScore || cloudCoins > localCoins || (localScore === 0 && data.nickname)) {
-              if (typeof data.nickname === "string" && data.nickname.trim()) {
-                hub.nickname = data.nickname.trim().slice(0, 16);
-              }
-              if (SKINS.some(s => s.id === data.equipped_skin)) {
-                hub.equippedSkin = data.equipped_skin;
-              }
-              if (Array.isArray(data.unlocked_skins) && data.unlocked_skins.length) {
-                hub.unlockedSkins = data.unlocked_skins;
-              }
-              hub.spentCoins = 0;
-              hub.bonusCoins = cloudCoins;
-              saveHub();
-
-              const bubbleRaw = localStorage.getItem(STORAGE_KEYS.bubble);
-              let bubbleObj = { score: 0, bestStage: 1, coinsEarned: 0 };
-              try { if (bubbleRaw) bubbleObj = JSON.parse(bubbleRaw); } catch (_) {}
-              bubbleObj.score = Math.max(Number(bubbleObj.score) || 0, cloudScore);
-              bubbleObj.bestStage = Math.max(Number(bubbleObj.bestStage) || 1, cloudStage);
-              localStorage.setItem(STORAGE_KEYS.bubble, JSON.stringify(bubbleObj));
-
-              refreshAll(false);
-              return;
-            }
-          }
-
-          // 若本機有最新狀態（例如剛玩完遊戲回傳分數或改了暱稱），則同步寫回雲端
-          if (direction === "push" || forcePush || metrics.totalScore > 0 || hub.nickname !== "冒險者") {
-            const payload = {
-              transfer_code: hub.playerId.trim().toUpperCase(),
-              nickname: hub.nickname,
-              equipped_skin: hub.equippedSkin,
-              unlocked_skins: hub.unlockedSkins,
-              total_score: metrics.totalScore,
-              coins: metrics.coins,
-              best_stage: metrics.bestStage,
-              updated_at: new Date().toISOString()
-            };
-            await client.from("players").upsert([payload], { onConflict: "transfer_code" });
-          }
-        } catch (_) {
-          // 網路暫時異常時保持本機正常運作，不干擾玩家
-        } finally {
-          isSyncingCloud = false;
-        }
-      }
-
-      function refreshAll(shouldSync = false) {
+      function refreshAll() {
         hub = loadHubState();
-        const metrics = computeMetrics();
-        const activeTitle = getActiveTitle(metrics);
-        const activeSkin = getActiveSkin();
-        renderHUD(metrics, activeTitle, activeSkin);
-        if (shouldSync) {
-          syncWithCloud("pullIfNewer", false);
-        }
+        renderHUD();
+        renderSharedSlime();
+        updateSelectedHUD();
+        renderOrbitPositions();
       }
 
       document.getElementById("launchBtn").addEventListener("click", launchSelectedGame);
       document.getElementById("soundToggle").addEventListener("click", () => {
         hub.soundOn = !hub.soundOn;
         saveHub();
-        renderHUD(computeMetrics(), getActiveTitle(computeMetrics()), getActiveSkin());
-        if (hub.soundOn) beep(660, 0.07);
+        renderHUD();
         showToast(hub.soundOn ? "音效已開啟" : "音效已靜音");
       });
 
-      // 每次回到大廳或分頁重新顯示時，重新讀取本機與雲端最新狀態
-      window.addEventListener("pageshow", () => {
-        refreshAll(true);
-      });
-      document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible") {
-          refreshAll(true);
-        }
-      });
-      // 若同分頁或遊戲回傳修改了 localStorage，即時刷新並同步雲端
-      window.addEventListener("storage", (e) => {
-        if (e.key === STORAGE_KEYS.hub || e.key === STORAGE_KEYS.bubble || e.key === STORAGE_KEYS.bubbleLegacy) {
-          refreshAll(true);
-        }
+      window.addEventListener("resize", () => {
+        renderOrbitPositions();
       });
 
-      // 動態載入 Supabase SDK 後再進行雲端同步，避免擋住大廳首屏渲染
-      const sbScript = document.createElement("script");
-      sbScript.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
-      sbScript.onload = () => {
-        syncWithCloud("pullIfNewer", false);
-      };
-      document.head.appendChild(sbScript);
+      window.addEventListener("storage", () => {
+        refreshAll();
+      });
 
       buildOrbitNodes();
-      updateSelectedHUD();
-      refreshAll(false);
-      applySlimeTransform();
+      refreshAll();
       requestAnimationFrame(tickLoop);
     })();
   </script>
