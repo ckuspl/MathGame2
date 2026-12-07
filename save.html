@@ -3,130 +3,1012 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>存檔與引繼中心｜史萊姆施工中</title>
+  <title>史萊姆冒險基地｜角色建立與引繼中心</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    * { box-sizing: border-box; }
+    :root {
+      --bg-night: #090d1f;
+      --bg-indigo: #131c42;
+      --bg-arcane: #23164a;
+      --panel-glass: rgba(18, 26, 60, 0.88);
+      --ink: #f8fafc;
+      --muted: #a5b4fc;
+      --cyan: #38bdf8;
+      --cyan-deep: #0284c7;
+      --emerald: #10b981;
+      --emerald-deep: #047857;
+      --gold: #fbbf24;
+      --purple: #a855f7;
+      --line-glow: rgba(96, 165, 250, 0.36);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
     html, body {
       margin: 0;
       padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background: #050814;
+      color: var(--ink);
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      display: flex;
+      justify-content: center;
+      touch-action: manipulation;
+    }
+
+    .device-frame {
+      width: 100%;
+      max-width: 480px;
       min-height: 100dvh;
-      background: radial-gradient(circle at 50% 20%, #1e2b63 0%, #090d1f 75%);
-      color: #f8fafc;
-      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background:
+        radial-gradient(circle at 50% 18%, rgba(56, 189, 248, 0.24) 0%, transparent 46%),
+        radial-gradient(circle at 82% 8%, rgba(168, 85, 247, 0.24) 0%, transparent 40%),
+        linear-gradient(180deg, var(--bg-night) 0%, var(--bg-indigo) 46%, var(--bg-arcane) 100%);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.85);
+    }
+
+    .starfield {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        radial-gradient(1.5px 1.5px at 14% 12%, rgba(255,255,255,0.85) 50%, transparent 100%),
+        radial-gradient(2px 2px at 84% 16%, rgba(125,211,252,0.9) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 28% 36%, rgba(255,255,255,0.65) 50%, transparent 100%),
+        radial-gradient(2px 2px at 74% 40%, rgba(216,180,254,0.8) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 48% 8%, rgba(253,224,71,0.85) 50%, transparent 100%);
+    }
+
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background: rgba(11, 16, 38, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line-glow);
+      padding: 10px 14px;
       display: flex;
       align-items: center;
-      justify-content: center;
-      padding: 16px;
+      justify-content: space-between;
+      gap: 8px;
     }
-    .card {
-      width: 100%;
-      max-width: 420px;
-      background: rgba(17, 25, 58, 0.92);
+
+    .back-btn {
       border: 1.5px solid rgba(125, 211, 252, 0.42);
-      border-radius: 24px;
-      padding: 24px 20px;
-      text-align: center;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+      background: rgba(25, 35, 78, 0.94);
+      color: #e0f2fe;
+      border-radius: 12px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
     }
-    .badge {
-      display: inline-block;
-      font-size: 11px;
+
+    .page-title {
+      font-size: 14.5px;
       font-weight: 900;
-      color: #fde68a;
-      background: rgba(168, 85, 247, 0.35);
-      border: 1px solid rgba(251, 191, 36, 0.45);
-      padding: 3px 12px;
+      color: #ffffff;
+      letter-spacing: 0.5px;
+    }
+
+    .cloud-badge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 9px;
       border-radius: 999px;
-      margin-bottom: 12px;
+      background: rgba(25, 35, 78, 0.94);
+      border: 1px solid rgba(125, 211, 252, 0.4);
+      color: #7dd3fc;
     }
-    .slime-wrap {
+
+    .cloud-badge.ready {
+      border-color: rgba(52, 211, 153, 0.65);
+      color: #6ee7b7;
+    }
+
+    .main-scroll {
       position: relative;
-      width: 96px;
-      height: 78px;
-      margin: 8px auto 14px;
-      animation: bounceSlime 1.6s ease-in-out infinite;
+      z-index: 2;
+      padding: 12px 14px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
-    @keyframes bounceSlime {
-      0%, 100% { transform: translateY(0) scale(1, 1); }
-      50% { transform: translateY(-10px) scale(0.95, 1.06); }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: rgba(11, 16, 38, 0.85);
+      border: 1.5px solid rgba(125, 211, 252, 0.3);
+      border-radius: 16px;
+      padding: 4px;
     }
-    .slime-blob {
+
+    .mode-tab {
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      border-radius: 12px;
+      padding: 8px 6px;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .mode-tab.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.32), rgba(99, 102, 241, 0.35));
+      color: #ffffff;
+      box-shadow: inset 0 0 0 1px rgba(125, 211, 252, 0.55);
+    }
+
+    .glass-card {
+      background: var(--panel-glass);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid var(--line-glow);
+      border-radius: 20px;
+      padding: 14px;
+      box-shadow: 0 12px 26px rgba(4, 7, 20, 0.55);
+    }
+
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .sec-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 900;
+      color: #e0f2fe;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .preview-stage {
+      position: relative;
+      height: 168px;
+      border-radius: 16px;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.22) 0%, transparent 65%),
+        rgba(9, 13, 31, 0.72);
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin-bottom: 12px;
+      cursor: pointer;
+    }
+
+    .alchemy-ring {
+      position: absolute;
+      width: 136px;
+      height: 136px;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(125, 211, 252, 0.45);
+      animation: spinSlow 22s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .altar-base {
+      position: absolute;
+      bottom: 22px;
+      width: 150px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(56, 189, 248, 0.36) 0%, rgba(30, 41, 92, 0.78) 65%, transparent 100%);
+      border: 1px solid rgba(125, 211, 252, 0.4);
+    }
+
+    .slime-preview-actor {
+      position: relative;
+      width: 84px;
+      height: 68px;
+      animation: slimeIdleBounce 1.8s ease-in-out infinite;
+      z-index: 4;
+    }
+
+    @keyframes slimeIdleBounce {
+      0%, 100% { transform: translateY(0) scale(1.03, 0.96); }
+      45% { transform: translateY(-10px) scale(0.94, 1.08); }
+    }
+
+    .slime-preview-actor.pop {
+      animation: none;
+      transform: translateY(-14px) scale(0.86, 1.18);
+      transition: transform 0.14s ease;
+    }
+
+    .slime-body {
       width: 100%;
       height: 100%;
       border-radius: 50% 50% 38% 38% / 64% 64% 34% 34%;
-      background: linear-gradient(155deg, #bae6fd 0%, #38bdf8 55%, #0369a1 100%);
-      box-shadow: inset 0 -8px 14px rgba(8, 15, 40, 0.35), inset 5px 7px 13px rgba(255, 255, 255, 0.88), 0 0 24px rgba(56, 189, 248, 0.55);
+      background: var(--slime-bg, linear-gradient(155deg, #bae6fd 0%, #38bdf8 55%, #0369a1 100%));
+      box-shadow:
+        inset 0 -8px 14px rgba(8, 15, 40, 0.34),
+        inset 5px 7px 13px rgba(255, 255, 255, 0.88),
+        0 0 22px rgba(56, 189, 248, 0.55);
       position: relative;
     }
-    .helmet {
+
+    .slime-body::before {
+      content: "";
       position: absolute;
-      top: -16px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 24px;
+      width: 19px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.88);
+      top: 12px;
+      left: 16px;
+      transform: rotate(-18deg);
     }
-    .eyes {
+
+    .slime-face {
       position: absolute;
-      top: 32px;
+      top: 27px;
       left: 50%;
       transform: translateX(-50%);
       display: flex;
-      gap: 20px;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
     }
-    .eyes span {
-      width: 9px;
-      height: 11px;
+
+    .eyes-pair { display: flex; gap: 17px; }
+
+    .s-eye {
+      width: 8.5px;
+      height: 10.5px;
       background: #0f172a;
       border-radius: 50%;
+      position: relative;
     }
-    h1 {
-      margin: 0 0 6px;
-      font-size: 19px;
-      font-weight: 900;
+
+    .s-eye::after {
+      content: "";
+      position: absolute;
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: #ffffff;
+      top: 2px;
+      left: 2px;
     }
-    p {
-      margin: 0 0 12px;
-      font-size: 13px;
-      color: #cbd5e1;
-      line-height: 1.55;
+
+    .s-smile {
+      width: 12px;
+      height: 6px;
+      border-bottom: 2.5px solid #0f172a;
+      border-radius: 0 0 10px 10px;
     }
-    .file-pill {
-      display: inline-block;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12.5px;
-      color: #67e8f9;
-      background: rgba(9, 13, 31, 0.9);
-      border: 1px solid rgba(125, 211, 252, 0.35);
-      border-radius: 10px;
-      padding: 6px 12px;
-      margin-bottom: 16px;
+
+    .preview-tag {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #fde68a;
+      background: rgba(168, 85, 247, 0.35);
+      border: 1px solid rgba(251, 191, 36, 0.42);
+      padding: 2px 8px;
+      border-radius: 999px;
     }
-    .back-btn {
-      display: inline-block;
-      text-decoration: none;
-      background: linear-gradient(135deg, #34d399, #10b981);
-      border-bottom: 3px solid #047857;
-      color: #ffffff;
-      font-size: 14px;
-      font-weight: 900;
-      padding: 10px 20px;
+
+    .preview-hint {
+      position: absolute;
+      bottom: 6px;
+      font-size: 10.5px;
+      color: #94a3b8;
+    }
+
+    .skin-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .skin-card {
+      border: 2px solid rgba(125, 211, 252, 0.25);
       border-radius: 14px;
+      padding: 9px 6px;
+      background: rgba(9, 13, 31, 0.8);
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .skin-card.active {
+      border-color: #34d399;
+      background: rgba(16, 185, 129, 0.18);
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.35);
+    }
+
+    .skin-dot {
+      width: 28px;
+      height: 22px;
+      margin: 0 auto 5px;
+      border-radius: 50% 50% 38% 38% / 64% 64% 34% 34%;
+      box-shadow: inset 2px 3px 5px rgba(255,255,255,0.8);
+    }
+
+    .skin-title {
+      font-size: 12px;
+      font-weight: 900;
+      color: #f8fafc;
+    }
+
+    .skin-trait {
+      font-size: 10px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .field-input {
+      flex: 1;
+      border: 1.5px solid rgba(125, 211, 252, 0.38);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      color: #ffffff;
+      background: rgba(9, 13, 31, 0.9);
+      user-select: text;
+    }
+
+    .field-input:focus {
+      outline: none;
+      border-color: var(--cyan);
+    }
+
+    .dice-btn {
+      border: 1.5px solid rgba(125, 211, 252, 0.42);
+      background: rgba(25, 35, 78, 0.95);
+      color: #fde047;
+      border-radius: 12px;
+      padding: 0 12px;
+      font-size: 16px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .helper-text {
+      font-size: 11px;
+      color: #a5b4fc;
+      margin-bottom: 12px;
+    }
+
+    .primary-cta {
+      width: 100%;
+      border: none;
+      border-bottom: 3px solid var(--emerald-deep);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 14.5px;
+      font-weight: 900;
+      color: #ffffff;
+      background: linear-gradient(135deg, #34d399, var(--emerald));
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.38);
+      cursor: pointer;
+    }
+
+    .primary-cta:active { transform: translateY(2px); }
+    .primary-cta:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .secondary-cta {
+      width: 100%;
+      margin-top: 8px;
+      border: 1.5px solid rgba(125, 211, 252, 0.45);
+      border-radius: 13px;
+      padding: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #e0f2fe;
+      background: rgba(25, 35, 78, 0.92);
+      cursor: pointer;
+    }
+
+    .ticket-box {
+      background: rgba(9, 13, 31, 0.92);
+      border: 1.5px dashed rgba(56, 189, 248, 0.7);
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+
+    .ticket-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ticket-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 17px;
+      font-weight: 900;
+      color: #38bdf8;
+      letter-spacing: 1.2px;
+      user-select: text;
+    }
+
+    .copy-btn {
+      border: 1px solid rgba(56, 189, 248, 0.6);
+      background: rgba(2, 132, 199, 0.35);
+      color: #e0f2fe;
+      border-radius: 9px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .status-msg {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      line-height: 1.5;
+      display: none;
+    }
+
+    .status-msg.ok {
+      display: block;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid #10b981;
+      color: #6ee7b7;
+    }
+
+    .status-msg.err {
+      display: block;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid #ef4444;
+      color: #fca5a5;
+    }
+
+    .stats-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .stat-cell {
+      background: rgba(25, 35, 78, 0.75);
+      border: 1px solid rgba(125, 211, 252, 0.25);
+      border-radius: 10px;
+      padding: 7px 6px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 13.5px;
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    .stat-lbl {
+      font-size: 10px;
+      color: #94a3b8;
+      margin-top: 1px;
     }
   </style>
 </head>
 <body>
-  <div class="card">
-    <div class="badge">💾 分頁施工中</div>
-    <div class="slime-wrap">
-      <div class="helmet">⛑️</div>
-      <div class="slime-blob">
-        <div class="eyes"><span></span><span></span></div>
+  <div class="device-frame">
+    <div class="starfield"></div>
+
+    <header class="top-bar">
+      <button type="button" class="back-btn" onclick="goBackHub()">◀ 返回大廳</button>
+      <div class="page-title">💾 角色與引繼中心</div>
+      <div class="cloud-badge" id="cloudBadge">☁️ 雲端已就緒</div>
+    </header>
+
+    <main class="main-scroll">
+      <div class="mode-switch">
+        <button type="button" class="mode-tab active" id="tabCreate" onclick="switchMode('create')">✨ 建立 / 更新角色</button>
+        <button type="button" class="mode-tab" id="tabLoad" onclick="switchMode('load')">🔑 引繼舊存檔</button>
       </div>
-    </div>
-    <h1>史萊姆正在努力施工中！</h1>
-    <p><strong>存檔與引繼中心</strong><br />獨立存檔與引繼分頁建置中，上傳同名檔案即可啟用。</p>
-    <div class="file-pill">未來正式檔名：save.html</div><br />
-    <a class="back-btn" href="./index.html">← 回到冒險大廳</a>
+
+      <section class="glass-card" id="panelCreate">
+        <div class="sec-head">
+          <h2 class="sec-title">🫧 史萊姆夥伴召喚台</h2>
+          <span style="font-size:11px; color:#94a3b8;">點擊史萊姆可互動</span>
+        </div>
+
+        <div class="preview-stage" onclick="pokePreviewSlime()">
+          <div class="preview-tag" id="previewTag">【泡泡初心者】</div>
+          <div class="alchemy-ring"></div>
+          <div class="altar-base"></div>
+          <div class="slime-preview-actor" id="previewActor">
+            <div class="slime-body" id="previewBody">
+              <div class="slime-face">
+                <div class="eyes-pair">
+                  <span class="s-eye"></span>
+                  <span class="s-eye"></span>
+                </div>
+                <span class="s-smile"></span>
+              </div>
+            </div>
+          </div>
+          <div class="preview-hint" id="previewSkinLabel">初始夥伴：晴空水滴</div>
+        </div>
+
+        <div class="skin-grid">
+          <div class="skin-card active" data-skin="aqua" onclick="selectInitialSkin('aqua')">
+            <div class="skin-dot" style="background: linear-gradient(155deg, #bae6fd 0%, #38bdf8 55%, #0369a1 100%);"></div>
+            <div class="skin-title">晴空水滴</div>
+            <div class="skin-trait">冷靜思考型</div>
+          </div>
+          <div class="skin-card" data-skin="mint" onclick="selectInitialSkin('mint')">
+            <div class="skin-dot" style="background: linear-gradient(155deg, #a7f3d0 0%, #10b981 55%, #047857 100%);"></div>
+            <div class="skin-title">薄荷果凍</div>
+            <div class="skin-trait">敏銳直覺型</div>
+          </div>
+          <div class="skin-card" data-skin="berry" onclick="selectInitialSkin('berry')">
+            <div class="skin-dot" style="background: linear-gradient(155deg, #e9d5ff 0%, #a855f7 55%, #581c87 100%);"></div>
+            <div class="skin-title">葡萄星雲</div>
+            <div class="skin-trait">神秘煉金型</div>
+          </div>
+        </div>
+
+        <div class="input-group">
+          <input type="text" class="field-input" id="nickInput" maxlength="16" placeholder="輸入座號＋暱稱（例：08號_小傑）" />
+          <button type="button" class="dice-btn" onclick="rollRandomNickname()" title="隨機產生趣味代號">🎲</button>
+        </div>
+        <div class="helper-text">建立完成後會自動產生專屬引繼碼，並同步至雲端資料庫。</div>
+
+        <button type="button" class="primary-cta" id="createSubmitBtn" onclick="createAndSyncCharacter()">✨ 完成建立並寫入雲端</button>
+        <div class="status-msg" id="createStatus"></div>
+      </section>
+
+      <section class="glass-card" id="panelLoad" style="display:none;">
+        <div class="sec-head">
+          <h2 class="sec-title">🔑 輸入引繼碼取回進度</h2>
+        </div>
+        <p style="margin:0 0 10px; font-size:12px; color:#cbd5e1; line-height:1.5;">
+          更換手機或電腦時，輸入先前領取的 <strong>SLIME-XXXXXX</strong> 引繼碼，即可從雲端取回你的史萊姆、金幣與關卡紀錄。
+        </p>
+        <div class="input-group">
+          <input type="text" class="field-input" id="restoreCodeInput" maxlength="16" placeholder="例如：SLIME-8K3M9P" style="text-transform:uppercase; font-family:monospace;" />
+        </div>
+        <button type="button" class="primary-cta" id="restoreBtn" onclick="restoreFromCloud()">📥 從雲端載入角色</button>
+        <div class="status-msg" id="restoreStatus"></div>
+      </section>
+
+      <section class="glass-card" id="passportCard">
+        <div class="sec-head">
+          <h2 class="sec-title">🪪 目前冒險者護照</h2>
+          <span style="font-size:11px; color:#6ee7b7;" id="passportSyncTag">尚未建立</span>
+        </div>
+
+        <div style="font-size:13px; color:#e2e8f0;">
+          暱稱：<strong id="passNick">尚未設定</strong>　｜　夥伴：<strong id="passSkin">晴空水滴</strong>
+        </div>
+
+        <div class="ticket-box">
+          <div style="font-size:10.5px; color:#94a3b8; margin-bottom:4px;">專屬雲端引繼碼（請截圖或抄寫保存）</div>
+          <div class="ticket-row">
+            <span class="ticket-code" id="passCode">尚未產生</span>
+            <button type="button" class="copy-btn" onclick="copyTransferCode()">📋 複製</button>
+          </div>
+        </div>
+
+        <div class="stats-mini-grid">
+          <div class="stat-cell">
+            <div class="stat-val" id="passCoins">🪙 0</div>
+            <div class="stat-lbl">持有金幣</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-val" id="passScore">⭐ 0</div>
+            <div class="stat-lbl">累積總分</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-val" id="passStage">第 1 關</div>
+            <div class="stat-lbl">最高進度</div>
+          </div>
+        </div>
+
+        <button type="button" class="secondary-cta" onclick="manualSyncCurrent()">🔄 立即將目前進度同步至雲端</button>
+        <button type="button" class="primary-cta" style="margin-top:8px;" onclick="goBackHub()">🚀 帶著這隻史萊姆回到大廳</button>
+      </section>
+    </main>
   </div>
+
+  <script>
+    const SUPABASE_CONFIG = {
+      url: "https://sgzfaajsmwiximctqrlp.supabase.co",
+      publishableKey: "sb_publishable_alp7dDot1atAi8ApEt6c5w_nSFNN5hw"
+    };
+
+    const STORAGE_KEYS = {
+      hub: "slime_math_hub_v2",
+      bubble: "quadratic_bubble_v1",
+      bubbleLegacy: "bubble_slime_adventure_v1"
+    };
+
+    const SKINS = {
+      aqua: { id: "aqua", name: "晴空水滴", emoji: "🫧", bg: "linear-gradient(155deg, #bae6fd 0%, #38bdf8 55%, #0369a1 100%)" },
+      mint: { id: "mint", name: "薄荷果凍", emoji: "🍃", bg: "linear-gradient(155deg, #a7f3d0 0%, #10b981 55%, #047857 100%)" },
+      berry: { id: "berry", name: "葡萄星雲", emoji: "🍇", bg: "linear-gradient(155deg, #e9d5ff 0%, #a855f7 55%, #581c87 100%)" },
+      royal: { id: "royal", name: "黃金皇冠王", emoji: "👑", bg: "linear-gradient(155deg, #fef08a 0%, #f59e0b 55%, #b45309 100%)" }
+    };
+
+    const RANDOM_NAMES = [
+      "因式分解大師", "二次方程勇者", "配方法見習生", "公式解探索者",
+      "泡泡煉金術士", "根與係數達人", "黃金比例騎士", "星光數學家"
+    ];
+
+    let selectedSkinId = "aqua";
+    let sbClient = null;
+
+    function getSupabaseClient() {
+      if (sbClient) return sbClient;
+      if (!window.supabase || !SUPABASE_CONFIG.url || !SUPABASE_CONFIG.publishableKey) return null;
+      if (SUPABASE_CONFIG.publishableKey.startsWith("sb_secret")) return null;
+      sbClient = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.publishableKey);
+      return sbClient;
+    }
+
+    function generateTransferCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "SLIME-";
+      for (let i = 0; i < 6; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return code;
+    }
+
+    function isValidTransferCode(code) {
+      return typeof code === "string" && /^SLIME-[A-Z0-9]{6}$/.test(code.trim().toUpperCase());
+    }
+
+    function readBubbleStats() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.bubble) || localStorage.getItem(STORAGE_KEYS.bubbleLegacy);
+        if (!raw) return { score: 0, bestStage: 1, coinsEarned: 0 };
+        const d = JSON.parse(raw);
+        return {
+          score: Number.isFinite(d.score) ? d.score : 0,
+          bestStage: Number.isFinite(d.bestStage) ? d.bestStage : 1,
+          coinsEarned: Number.isFinite(d.coinsEarned) ? d.coinsEarned : (Number.isFinite(d.coins) ? d.coins : 0)
+        };
+      } catch (_) {
+        return { score: 0, bestStage: 1, coinsEarned: 0 };
+      }
+    }
+
+    function loadHubState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.hub);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function saveHubState(state) {
+      localStorage.setItem(STORAGE_KEYS.hub, JSON.stringify(state));
+    }
+
+    function computeMetrics(hub) {
+      const b = readBubbleStats();
+      const totalScore = b.score;
+      const earnedCoins = Math.max(b.coinsEarned || 0, Math.floor(totalScore * 0.5)) + ((hub && hub.bonusCoins) || 0);
+      const coins = Math.max(0, earnedCoins - ((hub && hub.spentCoins) || 0));
+      return { totalScore, bestStage: b.bestStage, coins };
+    }
+
+    function switchMode(mode) {
+      document.getElementById("tabCreate").classList.toggle("active", mode === "create");
+      document.getElementById("tabLoad").classList.toggle("active", mode === "load");
+      document.getElementById("panelCreate").style.display = mode === "create" ? "block" : "none";
+      document.getElementById("panelLoad").style.display = mode === "load" ? "block" : "none";
+    }
+
+    function selectInitialSkin(skinId) {
+      if (!SKINS[skinId]) return;
+      selectedSkinId = skinId;
+      document.querySelectorAll(".skin-card").forEach(el => {
+        el.classList.toggle("active", el.dataset.skin === skinId);
+      });
+      const skin = SKINS[skinId];
+      document.getElementById("previewBody").style.setProperty("--slime-bg", skin.bg);
+      document.getElementById("previewSkinLabel").textContent = `初始夥伴：${skin.name}`;
+      pokePreviewSlime();
+    }
+
+    function pokePreviewSlime() {
+      const actor = document.getElementById("previewActor");
+      actor.classList.remove("pop");
+      void actor.offsetWidth;
+      actor.classList.add("pop");
+      setTimeout(() => actor.classList.remove("pop"), 220);
+    }
+
+    function rollRandomNickname() {
+      const num = String(Math.floor(Math.random() * 35) + 1).padStart(2, "0");
+      const title = RANDOM_NAMES[Math.floor(Math.random() * RANDOM_NAMES.length)];
+      document.getElementById("nickInput").value = `${num}號_${title}`;
+      pokePreviewSlime();
+    }
+
+    function showStatus(elId, type, html) {
+      const el = document.getElementById(elId);
+      el.className = "status-msg " + type;
+      el.innerHTML = html;
+    }
+
+    function renderPassport() {
+      const hub = loadHubState();
+      const metrics = computeMetrics(hub);
+      if (!hub) {
+        document.getElementById("passNick").textContent = "尚未建立";
+        document.getElementById("passSkin").textContent = SKINS[selectedSkinId].name;
+        document.getElementById("passCode").textContent = "尚未產生";
+        document.getElementById("passportSyncTag").textContent = "尚未建檔";
+      } else {
+        const skin = SKINS[hub.equippedSkin] || SKINS.aqua;
+        document.getElementById("passNick").textContent = hub.nickname;
+        document.getElementById("passSkin").textContent = `${skin.emoji} ${skin.name}`;
+        document.getElementById("passCode").textContent = isValidTransferCode(hub.playerId) ? hub.playerId : "尚未產生正規引繼碼";
+        document.getElementById("passportSyncTag").textContent = hub.cloudSynced ? "☁️ 已建檔並同步" : "💾 本機已建檔";
+      }
+      document.getElementById("passCoins").textContent = `🪙 ${metrics.coins}`;
+      document.getElementById("passScore").textContent = `⭐ ${metrics.totalScore}`;
+      document.getElementById("passStage").textContent = `第 ${metrics.bestStage} 關`;
+    }
+
+    async function createAndSyncCharacter() {
+      const btn = document.getElementById("createSubmitBtn");
+      const rawNick = document.getElementById("nickInput").value.trim().slice(0, 16);
+      if (!rawNick) {
+        showStatus("createStatus", "err", "請先輸入你的座號或暱稱，或按右側 🎲 隨機產生！");
+        return;
+      }
+
+      const existing = loadHubState();
+      const transferCode = (existing && isValidTransferCode(existing.playerId))
+        ? existing.playerId.toUpperCase()
+        : generateTransferCode();
+
+      const unlocked = (existing && Array.isArray(existing.unlockedSkins)) ? [...existing.unlockedSkins] : [];
+      if (!unlocked.includes(selectedSkinId)) unlocked.push(selectedSkinId);
+
+      const newHub = {
+        playerId: transferCode,
+        nickname: rawNick,
+        equippedSkin: selectedSkinId,
+        equippedTitle: (existing && existing.equippedTitle) || "novice",
+        unlockedSkins: unlocked,
+        spentCoins: (existing && existing.spentCoins) || 0,
+        bonusCoins: (existing && existing.bonusCoins) || 0,
+        soundOn: existing && typeof existing.soundOn === "boolean" ? existing.soundOn : true,
+        cloudSynced: false
+      };
+
+      saveHubState(newHub);
+      renderPassport();
+
+      const client = getSupabaseClient();
+      if (!client) {
+        showStatus("createStatus", "err", "⚠️ 雲端連線初始化失敗，請確認網路與瀏覽器是否封鎖腳本。");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "⏳ 正在寫入雲端資料庫...";
+
+      try {
+        const metrics = computeMetrics(newHub);
+        const payload = {
+          transfer_code: newHub.playerId,
+          nickname: newHub.nickname,
+          equipped_skin: newHub.equippedSkin,
+          unlocked_skins: newHub.unlockedSkins,
+          total_score: metrics.totalScore,
+          coins: metrics.coins,
+          best_stage: metrics.bestStage,
+          updated_at: new Date().toISOString()
+        };
+
+        const { error } = await client
+          .from("players")
+          .upsert([payload], { onConflict: "transfer_code" });
+
+        if (error) throw error;
+
+        newHub.cloudSynced = true;
+        saveHubState(newHub);
+        renderPassport();
+
+        showStatus(
+          "createStatus",
+          "ok",
+          `🎉 <strong>角色建立並同步雲端成功！</strong><br/>` +
+          `你的專屬引繼碼為 <strong>${newHub.playerId}</strong>，回到大廳後史萊姆就會換上新造型囉！`
+        );
+      } catch (err) {
+        showStatus(
+          "createStatus",
+          "err",
+          `❌ 本機已建立角色，但雲端寫入失敗：${err.message || "請檢查網路或資料庫權限"}`
+        );
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "✨ 完成建立並寫入雲端";
+      }
+    }
+
+    async function restoreFromCloud() {
+      const btn = document.getElementById("restoreBtn");
+      const code = document.getElementById("restoreCodeInput").value.trim().toUpperCase();
+      if (!isValidTransferCode(code)) {
+        showStatus("restoreStatus", "err", "引繼碼格式不正確，請輸入完整 <strong>SLIME-XXXXXX</strong>（共 12 碼）。");
+        return;
+      }
+
+      const client = getSupabaseClient();
+      if (!client) {
+        showStatus("restoreStatus", "err", "雲端連線初始化失敗，請稍後再試。");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "⏳ 正在從雲端查詢角色...";
+
+      try {
+        const { data, error } = await client
+          .from("players")
+          .select("*")
+          .eq("transfer_code", code)
+          .maybeSingle();
+
+        if (error) throw error;
+        if (!data) {
+          showStatus("restoreStatus", "err", `找不到引繼碼 <strong>${code}</strong> 的雲端紀錄，請確認英數字是否輸入正確。`);
+          return;
+        }
+
+        const restoredSkin = SKINS[data.equipped_skin] ? data.equipped_skin : "aqua";
+        const unlocked = Array.isArray(data.unlocked_skins) && data.unlocked_skins.length ? data.unlocked_skins : [restoredSkin];
+
+        const restoredHub = {
+          playerId: data.transfer_code,
+          nickname: data.nickname || "冒險者",
+          equippedSkin: restoredSkin,
+          equippedTitle: "novice",
+          unlockedSkins: unlocked,
+          spentCoins: 0,
+          bonusCoins: Number(data.coins) || 0,
+          soundOn: true,
+          cloudSynced: true
+        };
+        saveHubState(restoredHub);
+
+        const bubbleCache = {
+          score: Number(data.total_score) || 0,
+          bestStage: Number(data.best_stage) || 1,
+          coinsEarned: 0
+        };
+        localStorage.setItem(STORAGE_KEYS.bubble, JSON.stringify(bubbleCache));
+
+        selectInitialSkin(restoredSkin);
+        document.getElementById("nickInput").value = restoredHub.nickname;
+        renderPassport();
+
+        showStatus(
+          "restoreStatus",
+          "ok",
+          `🎉 <strong>引繼成功！</strong>已載入「${restoredHub.nickname}」的雲端進度（🪙 ${data.coins || 0}、⭐ ${data.total_score || 0}）。`
+        );
+      } catch (err) {
+        showStatus("restoreStatus", "err", `❌ 雲端讀取失敗：${err.message || "請稍後再試"}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "📥 從雲端載入角色";
+      }
+    }
+
+    async function manualSyncCurrent() {
+      const hub = loadHubState();
+      if (!hub || !isValidTransferCode(hub.playerId)) {
+        alert("請先在上方建立角色並產生引繼碼，再進行同步！");
+        return;
+      }
+      const client = getSupabaseClient();
+      if (!client) {
+        alert("雲端連線初始化失敗！");
+        return;
+      }
+      const metrics = computeMetrics(hub);
+      try {
+        const { error } = await client
+          .from("players")
+          .upsert([{
+            transfer_code: hub.playerId,
+            nickname: hub.nickname,
+            equipped_skin: hub.equippedSkin,
+            unlocked_skins: hub.unlockedSkins,
+            total_score: metrics.totalScore,
+            coins: metrics.coins,
+            best_stage: metrics.bestStage,
+            updated_at: new Date().toISOString()
+          }], { onConflict: "transfer_code" });
+
+        if (error) throw error;
+        hub.cloudSynced = true;
+        saveHubState(hub);
+        renderPassport();
+        alert("✅ 已將最新金幣、分數與造型同步至 Supabase 雲端！");
+      } catch (err) {
+        alert("❌ 同步失敗：" + (err.message || "請稍後再試"));
+      }
+    }
+
+    function copyTransferCode() {
+      const code = document.getElementById("passCode").textContent;
+      if (!isValidTransferCode(code)) {
+        alert("尚未產生引繼碼，請先建立角色！");
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(() => alert(`已複製引繼碼：${code}`));
+      } else {
+        alert(`你的引繼碼是：${code}`);
+      }
+    }
+
+    function goBackHub() {
+      window.location.href = "./index.html";
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      getSupabaseClient();
+      const existing = loadHubState();
+      if (existing) {
+        if (existing.nickname && existing.nickname !== "冒險者") {
+          document.getElementById("nickInput").value = existing.nickname;
+        }
+        if (existing.equippedSkin && SKINS[existing.equippedSkin]) {
+          selectInitialSkin(existing.equippedSkin);
+        }
+      }
+      renderPassport();
+    });
+  </script>
 </body>
 </html>
