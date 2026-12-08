@@ -1,8 +1,19 @@
-// js/leaderboard.js - 榜單資料彙整、排序（含同分/同秒先到先贏）與 Supabase 雲端串接模組
+// js/leaderboard.js - 榜單資料彙整、排序（含同分/同秒先到先贏）與公開檢視表串接（不暴露引繼碼）
 (function () {
+  const SUPABASE_URL = "https://sgzfaajsmwiximctqrlp.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_alp7dDot1atAi8ApEt6c5w_nSFNN5hw";
+
   const UNIFIED_SAVE_KEY = "SLIME_GAME_SAVE_V1";
   const TRANSFER_CODE_KEY = "SLIME_TRANSFER_CODE";
   const HUB_KEY = "slime_math_hub_v2";
+
+  function getHeaders() {
+    return {
+      "Content-Type": "application/json",
+      "apikey": SUPABASE_KEY,
+      "Authorization": `Bearer ${SUPABASE_KEY}`
+    };
+  }
 
   function getCurrentWeekKey(dateObj = new Date()) {
     const d = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
@@ -25,6 +36,21 @@
     return Number.isNaN(t) ? Number.MAX_SAFE_INTEGER : t;
   }
 
+  function computePublicId(code) {
+    const clean = String(code || "").trim().toUpperCase();
+    if (!clean) return "LOCAL_PLAYER";
+    let h1 = 0x811c9dc5;
+    let h2 = 0x01000193;
+    for (let i = 0; i < clean.length; i++) {
+      const ch = clean.charCodeAt(i);
+      h1 ^= ch;
+      h1 = Math.imul(h1, 0x01000193);
+      h2 ^= ch + i * 13;
+      h2 = Math.imul(h2, 0x85ebca6b);
+    }
+    return `P_${(h1 >>> 0).toString(16).padStart(8, "0")}${(h2 >>> 0).toString(16).padStart(8, "0")}`;
+  }
+
   function loadLocalSave() {
     try {
       const raw = localStorage.getItem(UNIFIED_SAVE_KEY);
@@ -34,7 +60,6 @@
       }
     } catch (e) {}
     return {
-      transferCode: "",
       coins: 0,
       ownedCosmetics: { body: ["slime_classic"] },
       equipped: { body: "slime_classic" },
@@ -43,6 +68,19 @@
       stageRecords: {},
       playerStats: {}
     };
+  }
+
+  function getMyTransferCode() {
+    try {
+      const direct = localStorage.getItem(TRANSFER_CODE_KEY);
+      if (direct && direct.trim()) return direct.trim().toUpperCase();
+      const rawSave = localStorage.getItem(UNIFIED_SAVE_KEY);
+      if (rawSave) {
+        const parsed = JSON.parse(rawSave);
+        if (parsed && parsed.transferCode) return String(parsed.transferCode).trim().toUpperCase();
+      }
+    } catch (e) {}
+    return "";
   }
 
   function getLocalNickname(saveData) {
@@ -153,11 +191,13 @@
       ? saveData.ownedTitles
       : ["novice_bubble"];
 
+    const code = meta.transferCode || getMyTransferCode() || "";
+    const pubId = meta.publicId || computePublicId(code);
+
     return {
-      playerId: meta.playerId || (saveData && saveData.transferCode) || "local_player",
-      transferCode: (saveData && saveData.transferCode) || meta.transferCode || "",
+      playerId: pubId,
+      publicId: pubId,
       displayName: meta.displayName || getLocalNickname(saveData),
-      seatNo: meta.seatNo || "",
       equippedTitle: (saveData && saveData.equippedTitle) || "novice_bubble",
       ownedTitles: unlockedTitles,
       ownedTitlesCount: unlockedTitles.length,
@@ -181,12 +221,12 @@
     };
   }
 
-  function mergeCloudRowsToEntries(playersRows = [], stageRecordsRows = []) {
-    const byCode = new Map();
+  function mergePublicViewRows(playerViewRows = [], stageViewRows = []) {
+    const byPubId = new Map();
 
-    (playersRows || []).forEach((p) => {
-      if (!p || !p.transfer_code) return;
-      const code = String(p.transfer_code).trim().toUpperCase();
+    (playerViewRows || []).forEach((p) => {
+      if (!p || !p.public_id) return;
+      const pid = String(p.public_id).trim();
       const titles = Array.isArray(p.unlocked_titles) && p.unlocked_titles.length
         ? p.unlocked_titles
         : [p.equipped_title || "novice_bubble"];
@@ -194,11 +234,10 @@
       const curWeekKey = getCurrentWeekKey();
       const weeklyScore = p.week_key === curWeekKey ? Number(p.weekly_score || 0) : 0;
 
-      byCode.set(code, {
-        playerId: code,
-        transferCode: code,
-        displayName: p.nickname || code,
-        seatNo: "",
+      byPubId.set(pid, {
+        playerId: pid,
+        publicId: pid,
+        displayName: p.nickname || "冒險者",
         equippedTitle: p.equipped_title || "novice_bubble",
         ownedTitles: titles,
         ownedTitlesCount: titles.length,
@@ -217,23 +256,22 @@
         weeklyClears: 0,
         streakDays: Number(p.streak_days || 0),
         totalCorrect: 0,
-        achievedAt: p.updated_at || p.created_at || null,
+        achievedAt: p.updated_at || null,
         stageRecords: {}
       });
     });
 
     const curMonthKey = getCurrentMonthKey();
 
-    (stageRecordsRows || []).forEach((r) => {
-      if (!r || !r.transfer_code) return;
-      const code = String(r.transfer_code).trim().toUpperCase();
-      let entry = byCode.get(code);
+    (stageViewRows || []).forEach((r) => {
+      if (!r || !r.public_id) return;
+      const pid = String(r.public_id).trim();
+      let entry = byPubId.get(pid);
       if (!entry) {
         entry = {
-          playerId: code,
-          transferCode: code,
-          displayName: code,
-          seatNo: "",
+          playerId: pid,
+          publicId: pid,
+          displayName: "冒險者",
           equippedTitle: "novice_bubble",
           ownedTitles: ["novice_bubble"],
           ownedTitlesCount: 1,
@@ -255,7 +293,7 @@
           achievedAt: r.updated_at || r.score_achieved_at || null,
           stageRecords: {}
         };
-        byCode.set(code, entry);
+        byPubId.set(pid, entry);
       }
 
       const stageNum = Number(r.stage_id || 1);
@@ -309,15 +347,36 @@
       }
     });
 
-    return Array.from(byCode.values());
+    return Array.from(byPubId.values());
   }
 
-  async function loadCloudLeaderboardEntries() {
-    if (!window.SLIME_CLOUD_SYNC || typeof window.SLIME_CLOUD_SYNC.fetchLeaderboardFromSupabase !== "function") {
+  async function loadPublicLeaderboardEntries() {
+    try {
+      const [pRes, sRes] = await Promise.all([
+        fetch(`${SUPABASE_URL}/rest/v1/public_leaderboard_view?select=*`, { headers: getHeaders() }),
+        fetch(`${SUPABASE_URL}/rest/v1/public_stage_records_view?select=*`, { headers: getHeaders() })
+      ]);
+
+      if (!pRes.ok && !sRes.ok) {
+        if (window.SLIME_CLOUD_SYNC && typeof window.SLIME_CLOUD_SYNC.fetchLeaderboardFromSupabase === "function") {
+          const fallbackData = await window.SLIME_CLOUD_SYNC.fetchLeaderboardFromSupabase();
+          return mergePublicViewRows(
+            (fallbackData.players || []).map((p) => ({ ...p, public_id: computePublicId(p.transfer_code) })),
+            (fallbackData.stageRecords || []).map((r) => ({ ...r, public_id: computePublicId(r.transfer_code) }))
+          );
+        }
+        return [];
+      }
+
+      const players = pRes.ok ? await pRes.json() : [];
+      const stages = sRes.ok ? await sRes.json() : [];
+      return mergePublicViewRows(
+        Array.isArray(players) ? players : [],
+        Array.isArray(stages) ? stages : []
+      );
+    } catch (e) {
       return [];
     }
-    const data = await window.SLIME_CLOUD_SYNC.fetchLeaderboardFromSupabase();
-    return mergeCloudRowsToEntries(data.players || [], data.stageRecords || []);
   }
 
   function getEntryValueAndTime(entry, boardKey, stageKey = null) {
@@ -416,10 +475,12 @@
     TRANSFER_CODE_KEY,
     getCurrentWeekKey,
     getCurrentMonthKey,
+    computePublicId,
+    getMyTransferCode,
     loadLocalSave,
     buildPlayerSummary,
-    mergeCloudRowsToEntries,
-    loadCloudLeaderboardEntries,
+    mergePublicViewRows,
+    loadPublicLeaderboardEntries,
     sortLeaderboardEntries
   };
 })();
