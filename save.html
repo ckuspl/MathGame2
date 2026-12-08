@@ -753,6 +753,38 @@
       "泡泡煉金術士", "根與係數達人", "黃金比例騎士", "星光數學家"
     ];
 
+    const GENESIS_TITLE_CONFIG = {
+      id: "genesis_pioneer",
+      name: "創世先鋒",
+      deadlineIso: "2027-01-31T23:59:59+08:00"
+    };
+
+    function ensureGenesisTitleCatalog() {
+      window.GAME_CATALOG = window.GAME_CATALOG || {};
+      window.GAME_CATALOG.titles = window.GAME_CATALOG.titles || {};
+      if (!window.GAME_CATALOG.titles.genesis_pioneer) {
+        window.GAME_CATALOG.titles.genesis_pioneer = {
+          id: GENESIS_TITLE_CONFIG.id,
+          name: GENESIS_TITLE_CONFIG.name,
+          unlockType: "limited",
+          deadlineIso: GENESIS_TITLE_CONFIG.deadlineIso,
+          requirementText: "開服期間限定（2027/01/31 前建立角色自動獲得）"
+        };
+      }
+      if (!window.GAME_CATALOG.titles.novice_bubble) {
+        window.GAME_CATALOG.titles.novice_bubble = {
+          id: "novice_bubble",
+          name: "泡泡初心者",
+          unlockType: "starter",
+          requirementText: "初始稱號"
+        };
+      }
+    }
+
+    function isWithinGenesisDeadline(now = new Date()) {
+      return now.getTime() <= new Date(GENESIS_TITLE_CONFIG.deadlineIso).getTime();
+    }
+
     let selectedBodyId = "slime_classic";
     let sbClient = null;
     let paidRenameConfirmedStep = false;
@@ -938,7 +970,16 @@
       const coins = Math.max(0, Number(nextData.coins ?? prevUnified.coins ?? prevHub.coins ?? 0));
       const score = Math.max(0, Number(nextData.score ?? prevHub.score ?? 0));
       const bestStage = Math.max(1, Number(nextData.bestStage ?? prevHub.bestStage ?? 1));
+      ensureGenesisTitleCatalog();
       const lastRenameMonth = nextData.lastRenameMonth || getLastRenameMonth() || "";
+      const prevTitles = Array.isArray(prevUnified.ownedTitles) ? prevUnified.ownedTitles : ["novice_bubble"];
+      const nextTitles = Array.from(new Set([
+        "novice_bubble",
+        ...prevTitles,
+        ...(Array.isArray(nextData.ownedTitles) ? nextData.ownedTitles : [])
+      ]));
+      const nextEquippedTitle = nextData.equippedTitle || prevUnified.equippedTitle || (nextTitles.includes("genesis_pioneer") ? "genesis_pioneer" : "novice_bubble");
+      if (!nextTitles.includes(nextEquippedTitle)) nextTitles.push(nextEquippedTitle);
 
       localStorage.setItem(STORAGE_KEYS.transferCode, code);
 
@@ -988,6 +1029,8 @@
         score,
         bestStage,
         lastRenameMonth,
+        ownedTitles: nextTitles,
+        equippedTitleId: nextEquippedTitle,
         cloudSynced: true,
         updatedAt: nowIso
       };
@@ -1007,6 +1050,8 @@
           body: bodyId
         },
         coins,
+        ownedTitles: nextTitles,
+        equippedTitle: nextEquippedTitle,
         lastRenameMonth,
         playerStats: {
           ...(prevUnified.playerStats || {}),
@@ -1033,6 +1078,8 @@
         coins,
         score,
         bestStage,
+        ownedTitles: nextTitles,
+        equippedTitle: nextEquippedTitle,
         lastRenameMonth,
         updatedAt: nowIso
       };
@@ -1045,6 +1092,8 @@
           nickname: recordObj.nickname,
           bodyId: recordObj.bodyId,
           skinId: recordObj.bodyId,
+          ownedTitles: recordObj.ownedTitles,
+          equippedTitle: recordObj.equippedTitle,
           coins: recordObj.coins,
           score: recordObj.score,
           bestStage: recordObj.bestStage,
@@ -1331,6 +1380,11 @@
       const chosenBodyId = normalizeBodyId(selectedBodyId);
       const info = getBodyVisualInfo(chosenBodyId);
 
+      ensureGenesisTitleCatalog();
+      const gotGenesis = isWithinGenesisDeadline(new Date());
+      const initialTitles = gotGenesis ? ["novice_bubble", "genesis_pioneer"] : ["novice_bubble"];
+      const initialEquippedTitle = gotGenesis ? "genesis_pioneer" : "novice_bubble";
+
       const saved = persistAllLocalState({
         transferCode: code,
         nickname,
@@ -1338,14 +1392,19 @@
         isNewCharacter: true,
         coins: Math.max(0, Number(bubble.coins || 0)),
         score: bubble.score,
-        bestStage: bubble.bestStage
+        bestStage: bubble.bestStage,
+        ownedTitles: initialTitles,
+        equippedTitle: initialEquippedTitle
       });
 
       try {
         await syncPlayerRowToCloud(saved);
         refreshPassport();
         refreshRenameUI();
-        showStatus("createStatus", "ok", `角色建立成功！已免費獲得「<strong>${info.name}</strong>」，引繼碼 <strong>${saved.code}</strong> 已同步至雲端資料庫。`);
+        const titleRewardText = gotGenesis
+          ? `並獲得開服紀念稱號「<strong>【${GENESIS_TITLE_CONFIG.name}】</strong>」`
+          : `獲得初始稱號「<strong>【泡泡初心者】</strong>」`;
+        showStatus("createStatus", "ok", `角色建立成功！已免費獲得「<strong>${info.name}</strong>」與${titleRewardText}，引繼碼 <strong>${saved.code}</strong> 已同步至雲端資料庫。`);
       } catch (err) {
         refreshPassport();
         refreshRenameUI();
