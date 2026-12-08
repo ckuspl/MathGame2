@@ -7,7 +7,6 @@
   const TRANSFER_CODE_KEY = "SLIME_TRANSFER_CODE";
   const HUB_KEY = "slime_math_hub_v2";
 
-  // 將舊版自訂 ID 映射到 catalog.js 的真實 cosmetics.body ID
   const LEGACY_BODY_MAP = {
     aqua: "slime_classic",
     mint: "slime_mint",
@@ -88,7 +87,8 @@
     return clean;
   }
 
-  function sanitizeBodyList(rawList, fallbackBodyId = "slime_classic") {
+  // 只保留真正擁有的 body ID，不再自動補入未選的預設皮膚
+  function sanitizeBodyList(rawList, fallbackBodyId = "") {
     const bodyCatalog = window.GAME_CATALOG && window.GAME_CATALOG.cosmetics && window.GAME_CATALOG.cosmetics.body;
     const out = [];
     if (Array.isArray(rawList)) {
@@ -100,9 +100,9 @@
         }
       });
     }
-    const normActive = normalizeBodyId(fallbackBodyId);
-    if (!out.includes(normActive)) out.push(normActive);
-    if (out.length === 0) out.push("slime_classic");
+    if (out.length === 0 && fallbackBodyId) {
+      out.push(normalizeBodyId(fallbackBodyId));
+    }
     return out;
   }
 
@@ -113,7 +113,7 @@
       skinId: "slime_classic",
       lastRenameMonth: "",
       coins: 0,
-      ownedCosmetics: { body: ["slime_classic"] },
+      ownedCosmetics: { body: [] },
       equipped: { body: "slime_classic" },
       ownedTitles: ["novice_bubble"],
       equippedTitle: "novice_bubble",
@@ -174,7 +174,7 @@
     }
   }
 
-  function saveUnifiedSave(saveData, markPendingCloud = true) {
+  function saveUnifiedSave(saveData, markPendingCloud = true, replaceBodyList = false) {
     const prev = loadUnifiedSave();
     const mergedMonth = compareMonthKey(prev.lastRenameMonth, saveData && saveData.lastRenameMonth) >= 0
       ? (prev.lastRenameMonth || "")
@@ -186,13 +186,20 @@
       (prev.equipped && prev.equipped.body) ||
       "slime_classic"
     );
-    const mergedBodyList = sanitizeBodyList(
-      [
-        ...((prev.ownedCosmetics && prev.ownedCosmetics.body) || []),
-        ...((saveData && saveData.ownedCosmetics && saveData.ownedCosmetics.body) || [])
-      ],
-      activeBody
-    );
+
+    const incomingBodyList = saveData && saveData.ownedCosmetics && Array.isArray(saveData.ownedCosmetics.body)
+      ? saveData.ownedCosmetics.body
+      : [];
+
+    const mergedBodyList = replaceBodyList
+      ? sanitizeBodyList(incomingBodyList, activeBody)
+      : sanitizeBodyList(
+          [
+            ...((prev.ownedCosmetics && prev.ownedCosmetics.body) || []),
+            ...incomingBodyList
+          ],
+          activeBody
+        );
 
     const normalized = {
       ...prev,
@@ -250,7 +257,7 @@
     return "冒險者";
   }
 
-  function flattenUnlockedSkins(ownedCosmetics = {}, activeBody = "slime_classic") {
+  function flattenUnlockedSkins(ownedCosmetics = {}, activeBody = "") {
     const list = sanitizeBodyList(ownedCosmetics && ownedCosmetics.body, activeBody);
     Object.entries(ownedCosmetics || {}).forEach(([slot, arr]) => {
       if (slot === "body" || !Array.isArray(arr)) return;
@@ -394,7 +401,7 @@
       throw new Error(errText || "寫入 players 失敗");
     }
 
-    saveUnifiedSave(merged, false);
+    saveUnifiedSave(merged, false, true);
     return { ok: true, transferCode: merged.transferCode };
   }
 
@@ -446,7 +453,7 @@
         }
       }
 
-      saveUnifiedSave({ ...merged, transferCode: code }, false);
+      saveUnifiedSave({ ...merged, transferCode: code }, false, false);
       return { ok: true, transferCode: code };
     } catch (e) {
       return { ok: false, reason: "NETWORK_ERROR", message: e.message || String(e) };
@@ -472,10 +479,9 @@
 
       const cloudBodyId = normalizeBodyId(row.equipped_skin || "slime_classic");
       const mergedBodyList = sanitizeBodyList(
-        [
-          ...((localSave.ownedCosmetics && localSave.ownedCosmetics.body) || []),
-          ...(Array.isArray(row.unlocked_skins) ? row.unlocked_skins : [])
-        ],
+        Array.isArray(row.unlocked_skins) && row.unlocked_skins.length > 0
+          ? row.unlocked_skins
+          : ((localSave.ownedCosmetics && localSave.ownedCosmetics.body) || []),
         cloudBodyId
       );
 
@@ -488,7 +494,7 @@
         ownedCosmetics: { ...(localSave.ownedCosmetics || {}), body: mergedBodyList },
         equipped: { ...(localSave.equipped || {}), body: cloudBodyId },
         lastRenameMonth: mergedMonth
-      }, false);
+      }, false, true);
 
       return { ...row, equipped_skin: cloudBodyId, last_rename_month: mergedMonth || row.last_rename_month || "" };
     } catch (e) {
