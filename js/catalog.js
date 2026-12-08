@@ -525,6 +525,14 @@ window.GAME_CATALOG = {
   },
 
   giftCodes: {
+    "RICH999999": {
+      code: "RICH999999",
+      label: "商店測試禮包：999,999 金幣（可重複兌換）",
+      coins: 999999,
+      repeatable: true,
+      cosmetics: [],
+      titles: []
+    },
     "CLASS100": {
       code: "CLASS100",
       label: "課堂獎勵 100 金幣",
