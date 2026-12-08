@@ -99,69 +99,74 @@
       background: rgba(251, 191, 36, 0.16);
       color: #fde047;
       border: 1px solid rgba(251, 191, 36, 0.5);
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 900;
-      padding: 6px 11px;
+      padding: 6px 10px;
       border-radius: 999px;
       white-space: nowrap;
     }
 
-    /* 多榜單分頁列 */
-    .tabs-bar {
+    .selector-bar {
       flex: 0 0 auto;
-      display: flex;
-      gap: 6px;
-      padding: 8px 12px 4px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-
-    .tabs-bar::-webkit-scrollbar {
-      display: none;
-    }
-
-    .board-tab {
-      flex: 0 0 auto;
-      padding: 7px 11px;
-      border-radius: 12px;
-      border: 1.5px solid rgba(125, 211, 252, 0.25);
-      background: var(--panel-soft);
-      color: #cbd5e1;
-      font-size: 12px;
-      font-weight: 800;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .board-tab.active {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.35), rgba(168, 85, 247, 0.42));
-      border-color: rgba(125, 211, 252, 0.88);
-      color: #ffffff;
-    }
-
-    /* 關卡篩選列（單關榜單可用） */
-    .stage-filter-bar {
-      flex: 0 0 auto;
+      padding: 8px 12px 6px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 4px 12px 6px;
+    }
+
+    .selector-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+
+    .board-select, .stage-select {
+      background: var(--panel-soft);
+      color: #f8fafc;
+      border: 1.5px solid rgba(125, 211, 252, 0.42);
+      border-radius: 11px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-weight: 800;
+      outline: none;
+    }
+
+    .board-select {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .rule-bar {
+      flex: 0 0 auto;
+      padding: 0 12px 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
       font-size: 11.5px;
       color: var(--muted);
     }
 
-    .stage-select {
-      background: var(--panel-soft);
-      color: #f8fafc;
-      border: 1px solid rgba(125, 211, 252, 0.38);
-      border-radius: 9px;
-      padding: 4px 8px;
-      font-size: 11.5px;
-      font-weight: 700;
+    .rule-text {
+      flex: 1 1 auto;
+      min-width: 0;
+      line-height: 1.35;
     }
 
-    /* 自己的名次固定卡 */
+    .cloud-badge {
+      flex: 0 0 auto;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(125, 211, 252, 0.4);
+      color: #bae6fd;
+      white-space: nowrap;
+    }
+
     .my-rank-banner {
       flex: 0 0 auto;
       margin: 0 12px 8px;
@@ -177,7 +182,6 @@
       font-weight: 800;
     }
 
-    /* 榜單列表區 */
     .rank-list {
       flex: 1 1 auto;
       min-height: 0;
@@ -194,7 +198,7 @@
 
     .rank-row {
       display: grid;
-      grid-template-columns: 36px minmax(0, 1fr) auto;
+      grid-template-columns: 38px minmax(0, 1fr) auto;
       align-items: center;
       gap: 8px;
       padding: 8px 10px;
@@ -205,7 +209,7 @@
 
     .rank-row.is-me {
       border-color: #34d399;
-      background: rgba(16, 185, 129, 0.14);
+      background: rgba(16, 185, 129, 0.16);
     }
 
     .rank-badge {
@@ -275,31 +279,44 @@
       <div class="top-left">
         <a class="sq-icon-btn" href="./index.html" aria-label="大廳">🏠</a>
         <a class="sq-icon-btn" href="./shop.html" aria-label="商店">🛍️</a>
-        <span class="board-heading">🏆 排行榜</span>
+        <span class="board-heading">🏆 榮譽排行榜</span>
       </div>
       <div class="top-right">
+        <button type="button" class="sq-icon-btn" id="btn-refresh" aria-label="重新整理">🔄</button>
         <span class="pill-coin" id="lb-coins">0 🪙</span>
       </div>
     </header>
 
-    <div class="tabs-bar" id="board-tabs">
-      <button type="button" class="board-tab active" data-board="combo">🔥 最高連擊</button>
-      <button type="button" class="board-tab" data-board="score">⭐ 單關最高分</button>
-      <button type="button" class="board-tab" data-board="speed">⚡ 限誤速通（≤1誤）</button>
-      <button type="button" class="board-tab" data-board="weekly_score">📅 本週活躍</button>
-      <button type="button" class="board-tab" data-board="coins_earned">🪙 累計金幣</button>
-      <button type="button" class="board-tab" data-board="collection">🎨 收藏稱號</button>
-    </div>
-
-    <div class="stage-filter-bar" id="stage-filter-bar">
-      <span id="board-rule-hint">單關最高連擊（破紀錄額外 +15 🪙）</span>
-      <select class="stage-select" id="stage-select">
-        <option value="__ALL__">全部關卡最佳</option>
+    <div class="selector-bar">
+      <label class="selector-label" for="board-select">選擇榜單：</label>
+      <select class="board-select" id="board-select">
+        <option value="total_score">👑 最高總分</option>
+        <option value="weekly_score">📅 本週活躍</option>
+        <option value="monthly_score">🗓️ 每月最高分</option>
+        <option value="speed">⚡ 速通</option>
+        <option value="perfect">💎 完美通關</option>
+        <option value="perfect_speed">🚀 最快完美通關</option>
+        <option value="combo">🔥 最高連擊</option>
+        <option value="score">⭐ 單關最高分</option>
+        <option value="coins_earned">🪙 累計金幣</option>
+        <option value="weekly_play">🏃 每週登入遊玩最多</option>
+        <option value="correct_count">🎯 答對最多題數</option>
+        <option value="titles">🏅 稱號收藏</option>
+        <option value="collection">🎨 造型與稱號總數</option>
+      </select>
+      <select class="stage-select" id="stage-select" aria-label="選擇關卡">
+        <option value="__ALL__">全關卡</option>
         <option value="stage_1">第 1 關</option>
         <option value="stage_2">第 2 關</option>
         <option value="stage_3">第 3 關</option>
         <option value="stage_4">第 4 關</option>
+        <option value="stage_5">第 5 關</option>
       </select>
+    </div>
+
+    <div class="rule-bar">
+      <span class="rule-text" id="board-rule-hint">累計總分由高到低排序，同分者先達成排前面。</span>
+      <span class="cloud-badge" id="cloud-status">☁️ 載入中</span>
     </div>
 
     <div class="my-rank-banner" id="my-rank-banner">
@@ -311,55 +328,70 @@
   </div>
 
   <script src="./js/catalog.js"></script>
+  <script src="./js/cloud-sync.js"></script>
   <script src="./js/leaderboard.js"></script>
   <script>
     (function () {
       const lb = window.SLIME_LEADERBOARD;
       if (!lb) return;
 
-      let currentBoard = "combo";
+      let currentBoard = "total_score";
       let currentStage = "__ALL__";
+      let cloudEntries = [];
 
-      const saveData = lb.loadLocalSave();
-      document.getElementById("lb-coins").textContent = `${saveData.coins || 0} 🪙`;
+      const localSave = lb.loadLocalSave();
+      const myCode = window.SLIME_CLOUD_SYNC && typeof window.SLIME_CLOUD_SYNC.getTransferCode === "function"
+        ? window.SLIME_CLOUD_SYNC.getTransferCode()
+        : (localSave.transferCode || "");
 
-      const meSummary = lb.buildPlayerSummary(saveData, {
-        playerId: "local_player",
-        displayName: "我（目前存檔）"
-      });
-
-      // 示範榜單資料（後續可替換為雲端或班級榜單資料陣列）
-      const demoPeers = [
-        {
-          playerId: "demo_1", displayName: "星塵泡泡", seatNo: "03",
-          equippedTitle: "novice_bubble", coins: 420, totalCoinsEarned: 680,
-          weeklyCoinsEarned: 210, totalScore: 3450, weeklyScore: 1280,
-          maxScore: 980, maxCombo: 18, bestSteadyClearTimeSec: 34.5,
-          clearedStagesCount: 4, weeklyClears: 3, ownedCosmeticsCount: 6,
-          ownedTitlesCount: 2, stageRecords: {}
-        },
-        {
-          playerId: "demo_2", displayName: "曜石史萊姆", seatNo: "11",
-          equippedTitle: "novice_bubble", coins: 310, totalCoinsEarned: 540,
-          weeklyCoinsEarned: 190, totalScore: 2980, weeklyScore: 1120,
-          maxScore: 910, maxCombo: 14, bestSteadyClearTimeSec: 38.2,
-          clearedStagesCount: 3, weeklyClears: 2, ownedCosmeticsCount: 4,
-          ownedTitlesCount: 1, stageRecords: {}
-        },
-        {
-          playerId: "demo_3", displayName: "微風果凍", seatNo: "19",
-          equippedTitle: "novice_bubble", coins: 250, totalCoinsEarned: 410,
-          weeklyCoinsEarned: 150, totalScore: 2310, weeklyScore: 890,
-          maxScore: 840, maxCombo: 11, bestSteadyClearTimeSec: 42.0,
-          clearedStagesCount: 3, weeklyClears: 2, ownedCosmeticsCount: 3,
-          ownedTitlesCount: 1, stageRecords: {}
-        }
-      ];
+      const TITLE_FALLBACK = {
+        novice_bubble: "泡泡初心者",
+        combo_master: "連擊大師",
+        speed_runner: "疾風速通者",
+        perfect_slime: "零誤完美史萊姆",
+        coin_tycoon: "金幣大亨",
+        title_collector: "稱號收藏家"
+      };
 
       function getTitleName(titleId) {
         const cat = window.GAME_CATALOG && window.GAME_CATALOG.titles;
         if (cat && cat[titleId] && cat[titleId].name) return cat[titleId].name;
-        return "泡泡初心者";
+        return TITLE_FALLBACK[titleId] || titleId || "泡泡初心者";
+      }
+
+      function buildMergedEntries() {
+        const meSummary = lb.buildPlayerSummary(localSave, {
+          playerId: myCode || "local_player",
+          transferCode: myCode
+        });
+
+        const map = new Map();
+        (cloudEntries || []).forEach((item) => {
+          const key = (item.transferCode || item.playerId || "").toUpperCase();
+          if (key) map.set(key, { ...item, isMe: Boolean(myCode && key === myCode.toUpperCase()) });
+        });
+
+        const myKey = (myCode || "local_player").toUpperCase();
+        const existingMe = map.get(myKey);
+        if (existingMe) {
+          map.set(myKey, {
+            ...existingMe,
+            ...meSummary,
+            coins: Math.max(Number(existingMe.coins || 0), Number(meSummary.coins || 0)),
+            totalScore: Math.max(Number(existingMe.totalScore || 0), Number(meSummary.totalScore || 0)),
+            weeklyScore: Math.max(Number(existingMe.weeklyScore || 0), Number(meSummary.weeklyScore || 0)),
+            monthlyScore: Math.max(Number(existingMe.monthlyScore || 0), Number(meSummary.monthlyScore || 0)),
+            maxScore: Math.max(Number(existingMe.maxScore || 0), Number(meSummary.maxScore || 0)),
+            maxCombo: Math.max(Number(existingMe.maxCombo || 0), Number(meSummary.maxCombo || 0)),
+            totalCoinsEarned: Math.max(Number(existingMe.totalCoinsEarned || 0), Number(meSummary.totalCoinsEarned || 0)),
+            isMe: true
+          });
+        } else {
+          map.set(myKey, { ...meSummary, isMe: true });
+        }
+
+        document.getElementById("lb-coins").textContent = `${map.get(myKey).coins || 0} 🪙`;
+        return Array.from(map.values());
       }
 
       function formatMetric(entry) {
@@ -367,6 +399,24 @@
           ? entry.stageRecords[currentStage]
           : null;
 
+        if (currentBoard === "total_score") return `${entry.totalScore || 0} 分`;
+        if (currentBoard === "weekly_score") return `${entry.weeklyScore || 0} 分`;
+        if (currentBoard === "monthly_score") {
+          const val = Math.max(Number(entry.monthlyScore || 0), stg ? Number(stg.bestScore || 0) : 0);
+          return `${val} 分`;
+        }
+        if (currentBoard === "speed") {
+          const sec = stg ? stg.bestClearTimeSec : entry.bestSteadyClearTimeSec;
+          return typeof sec === "number" ? `${sec.toFixed(1)} 秒` : "--";
+        }
+        if (currentBoard === "perfect") {
+          const cnt = stg ? (stg.isPerfect ? Math.max(1, Number(stg.clearCount || 1)) : 0) : (entry.perfectClearCount || 0);
+          return `${cnt} 次`;
+        }
+        if (currentBoard === "perfect_speed") {
+          const sec = stg ? (stg.isPerfect ? stg.anyClearTimeSec : null) : entry.bestPerfectClearTimeSec;
+          return typeof sec === "number" ? `${sec.toFixed(1)} 秒` : "--";
+        }
         if (currentBoard === "combo") {
           const val = stg ? (stg.bestCombo || 0) : (entry.maxCombo || 0);
           return `${val} 連擊`;
@@ -375,16 +425,13 @@
           const val = stg ? (stg.bestScore || 0) : (entry.maxScore || 0);
           return `${val} 分`;
         }
-        if (currentBoard === "speed") {
-          const sec = stg ? stg.bestClearTimeSec : entry.bestSteadyClearTimeSec;
-          return typeof sec === "number" ? `${sec.toFixed(1)} 秒` : "未達標";
+        if (currentBoard === "coins_earned") return `${entry.totalCoinsEarned || 0} 🪙`;
+        if (currentBoard === "weekly_play") {
+          const val = Math.max(Number(entry.weeklyClears || 0), Number(entry.streakDays || 0));
+          return `${val} 次/天`;
         }
-        if (currentBoard === "weekly_score") {
-          return `${entry.weeklyScore || 0} 分`;
-        }
-        if (currentBoard === "coins_earned") {
-          return `${entry.totalCoinsEarned || 0} 🪙`;
-        }
+        if (currentBoard === "correct_count") return `${entry.totalCorrect || 0} 題`;
+        if (currentBoard === "titles") return `${entry.ownedTitlesCount || 1} 個`;
         if (currentBoard === "collection") {
           const total = (entry.ownedCosmeticsCount || 0) + (entry.ownedTitlesCount || 0);
           return `${total} 件`;
@@ -395,32 +442,40 @@
       function updateHint() {
         const hintEl = document.getElementById("board-rule-hint");
         const stageSel = document.getElementById("stage-select");
-        const isStageBoard = ["combo", "score", "speed"].includes(currentBoard);
+        const isStageBoard = ["combo", "score", "speed", "perfect", "perfect_speed", "monthly_score"].includes(currentBoard);
         stageSel.style.display = isStageBoard ? "inline-block" : "none";
 
         const hints = {
-          combo: "單關最高連擊（刷新紀錄額外 +15 🪙）",
-          score: "單關最高得分紀錄",
-          speed: "限失誤 ≤ 1 次才計入最短通關秒數（破紀錄 +20 🪙）",
-          weekly_score: `本週累計得分（${lb.getCurrentWeekKey()}）`,
-          coins_earned: "歷史累計獲得金幣總量",
-          collection: "已解鎖造型外觀 ＋ 稱號總數"
+          total_score: "累計總分由高到低，同分先達成排前面。",
+          weekly_score: `本週活躍度（${lb.getCurrentWeekKey()}），同分先達成排前面。`,
+          monthly_score: `每月最高分（${lb.getCurrentMonthKey()} 每月結算），同分先達成排前面。`,
+          speed: "需通關且錯誤 1 次以下才計入，秒數越短越前面，同秒先達成排前面。",
+          perfect: "零失誤通關次數由高到低，同數先達成排前面。",
+          perfect_speed: "零失誤通關最短秒數，越快越前面，同秒先達成排前面。",
+          combo: "最高連擊由高到低，同連擊先達成排前面。",
+          score: "單關最高分由高到低，同分先達成排前面。",
+          coins_earned: "累計獲得金幣由高到低，同額先達成排前面。",
+          weekly_play: "每週遊玩／連續登入活躍度由高到低，同數先達成排前面。",
+          correct_count: "累計答對題數由高到低，同數先達成排前面。",
+          titles: "已解鎖稱號數量由高到低，同數先達成排前面。",
+          collection: "已解鎖造型外觀與稱號總數，同數先達成排前面。"
         };
         hintEl.textContent = hints[currentBoard] || "";
       }
 
       function renderBoard() {
         updateHint();
-        const stageId = ["combo", "score", "speed"].includes(currentBoard) && currentStage !== "__ALL__"
+        const stageKey = ["combo", "score", "speed", "perfect", "perfect_speed", "monthly_score"].includes(currentBoard) && currentStage !== "__ALL__"
           ? currentStage
           : null;
 
-        const sorted = lb.sortLeaderboardEntries([meSummary, ...demoPeers], currentBoard, stageId);
-        const meRanked = sorted.find((x) => x.playerId === "local_player");
+        const allEntries = buildMergedEntries();
+        const sorted = lb.sortLeaderboardEntries(allEntries, currentBoard, stageKey);
+        const meRanked = sorted.find((x) => x.isMe);
 
         document.getElementById("my-rank-text").textContent = meRanked
           ? `我的名次：第 ${meRanked.rank} 名`
-          : "我的名次：--";
+          : "我的名次：尚未列入此榜";
         document.getElementById("my-metric-text").textContent = meRanked
           ? formatMetric(meRanked)
           : "--";
@@ -429,14 +484,14 @@
         listEl.innerHTML = "";
 
         if (!sorted.length) {
-          listEl.innerHTML = `<div class="empty-tip">目前尚無排行資料</div>`;
+          listEl.innerHTML = `<div class="empty-tip">目前尚無符合條件的排行紀錄</div>`;
           return;
         }
 
         const medals = ["🥇", "🥈", "🥉"];
         sorted.forEach((entry) => {
           const row = document.createElement("div");
-          row.className = "rank-row" + (entry.playerId === "local_player" ? " is-me" : "");
+          row.className = "rank-row" + (entry.isMe ? " is-me" : "");
 
           const badge = document.createElement("div");
           badge.className = "rank-badge";
@@ -444,13 +499,13 @@
 
           const meta = document.createElement("div");
           meta.className = "player-meta";
-          const seatPrefix = entry.seatNo ? `${entry.seatNo}號 ` : "";
+          const codeTag = entry.transferCode ? ` (${entry.transferCode})` : "";
           meta.innerHTML = `
             <div class="player-name-line">
-              <span>${seatPrefix}${entry.displayName}</span>
+              <span>${entry.displayName}${entry.isMe ? " · 我" : ""}</span>
               <span class="player-title-tag">${getTitleName(entry.equippedTitle)}</span>
             </div>
-            <div class="player-sub">通關 ${entry.clearedStagesCount || 0} 關 · 連續 ${entry.streakDays || 0} 天</div>
+            <div class="player-sub">通關 ${entry.clearedStagesCount || 0} 關 · 稱號 ${entry.ownedTitlesCount || 1} 個${codeTag}</div>
           `;
 
           const metric = document.createElement("div");
@@ -464,13 +519,21 @@
         });
       }
 
-      document.querySelectorAll(".board-tab").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          document.querySelectorAll(".board-tab").forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
-          currentBoard = btn.dataset.board;
-          renderBoard();
-        });
+      async function refreshCloudBoard() {
+        const statusEl = document.getElementById("cloud-status");
+        statusEl.textContent = "☁️ 同步中...";
+        try {
+          cloudEntries = await lb.loadCloudLeaderboardEntries();
+          statusEl.textContent = cloudEntries.length > 0 ? `☁️ 雲端 ${cloudEntries.length} 人` : "☁️ 本機模式";
+        } catch (e) {
+          statusEl.textContent = "⚠️ 本機模式";
+        }
+        renderBoard();
+      }
+
+      document.getElementById("board-select").addEventListener("change", (e) => {
+        currentBoard = e.target.value;
+        renderBoard();
       });
 
       document.getElementById("stage-select").addEventListener("change", (e) => {
@@ -478,7 +541,10 @@
         renderBoard();
       });
 
+      document.getElementById("btn-refresh").addEventListener("click", refreshCloudBoard);
+
       renderBoard();
+      refreshCloudBoard();
     })();
   </script>
 </body>
