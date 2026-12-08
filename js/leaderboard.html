@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>史萊姆榮譽排行榜</title>
+  <style>
+    :root {
+      --bg-night: #090d1f;
+      --bg-indigo: #131c42;
+      --bg-arcane: #23164a;
+      --panel-glass: rgba(18, 26, 60, 0.92);
+      --panel-soft: rgba(11, 16, 38, 0.88);
+      --ink: #f8fafc;
+      --muted: #a5b4fc;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --gold: #fbbf24;
+      --purple: #a855f7;
+      --line-glow: rgba(96, 165, 250, 0.36);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100vw;
+      height: 100dvh;
+      min-height: 100dvh;
+      overflow: hidden;
+      background: #050814;
+      color: var(--ink);
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 520px;
+      height: 100%;
+      min-height: 0;
+      background:
+        radial-gradient(circle at 50% 14%, rgba(56, 189, 248, 0.22) 0%, transparent 46%),
+        radial-gradient(circle at 82% 8%, rgba(168, 85, 247, 0.24) 0%, transparent 42%),
+        linear-gradient(180deg, var(--bg-night) 0%, var(--bg-indigo) 48%, var(--bg-arcane) 100%);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .top-bar {
+      flex: 0 0 auto;
+      background: rgba(11, 16, 38, 0.94);
+      border-bottom: 1px solid var(--line-glow);
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 20;
+    }
+
+    .top-left, .top-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .sq-icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(125, 211, 252, 0.42);
+      background: rgba(25, 35, 78, 0.95);
+      color: #e0f2fe;
+      font-size: 17px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .board-heading {
+      font-size: 14px;
+      font-weight: 900;
+      color: #f8fafc;
+      letter-spacing: 0.5px;
+    }
+
+    .pill-coin {
+      background: rgba(251, 191, 36, 0.16);
+      color: #fde047;
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      font-size: 12.5px;
+      font-weight: 900;
+      padding: 6px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* 多榜單分頁列 */
+    .tabs-bar {
+      flex: 0 0 auto;
+      display: flex;
+      gap: 6px;
+      padding: 8px 12px 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .tabs-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .board-tab {
+      flex: 0 0 auto;
+      padding: 7px 11px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(125, 211, 252, 0.25);
+      background: var(--panel-soft);
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .board-tab.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.35), rgba(168, 85, 247, 0.42));
+      border-color: rgba(125, 211, 252, 0.88);
+      color: #ffffff;
+    }
+
+    /* 關卡篩選列（單關榜單可用） */
+    .stage-filter-bar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 12px 6px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .stage-select {
+      background: var(--panel-soft);
+      color: #f8fafc;
+      border: 1px solid rgba(125, 211, 252, 0.38);
+      border-radius: 9px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    /* 自己的名次固定卡 */
+    .my-rank-banner {
+      flex: 0 0 auto;
+      margin: 0 12px 8px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(56, 189, 248, 0.18));
+      border: 1.5px solid rgba(52, 211, 153, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+
+    /* 榜單列表區 */
+    .rank-list {
+      flex: 1 1 auto;
+      min-height: 0;
+      margin: 0 12px 12px;
+      padding: 8px;
+      border-radius: 18px;
+      background: var(--panel-glass);
+      border: 1.5px solid var(--line-glow);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .rank-row {
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 13px;
+      background: var(--panel-soft);
+      border: 1px solid rgba(125, 211, 252, 0.2);
+    }
+
+    .rank-row.is-me {
+      border-color: #34d399;
+      background: rgba(16, 185, 129, 0.14);
+    }
+
+    .rank-badge {
+      font-size: 14px;
+      font-weight: 900;
+      text-align: center;
+      color: var(--gold);
+    }
+
+    .player-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .player-name-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 900;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .player-title-tag {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #e9d5ff;
+      background: rgba(168, 85, 247, 0.25);
+      border: 1px solid rgba(192, 132, 252, 0.4);
+      border-radius: 999px;
+      padding: 1px 7px;
+      white-space: nowrap;
+    }
+
+    .player-sub {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .metric-val {
+      font-size: 13px;
+      font-weight: 900;
+      color: #fde047;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .empty-tip {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12.5px;
+      padding: 24px 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="top-left">
+        <a class="sq-icon-btn" href="./index.html" aria-label="大廳">🏠</a>
+        <a class="sq-icon-btn" href="./shop.html" aria-label="商店">🛍️</a>
+        <span class="board-heading">🏆 排行榜</span>
+      </div>
+      <div class="top-right">
+        <span class="pill-coin" id="lb-coins">0 🪙</span>
+      </div>
+    </header>
+
+    <div class="tabs-bar" id="board-tabs">
+      <button type="button" class="board-tab active" data-board="combo">🔥 最高連擊</button>
+      <button type="button" class="board-tab" data-board="score">⭐ 單關最高分</button>
+      <button type="button" class="board-tab" data-board="speed">⚡ 限誤速通（≤1誤）</button>
+      <button type="button" class="board-tab" data-board="weekly_score">📅 本週活躍</button>
+      <button type="button" class="board-tab" data-board="coins_earned">🪙 累計金幣</button>
+      <button type="button" class="board-tab" data-board="collection">🎨 收藏稱號</button>
+    </div>
+
+    <div class="stage-filter-bar" id="stage-filter-bar">
+      <span id="board-rule-hint">單關最高連擊（破紀錄額外 +15 🪙）</span>
+      <select class="stage-select" id="stage-select">
+        <option value="__ALL__">全部關卡最佳</option>
+        <option value="stage_1">第 1 關</option>
+        <option value="stage_2">第 2 關</option>
+        <option value="stage_3">第 3 關</option>
+        <option value="stage_4">第 4 關</option>
+      </select>
+    </div>
+
+    <div class="my-rank-banner" id="my-rank-banner">
+      <span id="my-rank-text">我的名次：--</span>
+      <span id="my-metric-text">--</span>
+    </div>
+
+    <main class="rank-list" id="rank-list"></main>
+  </div>
+
+  <script src="./js/catalog.js"></script>
+  <script src="./js/leaderboard.js"></script>
+  <script>
+    (function () {
+      const lb = window.SLIME_LEADERBOARD;
+      if (!lb) return;
+
+      let currentBoard = "combo";
+      let currentStage = "__ALL__";
+
+      const saveData = lb.loadLocalSave();
+      document.getElementById("lb-coins").textContent = `${saveData.coins || 0} 🪙`;
+
+      const meSummary = lb.buildPlayerSummary(saveData, {
+        playerId: "local_player",
+        displayName: "我（目前存檔）"
+      });
+
+      // 示範榜單資料（後續可替換為雲端或班級榜單資料陣列）
+      const demoPeers = [
+        {
+          playerId: "demo_1", displayName: "星塵泡泡", seatNo: "03",
+          equippedTitle: "novice_bubble", coins: 420, totalCoinsEarned: 680,
+          weeklyCoinsEarned: 210, totalScore: 3450, weeklyScore: 1280,
+          maxScore: 980, maxCombo: 18, bestSteadyClearTimeSec: 34.5,
+          clearedStagesCount: 4, weeklyClears: 3, ownedCosmeticsCount: 6,
+          ownedTitlesCount: 2, stageRecords: {}
+        },
+        {
+          playerId: "demo_2", displayName: "曜石史萊姆", seatNo: "11",
+          equippedTitle: "novice_bubble", coins: 310, totalCoinsEarned: 540,
+          weeklyCoinsEarned: 190, totalScore: 2980, weeklyScore: 1120,
+          maxScore: 910, maxCombo: 14, bestSteadyClearTimeSec: 38.2,
+          clearedStagesCount: 3, weeklyClears: 2, ownedCosmeticsCount: 4,
+          ownedTitlesCount: 1, stageRecords: {}
+        },
+        {
+          playerId: "demo_3", displayName: "微風果凍", seatNo: "19",
+          equippedTitle: "novice_bubble", coins: 250, totalCoinsEarned: 410,
+          weeklyCoinsEarned: 150, totalScore: 2310, weeklyScore: 890,
+          maxScore: 840, maxCombo: 11, bestSteadyClearTimeSec: 42.0,
+          clearedStagesCount: 3, weeklyClears: 2, ownedCosmeticsCount: 3,
+          ownedTitlesCount: 1, stageRecords: {}
+        }
+      ];
+
+      function getTitleName(titleId) {
+        const cat = window.GAME_CATALOG && window.GAME_CATALOG.titles;
+        if (cat && cat[titleId] && cat[titleId].name) return cat[titleId].name;
+        return "泡泡初心者";
+      }
+
+      function formatMetric(entry) {
+        const stg = currentStage !== "__ALL__" && entry.stageRecords && entry.stageRecords[currentStage]
+          ? entry.stageRecords[currentStage]
+          : null;
+
+        if (currentBoard === "combo") {
+          const val = stg ? (stg.bestCombo || 0) : (entry.maxCombo || 0);
+          return `${val} 連擊`;
+        }
+        if (currentBoard === "score") {
+          const val = stg ? (stg.bestScore || 0) : (entry.maxScore || 0);
+          return `${val} 分`;
+        }
+        if (currentBoard === "speed") {
+          const sec = stg ? stg.bestClearTimeSec : entry.bestSteadyClearTimeSec;
+          return typeof sec === "number" ? `${sec.toFixed(1)} 秒` : "未達標";
+        }
+        if (currentBoard === "weekly_score") {
+          return `${entry.weeklyScore || 0} 分`;
+        }
+        if (currentBoard === "coins_earned") {
+          return `${entry.totalCoinsEarned || 0} 🪙`;
+        }
+        if (currentBoard === "collection") {
+          const total = (entry.ownedCosmeticsCount || 0) + (entry.ownedTitlesCount || 0);
+          return `${total} 件`;
+        }
+        return "--";
+      }
+
+      function updateHint() {
+        const hintEl = document.getElementById("board-rule-hint");
+        const stageSel = document.getElementById("stage-select");
+        const isStageBoard = ["combo", "score", "speed"].includes(currentBoard);
+        stageSel.style.display = isStageBoard ? "inline-block" : "none";
+
+        const hints = {
+          combo: "單關最高連擊（刷新紀錄額外 +15 🪙）",
+          score: "單關最高得分紀錄",
+          speed: "限失誤 ≤ 1 次才計入最短通關秒數（破紀錄 +20 🪙）",
+          weekly_score: `本週累計得分（${lb.getCurrentWeekKey()}）`,
+          coins_earned: "歷史累計獲得金幣總量",
+          collection: "已解鎖造型外觀 ＋ 稱號總數"
+        };
+        hintEl.textContent = hints[currentBoard] || "";
+      }
+
+      function renderBoard() {
+        updateHint();
+        const stageId = ["combo", "score", "speed"].includes(currentBoard) && currentStage !== "__ALL__"
+          ? currentStage
+          : null;
+
+        const sorted = lb.sortLeaderboardEntries([meSummary, ...demoPeers], currentBoard, stageId);
+        const meRanked = sorted.find((x) => x.playerId === "local_player");
+
+        document.getElementById("my-rank-text").textContent = meRanked
+          ? `我的名次：第 ${meRanked.rank} 名`
+          : "我的名次：--";
+        document.getElementById("my-metric-text").textContent = meRanked
+          ? formatMetric(meRanked)
+          : "--";
+
+        const listEl = document.getElementById("rank-list");
+        listEl.innerHTML = "";
+
+        if (!sorted.length) {
+          listEl.innerHTML = `<div class="empty-tip">目前尚無排行資料</div>`;
+          return;
+        }
+
+        const medals = ["🥇", "🥈", "🥉"];
+        sorted.forEach((entry) => {
+          const row = document.createElement("div");
+          row.className = "rank-row" + (entry.playerId === "local_player" ? " is-me" : "");
+
+          const badge = document.createElement("div");
+          badge.className = "rank-badge";
+          badge.textContent = medals[entry.rank - 1] || `#${entry.rank}`;
+
+          const meta = document.createElement("div");
+          meta.className = "player-meta";
+          const seatPrefix = entry.seatNo ? `${entry.seatNo}號 ` : "";
+          meta.innerHTML = `
+            <div class="player-name-line">
+              <span>${seatPrefix}${entry.displayName}</span>
+              <span class="player-title-tag">${getTitleName(entry.equippedTitle)}</span>
+            </div>
+            <div class="player-sub">通關 ${entry.clearedStagesCount || 0} 關 · 連續 ${entry.streakDays || 0} 天</div>
+          `;
+
+          const metric = document.createElement("div");
+          metric.className = "metric-val";
+          metric.textContent = formatMetric(entry);
+
+          row.appendChild(badge);
+          row.appendChild(meta);
+          row.appendChild(metric);
+          listEl.appendChild(row);
+        });
+      }
+
+      document.querySelectorAll(".board-tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".board-tab").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          currentBoard = btn.dataset.board;
+          renderBoard();
+        });
+      });
+
+      document.getElementById("stage-select").addEventListener("change", (e) => {
+        currentStage = e.target.value;
+        renderBoard();
+      });
+
+      renderBoard();
+    })();
+  </script>
+</body>
+</html>
