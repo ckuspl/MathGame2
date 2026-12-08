@@ -122,7 +122,7 @@
     .main-scroll {
       position: relative;
       z-index: 2;
-      padding: 12px 14px 32px;
+      padding: 12px 14px 36px;
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -170,6 +170,7 @@
       align-items: center;
       justify-content: space-between;
       margin-bottom: 10px;
+      gap: 6px;
     }
 
     .sec-title {
@@ -388,6 +389,13 @@
       user-select: text;
     }
 
+    .field-input:disabled {
+      opacity: 0.72;
+      background: rgba(15, 23, 42, 0.7);
+      border-color: rgba(148, 163, 184, 0.3);
+      color: #cbd5e1;
+    }
+
     .field-input:focus {
       outline: none;
       border-color: var(--cyan);
@@ -408,6 +416,7 @@
       font-size: 11px;
       color: #a5b4fc;
       margin-bottom: 12px;
+      line-height: 1.45;
     }
 
     .primary-cta {
@@ -425,7 +434,7 @@
     }
 
     .primary-cta:active { transform: translateY(2px); }
-    .primary-cta:disabled { opacity: 0.6; cursor: not-allowed; }
+    .primary-cta:disabled { opacity: 0.55; cursor: not-allowed; }
 
     .secondary-cta {
       width: 100%;
@@ -438,6 +447,40 @@
       color: #e0f2fe;
       background: rgba(25, 35, 78, 0.92);
       cursor: pointer;
+    }
+
+    .secondary-cta:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .rename-box {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed rgba(125, 211, 252, 0.28);
+    }
+
+    .rename-badge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fde047;
+    }
+
+    .rename-badge.locked {
+      background: rgba(148, 163, 184, 0.16);
+      border-color: rgba(148, 163, 184, 0.35);
+      color: #cbd5e1;
+    }
+
+    .rename-edit-row {
+      display: none;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .rename-edit-row.open {
+      display: flex;
     }
 
     .ticket-box {
@@ -586,11 +629,30 @@
 
         <div class="input-group">
           <input type="text" class="field-input" id="nickInput" maxlength="16" placeholder="輸入座號＋暱稱（例：08號_小傑）" />
-          <button type="button" class="dice-btn" onclick="rollRandomNickname()" title="隨機產生趣味代號">🎲</button>
+          <button type="button" class="dice-btn" id="diceNameBtn" onclick="rollRandomNickname()" title="隨機產生趣味代號">🎲</button>
         </div>
-        <div class="helper-text">建立完成後會自動產生專屬引繼碼，並同步至雲端資料庫。</div>
+        <div class="helper-text" id="createHelperText">建立完成後會自動產生專屬引繼碼，並同步至雲端資料庫。</div>
 
         <button type="button" class="primary-cta" id="createSubmitBtn" onclick="createAndSyncCharacter()">✨ 完成建立並寫入雲端</button>
+
+        <div class="rename-box" id="paidRenameBox" style="display:none;">
+          <div class="sec-head" style="margin-bottom:6px;">
+            <h3 class="sec-title" style="font-size:13px;">🏷️ 冒險者改名</h3>
+            <span class="rename-badge" id="renameMonthStatus">本月可改 1 次（200 🪙）</span>
+          </div>
+          <div class="helper-text" style="margin-bottom:8px;">
+            平常名稱已鎖定。改名需花費 <strong>200 金幣</strong>，且<strong>每個自然月（每月 1 號重置）限改 1 次</strong>；扣款改名後會自動覆蓋同步至雲端。
+          </div>
+          <button type="button" class="secondary-cta" style="margin-top:0;" id="startPaidRenameBtn" onclick="beginPaidRenameFlow()">
+            🪙 花費 200 金幣更改暱稱（本月限 1 次）
+          </button>
+
+          <div class="rename-edit-row" id="renameEditRow">
+            <input type="text" class="field-input" id="newNickInput" maxlength="16" placeholder="輸入新的暱稱（最多 16 字）" />
+            <button type="button" class="copy-btn" style="padding:0 12px; font-size:12.5px;" id="confirmPaidRenameBtn" onclick="confirmPaidRename()">確認改名</button>
+          </div>
+        </div>
+
         <div class="status-msg" id="createStatus"></div>
       </section>
 
@@ -647,6 +709,7 @@
     </main>
   </div>
 
+  <script src="./js/cloud-sync.js"></script>
   <script>
     const SUPABASE_CONFIG = {
       url: "https://sgzfaajsmwiximctqrlp.supabase.co",
@@ -655,9 +718,13 @@
 
     const STORAGE_KEYS = {
       hub: "slime_math_hub_v2",
+      unified: "SLIME_GAME_SAVE_V1",
+      transferCode: "SLIME_TRANSFER_CODE",
       bubble: "quadratic_bubble_v1",
       bubbleLegacy: "bubble_slime_adventure_v1"
     };
+
+    const RENAME_COST = 200;
 
     const SKINS = {
       aqua: { id: "aqua", name: "晴空水滴", emoji: "🫧", bg: "linear-gradient(155deg, #bae6fd 0%, #38bdf8 55%, #0369a1 100%)" },
@@ -673,6 +740,18 @@
 
     let selectedSkinId = "aqua";
     let sbClient = null;
+    let paidRenameConfirmedStep = false;
+
+    function getCurrentMonthKey(d = new Date()) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    function compareMonthKey(a, b) {
+      if (!a && !b) return 0;
+      if (!a) return -1;
+      if (!b) return 1;
+      return String(a).localeCompare(String(b));
+    }
 
     function getSupabaseClient() {
       if (sbClient) return sbClient;
@@ -698,15 +777,26 @@
     function readBubbleStats() {
       try {
         const raw = localStorage.getItem(STORAGE_KEYS.bubble) || localStorage.getItem(STORAGE_KEYS.bubbleLegacy);
-        if (!raw) return { score: 0, bestStage: 1, coinsEarned: 0 };
+        if (!raw) return { score: 0, bestStage: 1, coinsEarned: 0, coins: 0 };
         const d = JSON.parse(raw);
         return {
           score: Number.isFinite(d.score) ? d.score : 0,
           bestStage: Number.isFinite(d.bestStage) ? d.bestStage : 1,
-          coinsEarned: Number.isFinite(d.coinsEarned) ? d.coinsEarned : (Number.isFinite(d.coins) ? d.coins : 0)
+          coinsEarned: Number.isFinite(d.coinsEarned) ? d.coinsEarned : (Number.isFinite(d.coins) ? d.coins : 0),
+          coins: Number.isFinite(d.coins) ? d.coins : 0
         };
       } catch (_) {
-        return { score: 0, bestStage: 1, coinsEarned: 0 };
+        return { score: 0, bestStage: 1, coinsEarned: 0, coins: 0 };
+      }
+    }
+
+    function loadUnifiedSave() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.unified);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (_) {
+        return null;
       }
     }
 
@@ -720,223 +810,456 @@
       }
     }
 
-    function saveHubState(state) {
-      localStorage.setItem(STORAGE_KEYS.hub, JSON.stringify(state));
+    function getActiveTransferCode() {
+      const unified = loadUnifiedSave();
+      if (unified && unified.transferCode) return String(unified.transferCode).trim().toUpperCase();
+      const hub = loadHubState();
+      if (hub && hub.transferCode) return String(hub.transferCode).trim().toUpperCase();
+      if (hub && isValidTransferCode(hub.playerId)) return String(hub.playerId).trim().toUpperCase();
+      const direct = localStorage.getItem(STORAGE_KEYS.transferCode);
+      return direct ? direct.trim().toUpperCase() : "";
     }
 
-    function computeMetrics(hub) {
-      const b = readBubbleStats();
-      const totalScore = b.score;
-      const earnedCoins = Math.max(b.coinsEarned || 0, Math.floor(totalScore * 0.5)) + ((hub && hub.bonusCoins) || 0);
-      const coins = Math.max(0, earnedCoins - ((hub && hub.spentCoins) || 0));
-      return { totalScore, bestStage: b.bestStage, coins };
+    function getActiveCoins() {
+      const unified = loadUnifiedSave();
+      if (unified && typeof unified.coins === "number") return Number(unified.coins);
+      const hub = loadHubState();
+      if (hub && typeof hub.coins === "number") return Number(hub.coins);
+      const bubble = readBubbleStats();
+      return Number(bubble.coins || 0);
     }
 
-    function switchMode(mode) {
-      document.getElementById("tabCreate").classList.toggle("active", mode === "create");
-      document.getElementById("tabLoad").classList.toggle("active", mode === "load");
-      document.getElementById("panelCreate").style.display = mode === "create" ? "block" : "none";
-      document.getElementById("panelLoad").style.display = mode === "load" ? "block" : "none";
+    function getLastRenameMonth() {
+      const unified = loadUnifiedSave();
+      const hub = loadHubState();
+      const uMonth = unified && unified.lastRenameMonth ? String(unified.lastRenameMonth) : "";
+      const hMonth = hub && hub.lastRenameMonth ? String(hub.lastRenameMonth) : "";
+      return compareMonthKey(uMonth, hMonth) >= 0 ? uMonth : hMonth;
+    }
+
+    function hasRenamedThisMonth() {
+      return getLastRenameMonth() === getCurrentMonthKey();
+    }
+
+    function persistAllLocalState(nextData) {
+      const nowIso = new Date().toISOString();
+      const prevUnified = loadUnifiedSave() || {};
+      const prevHub = loadHubState() || {};
+      const code = String(nextData.transferCode || prevUnified.transferCode || prevHub.transferCode || prevHub.playerId || generateTransferCode()).trim().toUpperCase();
+      const nickname = String(nextData.nickname || prevUnified.nickname || prevHub.nickname || "冒險者").trim();
+      const skinId = nextData.skinId || prevUnified.skinId || prevHub.skinId || prevHub.equippedSkin || "aqua";
+      const coins = Math.max(0, Number(nextData.coins ?? prevUnified.coins ?? prevHub.coins ?? 0));
+      const score = Math.max(0, Number(nextData.score ?? prevHub.score ?? 0));
+      const bestStage = Math.max(1, Number(nextData.bestStage ?? prevHub.bestStage ?? 1));
+      const lastRenameMonth = nextData.lastRenameMonth || getLastRenameMonth() || "";
+
+      localStorage.setItem(STORAGE_KEYS.transferCode, code);
+
+      const unlockedSkins = Array.isArray(prevHub.unlockedSkins) ? [...prevHub.unlockedSkins] : [];
+      if (!unlockedSkins.includes(skinId)) unlockedSkins.push(skinId);
+
+      const nextHub = {
+        ...prevHub,
+        created: true,
+        playerId: code,
+        transferCode: code,
+        nickname,
+        skinId,
+        equippedSkin: skinId,
+        unlockedSkins,
+        coins,
+        score,
+        bestStage,
+        lastRenameMonth,
+        cloudSynced: true,
+        updatedAt: nowIso
+      };
+      localStorage.setItem(STORAGE_KEYS.hub, JSON.stringify(nextHub));
+
+      const nextUnified = {
+        ...prevUnified,
+        transferCode: code,
+        nickname,
+        skinId,
+        coins,
+        lastRenameMonth,
+        playerStats: {
+          ...(prevUnified.playerStats || {}),
+          totalScore: Math.max(Number((prevUnified.playerStats && prevUnified.playerStats.totalScore) || 0), score)
+        },
+        updatedAt: nowIso
+      };
+      localStorage.setItem(STORAGE_KEYS.unified, JSON.stringify(nextUnified));
+
+      return { code, nickname, skinId, coins, score, bestStage, lastRenameMonth, updatedAt: nowIso };
+    }
+
+    async function syncPlayerRowToCloud(recordObj) {
+      if (window.SLIME_CLOUD_SYNC && typeof window.SLIME_CLOUD_SYNC.syncPlayerToSupabase === "function") {
+        const res = await window.SLIME_CLOUD_SYNC.syncPlayerToSupabase({
+          transferCode: recordObj.code,
+          nickname: recordObj.nickname,
+          skinId: recordObj.skinId,
+          coins: recordObj.coins,
+          score: recordObj.score,
+          bestStage: recordObj.bestStage,
+          lastRenameMonth: recordObj.lastRenameMonth
+        });
+        if (res && res.ok) return res;
+      }
+
+      const client = getSupabaseClient();
+      if (!client) throw new Error("尚未設定雲端連線");
+
+      const payload = {
+        transfer_code: recordObj.code,
+        nickname: recordObj.nickname,
+        equipped_skin: recordObj.skinId,
+        coins: recordObj.coins,
+        total_score: recordObj.score,
+        best_stage: recordObj.bestStage,
+        last_rename_month: recordObj.lastRenameMonth || null,
+        updated_at: recordObj.updatedAt || new Date().toISOString()
+      };
+
+      const { error } = await client
+        .from("players")
+        .upsert(payload, { onConflict: "transfer_code" });
+
+      if (error) throw error;
+      return { ok: true };
+    }
+
+    function showStatus(elId, type, text) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.className = `status-msg ${type}`;
+      el.innerHTML = text;
     }
 
     function selectInitialSkin(skinId) {
       if (!SKINS[skinId]) return;
       selectedSkinId = skinId;
-      document.querySelectorAll(".skin-card").forEach(el => {
-        el.classList.toggle("active", el.dataset.skin === skinId);
+      document.querySelectorAll(".skin-card").forEach((card) => {
+        card.classList.toggle("active", card.dataset.skin === skinId);
       });
-      const skin = SKINS[skinId];
-      document.getElementById("previewBody").style.setProperty("--slime-bg", skin.bg);
-      document.getElementById("previewSkinLabel").textContent = `初始夥伴：${skin.name}`;
-      pokePreviewSlime();
+      const bodyEl = document.getElementById("previewBody");
+      const labelEl = document.getElementById("previewSkinLabel");
+      if (bodyEl) bodyEl.style.setProperty("--slime-bg", SKINS[skinId].bg);
+      if (labelEl) labelEl.textContent = `初始夥伴：${SKINS[skinId].name}`;
+      refreshPassport();
     }
 
     function pokePreviewSlime() {
       const actor = document.getElementById("previewActor");
+      if (!actor) return;
       actor.classList.remove("pop");
       void actor.offsetWidth;
       actor.classList.add("pop");
-      setTimeout(() => actor.classList.remove("pop"), 220);
+      setTimeout(() => actor.classList.remove("pop"), 170);
     }
 
     function rollRandomNickname() {
-      const num = String(Math.floor(Math.random() * 35) + 1).padStart(2, "0");
-      const title = RANDOM_NAMES[Math.floor(Math.random() * RANDOM_NAMES.length)];
-      document.getElementById("nickInput").value = `${num}號_${title}`;
-      pokePreviewSlime();
+      const nickInput = document.getElementById("nickInput");
+      if (!nickInput || nickInput.disabled) return;
+      const pick = RANDOM_NAMES[Math.floor(Math.random() * RANDOM_NAMES.length)];
+      const seat = String(Math.floor(Math.random() * 35) + 1).padStart(2, "0");
+      nickInput.value = `${seat}號_${pick}`;
     }
 
-    function showStatus(elId, type, html) {
-      const el = document.getElementById(elId);
-      el.className = "status-msg " + type;
-      el.innerHTML = html;
+    function switchMode(mode) {
+      const isCreate = mode === "create";
+      document.getElementById("tabCreate").classList.toggle("active", isCreate);
+      document.getElementById("tabLoad").classList.toggle("active", !isCreate);
+      document.getElementById("panelCreate").style.display = isCreate ? "block" : "none";
+      document.getElementById("panelLoad").style.display = isCreate ? "none" : "block";
     }
 
-    function renderPassport() {
-      const hub = loadHubState();
-      const metrics = computeMetrics(hub);
-      if (!hub) {
-        document.getElementById("passNick").textContent = "尚未建立";
-        document.getElementById("passSkin").textContent = SKINS[selectedSkinId].name;
-        document.getElementById("passCode").textContent = "尚未產生";
-        document.getElementById("passportSyncTag").textContent = "尚未建檔";
-      } else {
-        const skin = SKINS[hub.equippedSkin] || SKINS.aqua;
-        document.getElementById("passNick").textContent = hub.nickname;
-        document.getElementById("passSkin").textContent = `${skin.emoji} ${skin.name}`;
-        document.getElementById("passCode").textContent = isValidTransferCode(hub.playerId) ? hub.playerId : "尚未產生正規引繼碼";
-        document.getElementById("passportSyncTag").textContent = hub.cloudSynced ? "☁️ 已建檔並同步" : "💾 本機已建檔";
+    function refreshRenameUI() {
+      const existingCode = getActiveTransferCode();
+      const renameBox = document.getElementById("paidRenameBox");
+      const nickInput = document.getElementById("nickInput");
+      const diceBtn = document.getElementById("diceNameBtn");
+      const submitBtn = document.getElementById("createSubmitBtn");
+      const helperEl = document.getElementById("createHelperText");
+      const badgeEl = document.getElementById("renameMonthStatus");
+      const startBtn = document.getElementById("startPaidRenameBtn");
+      const editRow = document.getElementById("renameEditRow");
+
+      if (!existingCode) {
+        if (renameBox) renameBox.style.display = "none";
+        if (nickInput) nickInput.disabled = false;
+        if (diceBtn) diceBtn.disabled = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "✨ 完成建立並寫入雲端";
+        }
+        if (helperEl) {
+          helperEl.textContent = "建立完成後會自動產生專屬引繼碼，並同步至雲端資料庫。";
+        }
+        return;
       }
-      document.getElementById("passCoins").textContent = `🪙 ${metrics.coins}`;
-      document.getElementById("passScore").textContent = `⭐ ${metrics.totalScore}`;
-      document.getElementById("passStage").textContent = `第 ${metrics.bestStage} 關`;
+
+      if (renameBox) renameBox.style.display = "block";
+      if (nickInput) nickInput.disabled = true;
+      if (diceBtn) diceBtn.disabled = true;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "✅ 已建立角色（改名請使用下方付費改名）";
+      }
+      if (helperEl) {
+        helperEl.textContent = "角色已建立。若要更改暱稱，請使用下方「花費 200 金幣更改暱稱」（每自然月限 1 次）。";
+      }
+
+      const usedThisMonth = hasRenamedThisMonth();
+      const curMonth = getCurrentMonthKey();
+      const coins = getActiveCoins();
+
+      if (badgeEl) {
+        if (usedThisMonth) {
+          badgeEl.textContent = `${curMonth} 本月已改過`;
+          badgeEl.className = "rename-badge locked";
+        } else {
+          badgeEl.textContent = `本月可改 1 次（${RENAME_COST} 🪙）`;
+          badgeEl.className = "rename-badge";
+        }
+      }
+
+      if (startBtn) {
+        if (usedThisMonth) {
+          startBtn.disabled = true;
+          startBtn.textContent = `本月（${curMonth}）已使用過改名次數`;
+        } else {
+          startBtn.disabled = false;
+          startBtn.textContent = `🪙 花費 ${RENAME_COST} 金幣更改暱稱（目前 ${coins} 🪙）`;
+        }
+      }
+
+      if (usedThisMonth && editRow) {
+        editRow.classList.remove("open");
+        paidRenameConfirmedStep = false;
+      }
+    }
+
+    function beginPaidRenameFlow() {
+      const curMonth = getCurrentMonthKey();
+      const coins = getActiveCoins();
+      const editRow = document.getElementById("renameEditRow");
+      const newNickInput = document.getElementById("newNickInput");
+
+      if (hasRenamedThisMonth()) {
+        showStatus("createStatus", "err", `你這個自然月（${curMonth}）已經改過名字了，每月限改 1 次，下個月 1 號才會重置喔！`);
+        refreshRenameUI();
+        return;
+      }
+
+      if (coins < RENAME_COST) {
+        showStatus("createStatus", "err", `改名需要 ${RENAME_COST} 金幣，你目前只有 ${coins} 金幣，再去破關或收集金幣吧！`);
+        return;
+      }
+
+      const ok = window.confirm(
+        `確定要花費 ${RENAME_COST} 金幣更改暱稱嗎？\n` +
+        `• 規則：每個自然月（${curMonth}）限改 1 次\n` +
+        `• 目前持有金幣：${coins} 🪙（扣款後剩餘 ${coins - RENAME_COST} 🪙）\n` +
+        `• 確認後將扣除金幣、開放輸入新名字並同步至雲端。`
+      );
+
+      if (!ok) {
+        showStatus("createStatus", "err", "已取消本次改名，未扣除金幣。");
+        return;
+      }
+
+      paidRenameConfirmedStep = true;
+      if (editRow) editRow.classList.add("open");
+      if (newNickInput) {
+        newNickInput.value = "";
+        newNickInput.focus();
+      }
+      showStatus("createStatus", "ok", `已確認改名資格（${curMonth}）。請在下方輸入新暱稱後按「確認改名」，系統會扣除 ${RENAME_COST} 金幣並更新雲端。`);
+    }
+
+    async function confirmPaidRename() {
+      const curMonth = getCurrentMonthKey();
+      const existingCode = getActiveTransferCode();
+      const newNickInput = document.getElementById("newNickInput");
+      const confirmBtn = document.getElementById("confirmPaidRenameBtn");
+
+      if (!existingCode) {
+        showStatus("createStatus", "err", "尚未建立角色，請先完成角色建立。");
+        return;
+      }
+
+      if (!paidRenameConfirmedStep) {
+        beginPaidRenameFlow();
+        return;
+      }
+
+      if (hasRenamedThisMonth()) {
+        showStatus("createStatus", "err", `這個自然月（${curMonth}）已經改過名字了，每月限改 1 次喔！`);
+        refreshRenameUI();
+        return;
+      }
+
+      const rawName = newNickInput ? newNickInput.value : "";
+      const trimmedName = String(rawName || "").trim();
+      if (!trimmedName) {
+        showStatus("createStatus", "err", "新暱稱不能空白喔，請輸入想使用的名字。");
+        return;
+      }
+
+      const currentCoins = getActiveCoins();
+      if (currentCoins < RENAME_COST) {
+        showStatus("createStatus", "err", `金幣不足 ${RENAME_COST} 枚（目前 ${currentCoins} 🪙），無法完成改名。`);
+        return;
+      }
+
+      if (confirmBtn) confirmBtn.disabled = true;
+
+      try {
+        const bubble = readBubbleStats();
+        const unified = loadUnifiedSave() || {};
+        const hub = loadHubState() || {};
+        const score = Math.max(Number(hub.score || 0), Number((unified.playerStats && unified.playerStats.totalScore) || 0), bubble.score);
+        const bestStage = Math.max(Number(hub.bestStage || 1), bubble.bestStage);
+        const skinId = (unified && unified.skinId) || (hub && (hub.skinId || hub.equippedSkin)) || selectedSkinId || "aqua";
+        const nextCoins = currentCoins - RENAME_COST;
+
+        const saved = persistAllLocalState({
+          transferCode: existingCode,
+          nickname: trimmedName,
+          skinId,
+          coins: nextCoins,
+          score,
+          bestStage,
+          lastRenameMonth: curMonth
+        });
+
+        await syncPlayerRowToCloud(saved);
+
+        paidRenameConfirmedStep = false;
+        const editRow = document.getElementById("renameEditRow");
+        if (editRow) editRow.classList.remove("open");
+        const nickInput = document.getElementById("nickInput");
+        if (nickInput) nickInput.value = trimmedName;
+
+        refreshPassport();
+        refreshRenameUI();
+        showStatus("createStatus", "ok", `已扣除 ${RENAME_COST} 金幣並將暱稱更新為「<strong>${trimmedName}</strong>」，雲端紀錄也已同步覆蓋！`);
+      } catch (err) {
+        showStatus("createStatus", "err", `本機已完成扣款與改名（剩餘 ${getActiveCoins()} 🪙），但雲端同步暫時失敗：${err && err.message ? err.message : "請稍後按同步至雲端"}`);
+        refreshPassport();
+        refreshRenameUI();
+      } finally {
+        if (confirmBtn) confirmBtn.disabled = false;
+      }
     }
 
     async function createAndSyncCharacter() {
-      const btn = document.getElementById("createSubmitBtn");
-      const rawNick = document.getElementById("nickInput").value.trim().slice(0, 16);
-      if (!rawNick) {
-        showStatus("createStatus", "err", "請先輸入你的座號或暱稱，或按右側 🎲 隨機產生！");
+      const existingCode = getActiveTransferCode();
+      if (existingCode) {
+        showStatus("createStatus", "err", "你已經建立過角色了！如需更改暱稱，請使用下方「花費 200 金幣更改暱稱」（每自然月限 1 次）。");
+        refreshRenameUI();
         return;
       }
 
-      const existing = loadHubState();
-      const transferCode = (existing && isValidTransferCode(existing.playerId))
-        ? existing.playerId.toUpperCase()
-        : generateTransferCode();
-
-      const unlocked = (existing && Array.isArray(existing.unlockedSkins)) ? [...existing.unlockedSkins] : [];
-      if (!unlocked.includes(selectedSkinId)) unlocked.push(selectedSkinId);
-
-      const newHub = {
-        playerId: transferCode,
-        nickname: rawNick,
-        equippedSkin: selectedSkinId,
-        equippedTitle: (existing && existing.equippedTitle) || "novice",
-        unlockedSkins: unlocked,
-        spentCoins: (existing && existing.spentCoins) || 0,
-        bonusCoins: (existing && existing.bonusCoins) || 0,
-        soundOn: existing && typeof existing.soundOn === "boolean" ? existing.soundOn : true,
-        cloudSynced: false
-      };
-
-      saveHubState(newHub);
-      renderPassport();
-
-      const client = getSupabaseClient();
-      if (!client) {
-        showStatus("createStatus", "err", "⚠️ 雲端連線初始化失敗，請確認網路與瀏覽器是否封鎖腳本。");
-        return;
+      const nickInput = document.getElementById("nickInput");
+      const btn = document.getElementById("createSubmitBtn");
+      let nickname = (nickInput && nickInput.value ? nickInput.value.trim() : "");
+      if (!nickname) {
+        const pick = RANDOM_NAMES[Math.floor(Math.random() * RANDOM_NAMES.length)];
+        nickname = `00號_${pick}`;
+        if (nickInput) nickInput.value = nickname;
       }
 
       btn.disabled = true;
-      btn.textContent = "⏳ 正在寫入雲端資料庫...";
+      btn.textContent = "⏳ 正在建立並同步雲端...";
+
+      const bubble = readBubbleStats();
+      const code = generateTransferCode();
+      const saved = persistAllLocalState({
+        transferCode: code,
+        nickname,
+        skinId: selectedSkinId,
+        coins: Math.max(0, Number(bubble.coins || 0)),
+        score: bubble.score,
+        bestStage: bubble.bestStage
+      });
 
       try {
-        const metrics = computeMetrics(newHub);
-        const payload = {
-          transfer_code: newHub.playerId,
-          nickname: newHub.nickname,
-          equipped_skin: newHub.equippedSkin,
-          unlocked_skins: newHub.unlockedSkins,
-          total_score: metrics.totalScore,
-          coins: metrics.coins,
-          best_stage: metrics.bestStage,
-          updated_at: new Date().toISOString()
-        };
-
-        const { error } = await client
-          .from("players")
-          .upsert([payload], { onConflict: "transfer_code" });
-
-        if (error) throw error;
-
-        newHub.cloudSynced = true;
-        saveHubState(newHub);
-        renderPassport();
-
-        showStatus(
-          "createStatus",
-          "ok",
-          `🎉 <strong>角色建立並同步雲端成功！</strong><br/>` +
-          `你的專屬引繼碼為 <strong>${newHub.playerId}</strong>，回到大廳後史萊姆就會換上新造型囉！`
-        );
+        await syncPlayerRowToCloud(saved);
+        refreshPassport();
+        refreshRenameUI();
+        showStatus("createStatus", "ok", `角色建立成功！引繼碼 <strong>${saved.code}</strong> 已同步至雲端資料庫。`);
       } catch (err) {
-        showStatus(
-          "createStatus",
-          "err",
-          `❌ 本機已建立角色，但雲端寫入失敗：${err.message || "請檢查網路或資料庫權限"}`
-        );
+        refreshPassport();
+        refreshRenameUI();
+        showStatus("createStatus", "err", `已建立本機存檔（${saved.code}），但雲端同步失敗：${err && err.message ? err.message : "請檢查網路或資料庫設定"}`);
       } finally {
         btn.disabled = false;
-        btn.textContent = "✨ 完成建立並寫入雲端";
+        refreshRenameUI();
       }
     }
 
     async function restoreFromCloud() {
+      const codeInput = document.getElementById("restoreCodeInput");
       const btn = document.getElementById("restoreBtn");
-      const code = document.getElementById("restoreCodeInput").value.trim().toUpperCase();
-      if (!isValidTransferCode(code)) {
-        showStatus("restoreStatus", "err", "引繼碼格式不正確，請輸入完整 <strong>SLIME-XXXXXX</strong>（共 12 碼）。");
-        return;
-      }
+      const code = (codeInput && codeInput.value ? codeInput.value.trim().toUpperCase() : "");
 
-      const client = getSupabaseClient();
-      if (!client) {
-        showStatus("restoreStatus", "err", "雲端連線初始化失敗，請稍後再試。");
+      if (!isValidTransferCode(code)) {
+        showStatus("restoreStatus", "err", "引繼碼格式不正確，請輸入類似 <strong>SLIME-8K3M9P</strong> 的 6 碼英數字。");
         return;
       }
 
       btn.disabled = true;
-      btn.textContent = "⏳ 正在從雲端查詢角色...";
+      btn.textContent = "⏳ 正在從雲端讀取...";
 
       try {
-        const { data, error } = await client
-          .from("players")
-          .select("*")
-          .eq("transfer_code", code)
-          .maybeSingle();
+        let row = null;
+        if (window.SLIME_CLOUD_SYNC && typeof window.SLIME_CLOUD_SYNC.fetchPlayerFromSupabase === "function") {
+          row = await window.SLIME_CLOUD_SYNC.fetchPlayerFromSupabase(code);
+        }
 
-        if (error) throw error;
-        if (!data) {
-          showStatus("restoreStatus", "err", `找不到引繼碼 <strong>${code}</strong> 的雲端紀錄，請確認英數字是否輸入正確。`);
+        if (!row) {
+          const client = getSupabaseClient();
+          if (!client) throw new Error("尚未設定雲端連線");
+          const { data, error } = await client
+            .from("players")
+            .select("*")
+            .eq("transfer_code", code)
+            .maybeSingle();
+          if (error) throw error;
+          row = data;
+        }
+
+        if (!row) {
+          showStatus("restoreStatus", "err", `找不到引繼碼「<strong>${code}</strong>」的雲端存檔，請確認是否輸入正確。`);
           return;
         }
 
-        const restoredSkin = SKINS[data.equipped_skin] ? data.equipped_skin : "aqua";
-        const unlocked = Array.isArray(data.unlocked_skins) && data.unlocked_skins.length ? data.unlocked_skins : [restoredSkin];
+        const skinId = SKINS[row.equipped_skin] ? row.equipped_skin : "aqua";
+        const localRenameMonth = getLastRenameMonth();
+        const cloudRenameMonth = row.last_rename_month ? String(row.last_rename_month) : "";
+        const mergedRenameMonth = compareMonthKey(localRenameMonth, cloudRenameMonth) >= 0 ? localRenameMonth : cloudRenameMonth;
 
-        const restoredHub = {
-          playerId: data.transfer_code,
-          nickname: data.nickname || "冒險者",
-          equippedSkin: restoredSkin,
-          equippedTitle: "novice",
-          unlockedSkins: unlocked,
-          spentCoins: 0,
-          bonusCoins: Number(data.coins) || 0,
-          soundOn: true,
-          cloudSynced: true
-        };
-        saveHubState(restoredHub);
+        persistAllLocalState({
+          transferCode: code,
+          nickname: row.nickname || "冒險者",
+          skinId,
+          coins: Number.isFinite(row.coins) ? row.coins : 0,
+          score: Number.isFinite(row.total_score) ? row.total_score : 0,
+          bestStage: Number.isFinite(row.best_stage) ? row.best_stage : 1,
+          lastRenameMonth: mergedRenameMonth
+        });
 
-        const bubbleCache = {
-          score: Number(data.total_score) || 0,
-          bestStage: Number(data.best_stage) || 1,
-          coinsEarned: 0
-        };
-        localStorage.setItem(STORAGE_KEYS.bubble, JSON.stringify(bubbleCache));
-
-        selectInitialSkin(restoredSkin);
-        document.getElementById("nickInput").value = restoredHub.nickname;
-        renderPassport();
-
-        showStatus(
-          "restoreStatus",
-          "ok",
-          `🎉 <strong>引繼成功！</strong>已載入「${restoredHub.nickname}」的雲端進度（🪙 ${data.coins || 0}、⭐ ${data.total_score || 0}）。`
-        );
+        selectInitialSkin(skinId);
+        const nickInput = document.getElementById("nickInput");
+        if (nickInput) nickInput.value = row.nickname || "冒險者";
+        refreshPassport();
+        refreshRenameUI();
+        showStatus("restoreStatus", "ok", `已成功載入「<strong>${row.nickname || "冒險者"}</strong>」的雲端存檔！`);
       } catch (err) {
-        showStatus("restoreStatus", "err", `❌ 雲端讀取失敗：${err.message || "請稍後再試"}`);
+        showStatus("restoreStatus", "err", `雲端載入失敗：${err && err.message ? err.message : "請稍後再試"}`);
       } finally {
         btn.disabled = false;
         btn.textContent = "📥 從雲端載入角色";
@@ -944,71 +1267,99 @@
     }
 
     async function manualSyncCurrent() {
-      const hub = loadHubState();
-      if (!hub || !isValidTransferCode(hub.playerId)) {
-        alert("請先在上方建立角色並產生引繼碼，再進行同步！");
-        return;
-      }
-      const client = getSupabaseClient();
-      if (!client) {
-        alert("雲端連線初始化失敗！");
-        return;
-      }
-      const metrics = computeMetrics(hub);
-      try {
-        const { error } = await client
-          .from("players")
-          .upsert([{
-            transfer_code: hub.playerId,
-            nickname: hub.nickname,
-            equipped_skin: hub.equippedSkin,
-            unlocked_skins: hub.unlockedSkins,
-            total_score: metrics.totalScore,
-            coins: metrics.coins,
-            best_stage: metrics.bestStage,
-            updated_at: new Date().toISOString()
-          }], { onConflict: "transfer_code" });
+      const code = getActiveTransferCode();
+      const unified = loadUnifiedSave() || {};
+      const hub = loadHubState() || {};
+      const bubble = readBubbleStats();
 
-        if (error) throw error;
-        hub.cloudSynced = true;
-        saveHubState(hub);
-        renderPassport();
-        alert("✅ 已將最新金幣、分數與造型同步至 Supabase 雲端！");
+      if (!code) {
+        showStatus("createStatus", "err", "請先建立角色或輸入引繼碼後再同步至雲端。");
+        return;
+      }
+
+      const nickname = (unified.nickname || hub.nickname || document.getElementById("nickInput").value || "冒險者").trim();
+      const skinId = (unified.skinId || hub.skinId || hub.equippedSkin || selectedSkinId || "aqua");
+      const coins = getActiveCoins();
+      const score = Math.max(Number(hub.score || 0), Number((unified.playerStats && unified.playerStats.totalScore) || 0), bubble.score);
+      const bestStage = Math.max(Number(hub.bestStage || 1), bubble.bestStage);
+      const lastRenameMonth = getLastRenameMonth();
+
+      const saved = persistAllLocalState({
+        transferCode: code,
+        nickname,
+        skinId,
+        coins,
+        score,
+        bestStage,
+        lastRenameMonth
+      });
+
+      try {
+        await syncPlayerRowToCloud(saved);
+        document.getElementById("passportSyncTag").textContent = "☁️ 已同步雲端";
+        showStatus("createStatus", "ok", `已將「<strong>${nickname}</strong>」的最新進度（${coins} 🪙）覆蓋同步至雲端！`);
       } catch (err) {
-        alert("❌ 同步失敗：" + (err.message || "請稍後再試"));
+        showStatus("createStatus", "err", `同步失敗：${err && err.message ? err.message : "請稍後再試"}`);
       }
     }
 
     function copyTransferCode() {
-      const code = document.getElementById("passCode").textContent;
-      if (!isValidTransferCode(code)) {
-        alert("尚未產生引繼碼，請先建立角色！");
-        return;
-      }
+      const code = document.getElementById("passCode").textContent.trim();
+      if (!code || code === "尚未產生") return;
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(code).then(() => alert(`已複製引繼碼：${code}`));
-      } else {
-        alert(`你的引繼碼是：${code}`);
+        navigator.clipboard.writeText(code).then(() => {
+          showStatus("createStatus", "ok", `已複製引繼碼：<strong>${code}</strong>`);
+        }).catch(() => {});
       }
+    }
+
+    function refreshPassport() {
+      const unified = loadUnifiedSave() || {};
+      const hub = loadHubState() || {};
+      const bubble = readBubbleStats();
+      const code = getActiveTransferCode();
+      const nickname = unified.nickname || hub.nickname || "尚未設定";
+      const rawSkin = unified.skinId || hub.skinId || hub.equippedSkin || selectedSkinId;
+      const skinObj = SKINS[rawSkin] || SKINS.aqua;
+      const coins = getActiveCoins();
+      const score = Math.max(Number(hub.score || 0), Number((unified.playerStats && unified.playerStats.totalScore) || 0), bubble.score);
+      const bestStage = Math.max(Number(hub.bestStage || 1), bubble.bestStage);
+
+      document.getElementById("passNick").textContent = nickname;
+      document.getElementById("passSkin").textContent = `${skinObj.emoji} ${skinObj.name}`;
+      document.getElementById("passCode").textContent = code || "尚未產生";
+      document.getElementById("passCoins").textContent = `🪙 ${coins}`;
+      document.getElementById("passScore").textContent = `⭐ ${score}`;
+      document.getElementById("passStage").textContent = `第 ${bestStage} 關`;
+      document.getElementById("passportSyncTag").textContent = code ? "已建立存檔" : "尚未建立";
     }
 
     function goBackHub() {
       window.location.href = "./index.html";
     }
 
-    window.addEventListener("DOMContentLoaded", () => {
-      getSupabaseClient();
-      const existing = loadHubState();
-      if (existing) {
-        if (existing.nickname && existing.nickname !== "冒險者") {
-          document.getElementById("nickInput").value = existing.nickname;
-        }
-        if (existing.equippedSkin && SKINS[existing.equippedSkin]) {
-          selectInitialSkin(existing.equippedSkin);
-        }
+    (function init() {
+      const badge = document.getElementById("cloudBadge");
+      if (getSupabaseClient()) {
+        badge.textContent = "☁️ 雲端已就緒";
+        badge.classList.add("ready");
+      } else {
+        badge.textContent = "⚠️ 離線模式";
       }
-      renderPassport();
-    });
+
+      const unified = loadUnifiedSave() || {};
+      const hub = loadHubState() || {};
+      const rawSkin = unified.skinId || hub.skinId || hub.equippedSkin || "aqua";
+      const initSkin = SKINS[rawSkin] ? rawSkin : "aqua";
+      selectInitialSkin(initSkin);
+
+      const nickInput = document.getElementById("nickInput");
+      const existingName = unified.nickname || hub.nickname || "";
+      if (nickInput && existingName) nickInput.value = existingName;
+
+      refreshPassport();
+      refreshRenameUI();
+    })();
   </script>
 </body>
 </html>

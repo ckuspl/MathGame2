@@ -341,7 +341,6 @@
 
       const localSave = lb.loadLocalSave();
       const myCode = lb.getMyTransferCode();
-      const myPublicId = lb.computePublicId(myCode);
 
       const TITLE_FALLBACK = {
         novice_bubble: "泡泡初心者",
@@ -359,40 +358,10 @@
       }
 
       function buildMergedEntries() {
-        const meSummary = lb.buildPlayerSummary(localSave, {
-          publicId: myPublicId,
-          transferCode: myCode
-        });
-
-        const map = new Map();
-        (cloudEntries || []).forEach((item) => {
-          const pid = String(item.publicId || item.playerId || "");
-          if (!pid) return;
-          const cleanItem = { ...item };
-          delete cleanItem.transferCode;
-          map.set(pid, { ...cleanItem, isMe: Boolean(myPublicId && pid === myPublicId) });
-        });
-
-        const existingMe = map.get(myPublicId);
-        if (existingMe) {
-          map.set(myPublicId, {
-            ...existingMe,
-            ...meSummary,
-            coins: Math.max(Number(existingMe.coins || 0), Number(meSummary.coins || 0)),
-            totalScore: Math.max(Number(existingMe.totalScore || 0), Number(meSummary.totalScore || 0)),
-            weeklyScore: Math.max(Number(existingMe.weeklyScore || 0), Number(meSummary.weeklyScore || 0)),
-            monthlyScore: Math.max(Number(existingMe.monthlyScore || 0), Number(meSummary.monthlyScore || 0)),
-            maxScore: Math.max(Number(existingMe.maxScore || 0), Number(meSummary.maxScore || 0)),
-            maxCombo: Math.max(Number(existingMe.maxCombo || 0), Number(meSummary.maxCombo || 0)),
-            totalCoinsEarned: Math.max(Number(existingMe.totalCoinsEarned || 0), Number(meSummary.totalCoinsEarned || 0)),
-            isMe: true
-          });
-        } else {
-          map.set(myPublicId, { ...meSummary, isMe: true });
-        }
-
-        document.getElementById("lb-coins").textContent = `${map.get(myPublicId).coins || 0} 🪙`;
-        return Array.from(map.values());
+        const merged = lb.mergeLocalAndCloudEntries(localSave, cloudEntries, myCode);
+        const myCoins = merged.me ? Number(merged.me.coins || 0) : 0;
+        document.getElementById("lb-coins").textContent = `${myCoins} 🪙`;
+        return merged.entries;
       }
 
       function formatMetric(entry) {
