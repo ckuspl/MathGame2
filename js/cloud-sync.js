@@ -7,18 +7,24 @@
   const TRANSFER_CODE_KEY = "SLIME_TRANSFER_CODE";
   const HUB_KEY = "slime_math_hub_v2";
 
-  const SKIN_TO_COSMETIC = {
+  // 將舊版自訂 ID 映射到 catalog.js 的真實 cosmetics.body ID
+  const LEGACY_BODY_MAP = {
     aqua: "slime_classic",
     mint: "slime_mint",
-    berry: "slime_grape",
-    purple: "slime_grape",
-    royal: "slime_royal"
+    berry: "slime_nebula",
+    slime_grape: "slime_nebula",
+    purple: "slime_nebula"
   };
 
-  function toCosmeticId(raw) {
+  function normalizeBodyId(raw) {
     if (!raw) return "slime_classic";
     const s = String(raw).trim();
-    return SKIN_TO_COSMETIC[s] || s;
+    const mapped = LEGACY_BODY_MAP[s] || s;
+    const bodyCatalog = window.GAME_CATALOG && window.GAME_CATALOG.cosmetics && window.GAME_CATALOG.cosmetics.body;
+    if (bodyCatalog && !bodyCatalog[mapped]) {
+      return "slime_classic";
+    }
+    return mapped;
   }
 
   function getHeaders() {
@@ -82,11 +88,29 @@
     return clean;
   }
 
+  function sanitizeBodyList(rawList, fallbackBodyId = "slime_classic") {
+    const bodyCatalog = window.GAME_CATALOG && window.GAME_CATALOG.cosmetics && window.GAME_CATALOG.cosmetics.body;
+    const out = [];
+    if (Array.isArray(rawList)) {
+      rawList.forEach((item) => {
+        if (!item || item === "none") return;
+        const mapped = LEGACY_BODY_MAP[item] || String(item).trim();
+        if ((!bodyCatalog || bodyCatalog[mapped]) && !out.includes(mapped)) {
+          out.push(mapped);
+        }
+      });
+    }
+    const normActive = normalizeBodyId(fallbackBodyId);
+    if (!out.includes(normActive)) out.push(normActive);
+    if (out.length === 0) out.push("slime_classic");
+    return out;
+  }
+
   function loadUnifiedSave() {
     const fallback = {
       transferCode: getTransferCode(),
       nickname: "",
-      skinId: "aqua",
+      skinId: "slime_classic",
       lastRenameMonth: "",
       coins: 0,
       ownedCosmetics: { body: ["slime_classic"] },
@@ -117,13 +141,30 @@
       const raw = localStorage.getItem(UNIFIED_SAVE_KEY);
       if (!raw) return fallback;
       const parsed = JSON.parse(raw);
+      const activeBody = normalizeBodyId(
+        (parsed.equipped && parsed.equipped.body) || parsed.skinId || "slime_classic"
+      );
+      const cleanBodyList = sanitizeBodyList(
+        parsed.ownedCosmetics && parsed.ownedCosmetics.body,
+        activeBody
+      );
+
       return {
         ...fallback,
         ...parsed,
         transferCode: parsed.transferCode || fallback.transferCode,
+        skinId: activeBody,
         lastRenameMonth: parsed.lastRenameMonth || "",
-        ownedCosmetics: { ...fallback.ownedCosmetics, ...(parsed.ownedCosmetics || {}) },
-        equipped: { ...fallback.equipped, ...(parsed.equipped || {}) },
+        ownedCosmetics: {
+          ...fallback.ownedCosmetics,
+          ...(parsed.ownedCosmetics || {}),
+          body: cleanBodyList
+        },
+        equipped: {
+          ...fallback.equipped,
+          ...(parsed.equipped || {}),
+          body: activeBody
+        },
         stageRecords: { ...(parsed.stageRecords || {}) },
         playerStats: { ...fallback.playerStats, ...(parsed.playerStats || {}) },
         quadraticBubble: { ...fallback.quadraticBubble, ...(parsed.quadraticBubble || {}) }
@@ -139,9 +180,34 @@
       ? (prev.lastRenameMonth || "")
       : ((saveData && saveData.lastRenameMonth) || "");
 
+    const activeBody = normalizeBodyId(
+      (saveData && saveData.equipped && saveData.equipped.body) ||
+      (saveData && saveData.skinId) ||
+      (prev.equipped && prev.equipped.body) ||
+      "slime_classic"
+    );
+    const mergedBodyList = sanitizeBodyList(
+      [
+        ...((prev.ownedCosmetics && prev.ownedCosmetics.body) || []),
+        ...((saveData && saveData.ownedCosmetics && saveData.ownedCosmetics.body) || [])
+      ],
+      activeBody
+    );
+
     const normalized = {
       ...prev,
       ...saveData,
+      skinId: activeBody,
+      ownedCosmetics: {
+        ...(prev.ownedCosmetics || {}),
+        ...((saveData && saveData.ownedCosmetics) || {}),
+        body: mergedBodyList
+      },
+      equipped: {
+        ...(prev.equipped || {}),
+        ...((saveData && saveData.equipped) || {}),
+        body: activeBody
+      },
       lastRenameMonth: mergedMonth,
       transferCode: (saveData && saveData.transferCode) || prev.transferCode || getTransferCode(),
       pendingCloudSync: Boolean(markPendingCloud),
@@ -157,7 +223,9 @@
         const hub = JSON.parse(rawHub);
         if (normalized.nickname) hub.nickname = normalized.nickname;
         if (typeof normalized.coins === "number") hub.coins = normalized.coins;
-        if (normalized.equipped && normalized.equipped.body) hub.equippedSkin = normalized.equipped.body;
+        hub.skinId = activeBody;
+        hub.equippedSkin = activeBody;
+        hub.unlockedSkins = [...mergedBodyList];
         if (mergedMonth) hub.lastRenameMonth = mergedMonth;
         hub.updatedAt = normalized.updatedAt;
         localStorage.setItem(HUB_KEY, JSON.stringify(hub));
@@ -182,15 +250,13 @@
     return "冒險者";
   }
 
-  function flattenUnlockedSkins(ownedCosmetics = {}) {
-    const list = ["slime_classic"];
-    Object.values(ownedCosmetics || {}).forEach((arr) => {
-      if (Array.isArray(arr)) {
-        arr.forEach((item) => {
-          const cid = toCosmeticId(item);
-          if (cid && cid !== "none" && !list.includes(cid)) list.push(cid);
-        });
-      }
+  function flattenUnlockedSkins(ownedCosmetics = {}, activeBody = "slime_classic") {
+    const list = sanitizeBodyList(ownedCosmetics && ownedCosmetics.body, activeBody);
+    Object.entries(ownedCosmetics || {}).forEach(([slot, arr]) => {
+      if (slot === "body" || !Array.isArray(arr)) return;
+      arr.forEach((item) => {
+        if (item && item !== "none" && !list.includes(item)) list.push(item);
+      });
     });
     return list;
   }
@@ -199,14 +265,13 @@
     const code = (saveData.transferCode || getTransferCode() || "").trim().toUpperCase();
     const stats = saveData.playerStats || {};
     const equipped = saveData.equipped || {};
-    const unlockedSkins = flattenUnlockedSkins(saveData.ownedCosmetics);
-    const activeCosmetic = toCosmeticId(equipped.body || saveData.cosmeticId || saveData.skinId || "slime_classic");
-    if (!unlockedSkins.includes(activeCosmetic)) unlockedSkins.push(activeCosmetic);
+    const activeBody = normalizeBodyId(equipped.body || saveData.bodyId || saveData.skinId || "slime_classic");
+    const unlockedSkins = flattenUnlockedSkins(saveData.ownedCosmetics, activeBody);
 
     return {
       transfer_code: code,
       nickname: getNickname(saveData),
-      equipped_skin: activeCosmetic,
+      equipped_skin: activeBody,
       unlocked_skins: unlockedSkins,
       equipped_title: saveData.equippedTitle || "novice_bubble",
       unlocked_titles: Array.isArray(saveData.ownedTitles) ? saveData.ownedTitles : ["novice_bubble"],
@@ -268,25 +333,26 @@
       ? (current.lastRenameMonth || "")
       : (inputObj.lastRenameMonth || "");
 
-    const cosmeticId = toCosmeticId(inputObj.cosmeticId || inputObj.skinId || (current.equipped && current.equipped.body) || current.skinId || "slime_classic");
-    const prevBody = Array.isArray(current.ownedCosmetics && current.ownedCosmetics.body)
-      ? [...current.ownedCosmetics.body]
-      : ["slime_classic"];
-    if (!prevBody.includes(cosmeticId)) prevBody.push(cosmeticId);
+    const bodyId = normalizeBodyId(
+      inputObj.bodyId || inputObj.skinId || (current.equipped && current.equipped.body) || current.skinId || "slime_classic"
+    );
+    const mergedBodyList = sanitizeBodyList(
+      current.ownedCosmetics && current.ownedCosmetics.body,
+      bodyId
+    );
 
     const merged = {
       ...current,
       transferCode: (inputObj.transferCode || current.transferCode || getTransferCode() || "").trim().toUpperCase(),
       nickname: (inputObj.nickname || current.nickname || getNickname(current)).trim(),
-      skinId: inputObj.skinId || current.skinId || "aqua",
-      cosmeticId,
+      skinId: bodyId,
       ownedCosmetics: {
         ...(current.ownedCosmetics || {}),
-        body: prevBody
+        body: mergedBodyList
       },
       equipped: {
         ...(current.equipped || {}),
-        body: cosmeticId
+        body: bodyId
       },
       coins: typeof inputObj.coins === "number" ? Number(inputObj.coins) : Number(current.coins || 0),
       lastRenameMonth: mergedMonth,
@@ -404,29 +470,27 @@
         ? (localSave.lastRenameMonth || "")
         : (row.last_rename_month || "");
 
-      const cloudCosmetic = toCosmeticId(row.equipped_skin || "slime_classic");
-      const mergedBody = Array.isArray(localSave.ownedCosmetics && localSave.ownedCosmetics.body)
-        ? [...localSave.ownedCosmetics.body]
-        : ["slime_classic"];
-      if (!mergedBody.includes(cloudCosmetic)) mergedBody.push(cloudCosmetic);
-      if (Array.isArray(row.unlocked_skins)) {
-        row.unlocked_skins.forEach((s) => {
-          const cid = toCosmeticId(s);
-          if (cid && cid !== "none" && !mergedBody.includes(cid)) mergedBody.push(cid);
-        });
-      }
+      const cloudBodyId = normalizeBodyId(row.equipped_skin || "slime_classic");
+      const mergedBodyList = sanitizeBodyList(
+        [
+          ...((localSave.ownedCosmetics && localSave.ownedCosmetics.body) || []),
+          ...(Array.isArray(row.unlocked_skins) ? row.unlocked_skins : [])
+        ],
+        cloudBodyId
+      );
 
       saveUnifiedSave({
         ...localSave,
         transferCode: code,
         nickname: row.nickname || localSave.nickname || "冒險者",
+        skinId: cloudBodyId,
         coins: typeof row.coins === "number" ? Number(row.coins) : Number(localSave.coins || 0),
-        ownedCosmetics: { ...(localSave.ownedCosmetics || {}), body: mergedBody },
-        equipped: { ...(localSave.equipped || {}), body: cloudCosmetic },
+        ownedCosmetics: { ...(localSave.ownedCosmetics || {}), body: mergedBodyList },
+        equipped: { ...(localSave.equipped || {}), body: cloudBodyId },
         lastRenameMonth: mergedMonth
       }, false);
 
-      return { ...row, last_rename_month: mergedMonth || row.last_rename_month || "" };
+      return { ...row, equipped_skin: cloudBodyId, last_rename_month: mergedMonth || row.last_rename_month || "" };
     } catch (e) {
       return null;
     }
@@ -459,7 +523,7 @@
     getCurrentWeekKey,
     getCurrentMonthKey,
     compareMonthKey,
-    toCosmeticId,
+    normalizeBodyId,
     getTransferCode,
     setTransferCode,
     loadUnifiedSave,
