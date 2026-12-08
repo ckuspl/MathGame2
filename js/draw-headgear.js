@@ -12,9 +12,10 @@
     wrap.className = "slime-layer slime-headgear-layer";
     wrap.style.cssText = `
       position: absolute;
-      top: 14px;
+      top: 22px;
       left: 50%;
-      transform: translateX(-50%);
+      transform: translateX(-50%) scale(0.86);
+      transform-origin: center bottom;
       z-index: 4;
       pointer-events: none;
       animation: slimeHop 1.65s ease-in-out infinite;

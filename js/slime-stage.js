@@ -99,7 +99,13 @@
 
     if (haloItem && haloItem.id !== "none" && typeof window.drawSlimeHalo === "function") {
       const haloLayer = window.drawSlimeHalo(haloItem.params, haloItem);
-      if (haloLayer) stage.appendChild(haloLayer);
+      if (haloLayer) {
+        haloLayer.style.zIndex = "3";
+        haloLayer.style.opacity = "0.78";
+        haloLayer.style.transform = (haloLayer.style.transform || "") + " scale(1.16)";
+        haloLayer.style.transformOrigin = "center center";
+        stage.appendChild(haloLayer);
+      }
     }
 
     if (headgearItem && headgearItem.id !== "none" && typeof window.drawSlimeHeadgear === "function") {
