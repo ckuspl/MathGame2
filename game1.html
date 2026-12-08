@@ -41,7 +41,6 @@
       flex-direction: column;
     }
 
-    /* 背景星塵與魔法光暈 */
     .bg-stars {
       position: fixed;
       inset: 0;
@@ -54,7 +53,6 @@
         radial-gradient(1.5px 1.5px at 30% 80%, rgba(251,191,36,0.4) 50%, transparent 100%);
     }
 
-    /* 頂部導覽列 */
     header.top-bar {
       position: relative;
       z-index: 20;
@@ -134,7 +132,6 @@
       justify-content: center;
     }
 
-    /* 主容器 */
     main.app-container {
       position: relative;
       z-index: 10;
@@ -148,7 +145,6 @@
       padding: 10px 14px 14px;
     }
 
-    /* 畫面切換區塊 */
     .screen {
       display: none;
       flex-direction: column;
@@ -160,7 +156,6 @@
       display: flex;
     }
 
-    /* ================== 關卡選擇大廳畫面 ================== */
     .lobby-hero {
       text-align: center;
       padding: 8px 0 12px;
@@ -320,7 +315,6 @@
       font-weight: 600;
     }
 
-    /* ================== 遊戲進行中畫面 ================== */
     .game-status-bar {
       display: flex;
       align-items: center;
@@ -365,7 +359,6 @@
       transform: scale(1);
     }
 
-    /* 題目展示面板 */
     .question-board {
       background: linear-gradient(180deg, rgba(23, 33, 71, 0.94) 0%, rgba(14, 21, 48, 0.96) 100%);
       border: 1.5px solid rgba(139, 92, 246, 0.45);
@@ -402,7 +395,6 @@
       color: var(--text-secondary);
     }
 
-    /* 解題提示橫幅（答錯或卡關時顯示） */
     .hint-banner {
       margin-top: 8px;
       padding: 8px 12px;
@@ -432,7 +424,6 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* 泡泡競技場 */
     .bubble-arena {
       position: relative;
       flex: 1;
@@ -444,7 +435,6 @@
       overflow: hidden;
     }
 
-    /* 泡泡本體 */
     .math-bubble {
       position: absolute;
       border-radius: 50%;
@@ -536,7 +526,6 @@
       word-break: keep-all;
     }
 
-    /* 粒子特效層 */
     .particle {
       position: absolute;
       width: 8px;
@@ -551,7 +540,6 @@
       100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
     }
 
-    /* 底部操作列 */
     .arena-footer {
       display: flex;
       align-items: center;
@@ -576,7 +564,6 @@
       color: #fff;
     }
 
-    /* ================== 結算畫面 ================== */
     .result-card {
       margin: auto;
       width: 100%;
@@ -603,14 +590,30 @@
     .result-sub {
       font-size: 0.86rem;
       color: var(--text-secondary);
-      margin-bottom: 16px;
+      margin-bottom: 12px;
+    }
+
+    .bonus-banner {
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fde047;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: none;
+    }
+
+    .bonus-banner.show {
+      display: block;
     }
 
     .result-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .result-stat {
@@ -627,7 +630,7 @@
     }
 
     .result-stat .val {
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       font-weight: 800;
       color: #fff;
     }
@@ -680,18 +683,16 @@
 <body>
   <div class="bg-stars"></div>
 
-  <!-- 頂部固定導覽與大廳同步 HUD -->
   <header class="top-bar">
     <a href="./index.html" class="btn-back">← 回到冒險大廳</a>
     <div class="hud-stats">
       <div class="hud-pill star" title="累積總分">⭐ <span id="hudScore">0</span></div>
-      <div class="hud-pill gold" title="獲得金幣">🪙 <span id="hudCoins">0</span></div>
+      <div class="hud-pill gold" title="持有金幣">🪙 <span id="hudCoins">0</span></div>
       <button id="btnSound" class="btn-sound" title="切換音效" aria-label="切換音效">🔊</button>
     </div>
   </header>
 
   <main class="app-container">
-    <!-- 畫面 1：五關試煉選擇大廳 -->
     <section id="screenLobby" class="screen active">
       <div class="lobby-hero">
         <span class="badge-category">📐 代數｜國中八、九年級核心</span>
@@ -708,7 +709,6 @@
       <div id="stagesList" class="stages-list"></div>
     </section>
 
-    <!-- 畫面 2：戳泡泡答題畫面 -->
     <section id="screenGame" class="screen">
       <div class="game-status-bar">
         <div id="heartsBox" class="hearts-box">❤️❤️❤️</div>
@@ -732,12 +732,12 @@
       </div>
     </section>
 
-    <!-- 畫面 3：結算畫面 -->
     <section id="screenResult" class="screen">
       <div class="result-card">
         <div id="resultIcon" class="result-icon">🏆</div>
         <h2 id="resultTitle" class="result-title">試煉通關成功！</h2>
         <p id="resultSub" class="result-sub">史萊姆成功吸收了所有因式能量！</p>
+        <div id="bonusBanner" class="bonus-banner"></div>
 
         <div class="result-grid">
           <div class="result-stat">
@@ -749,8 +749,8 @@
             <div id="resStageCoins" class="val gold">+40 🪙</div>
           </div>
           <div class="result-stat">
-            <div class="label">最高紀錄</div>
-            <div id="resBestStage" class="val">第 1 關</div>
+            <div class="label">最高連擊 / 耗時</div>
+            <div id="resBestStage" class="val">0 連擊</div>
           </div>
         </div>
 
@@ -764,12 +764,15 @@
   </main>
 
   <script>
-    /* =========================================================================
-       1. 大廳資料連動與狀態管理 (slime_math_hub_v2 & quadratic_bubble_v1)
-       ========================================================================= */
+    const UNIFIED_SAVE_KEY = "SLIME_GAME_SAVE_V1";
     const HUB_KEY = "slime_math_hub_v2";
     const GAME_KEY = "quadratic_bubble_v1";
     const COMPAT_KEY = "bubble_slime_adventure_v1";
+
+    const RECORD_BONUS_CONFIG = {
+      comboRecordBonusCoins: 15,
+      speedRecordBonusCoins: 20
+    };
 
     const SLIME_SKINS = {
       aqua:  { body: "#2dd4bf", dark: "#0f766e", highlight: "#ccfbf1", crown: false },
@@ -779,60 +782,66 @@
     };
 
     const STAGES_CONFIG = [
-      {
-        id: 1,
-        title: "第 1 關｜簡單因式分解型",
-        desc: "已分解形式 (x - p)(x - q) = 0 或 x² - a² = 0",
-        firstClearBonus: 30,
-        questionsCount: 5,
-        timeLimit: 0
-      },
-      {
-        id: 2,
-        title: "第 2 關｜十字交乘基礎型",
-        desc: "正係數一元二次方程式，找出兩數和與乘積",
-        firstClearBonus: 40,
-        questionsCount: 5,
-        timeLimit: 0
-      },
-      {
-        id: 3,
-        title: "第 3 關｜十字交乘進階型",
-        desc: "含負號與需要先移項整理成「= 0」的題型",
-        firstClearBonus: 50,
-        questionsCount: 5,
-        timeLimit: 0
-      },
-      {
-        id: 4,
-        title: "第 4 關｜乘法公式與公因式",
-        desc: "完全平方式（重根）、平方差與提出公因式",
-        firstClearBonus: 60,
-        questionsCount: 5,
-        timeLimit: 0
-      },
-      {
-        id: 5,
-        title: "第 5 關｜綜合試煉・限時連擊",
-        desc: "75 秒內混合挑戰所有題型，衝刺高分與金幣！",
-        firstClearBonus: 100,
-        questionsCount: 7,
-        timeLimit: 75
-      }
+      { id: 1, stageKey: "quad_bubble_s1", title: "第 1 關｜簡單因式分解型", desc: "已分解形式 (x - p)(x - q) = 0 或 x² - a² = 0", firstClearBonus: 30, questionsCount: 5, timeLimit: 0 },
+      { id: 2, stageKey: "quad_bubble_s2", title: "第 2 關｜十字交乘基礎型", desc: "正係數一元二次方程式，找出兩數和與乘積", firstClearBonus: 40, questionsCount: 5, timeLimit: 0 },
+      { id: 3, stageKey: "quad_bubble_s3", title: "第 3 關｜十字交乘進階型", desc: "含負號與需要先移項整理成「= 0」的題型", firstClearBonus: 50, questionsCount: 5, timeLimit: 0 },
+      { id: 4, stageKey: "quad_bubble_s4", title: "第 4 關｜乘法公式與公因式", desc: "完全平方式（重根）、平方差與提出公因式", firstClearBonus: 60, questionsCount: 5, timeLimit: 0 },
+      { id: 5, stageKey: "quad_bubble_s5", title: "第 5 關｜綜合試煉・限時連擊", desc: "75 秒內混合挑戰所有題型，衝刺高分與金幣！", firstClearBonus: 100, questionsCount: 7, timeLimit: 75 }
     ];
 
-    let hubState = {
-      nickname: "冒險者",
-      equippedSkin: "aqua",
-      soundOn: true
+    function getCurrentWeekKey(dateObj = new Date()) {
+      const d = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+      return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+    }
+
+    function getLocalDateKey(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const day = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    let hubState = { nickname: "冒險者", equippedSkin: "aqua", soundOn: true };
+
+    let unifiedSave = {
+      coins: 0,
+      ownedCosmetics: { body: ["slime_classic"] },
+      equipped: { body: "slime_classic" },
+      ownedTitles: ["novice_bubble"],
+      equippedTitle: "novice_bubble",
+      redeemedCodes: [],
+      stageRecords: {},
+      playerStats: {
+        totalScore: 0,
+        totalCorrect: 0,
+        totalMistakes: 0,
+        totalCoinsEarned: 0,
+        recordBonusCoinsEarned: 0,
+        weeklyScore: 0,
+        weeklyCoinsEarned: 0,
+        weeklyClears: 0,
+        weekKey: getCurrentWeekKey(),
+        streakDays: 0,
+        lastActiveDate: null
+      },
+      quadraticBubble: { bestStage: 0, clearedStages: [] },
+      pendingCloudSync: false,
+      updatedAt: null
     };
 
-    let gameProgress = {
-      score: 0,
-      bestStage: 0,
-      coinsEarned: 0,
-      clearedStages: []
-    };
+    function syncWeeklyStats(stats) {
+      const curWeek = getCurrentWeekKey();
+      if (stats.weekKey !== curWeek) {
+        stats.weekKey = curWeek;
+        stats.weeklyScore = 0;
+        stats.weeklyCoinsEarned = 0;
+        stats.weeklyClears = 0;
+      }
+    }
 
     function loadAllData() {
       try {
@@ -840,39 +849,60 @@
         if (rawHub) {
           const parsedHub = JSON.parse(rawHub);
           if (parsedHub.nickname) hubState.nickname = parsedHub.nickname;
-          if (parsedHub.equippedSkin && SLIME_SKINS[parsedHub.equippedSkin]) {
-            hubState.equippedSkin = parsedHub.equippedSkin;
-          }
-          if (typeof parsedHub.soundOn === "boolean") {
-            hubState.soundOn = parsedHub.soundOn;
-          }
+          if (parsedHub.equippedSkin && SLIME_SKINS[parsedHub.equippedSkin]) hubState.equippedSkin = parsedHub.equippedSkin;
+          if (typeof parsedHub.soundOn === "boolean") hubState.soundOn = parsedHub.soundOn;
         }
-      } catch (e) {
-        console.warn("讀取大廳資料異常，使用預設值", e);
-      }
+      } catch (e) {}
 
       try {
+        const rawUnified = localStorage.getItem(UNIFIED_SAVE_KEY);
+        if (rawUnified) {
+          const parsed = JSON.parse(rawUnified);
+          unifiedSave = {
+            ...unifiedSave,
+            ...parsed,
+            ownedCosmetics: { ...unifiedSave.ownedCosmetics, ...(parsed.ownedCosmetics || {}) },
+            equipped: { ...unifiedSave.equipped, ...(parsed.equipped || {}) },
+            stageRecords: { ...(parsed.stageRecords || {}) },
+            playerStats: { ...unifiedSave.playerStats, ...(parsed.playerStats || {}) },
+            quadraticBubble: { ...unifiedSave.quadraticBubble, ...(parsed.quadraticBubble || {}) }
+          };
+        }
         const rawGame = localStorage.getItem(GAME_KEY) || localStorage.getItem(COMPAT_KEY);
         if (rawGame) {
           const parsedGame = JSON.parse(rawGame);
-          gameProgress.score = Number(parsedGame.score) || 0;
-          gameProgress.bestStage = Number(parsedGame.bestStage) || 0;
-          gameProgress.coinsEarned = Number(parsedGame.coinsEarned) || 0;
-          gameProgress.clearedStages = Array.isArray(parsedGame.clearedStages) ? parsedGame.clearedStages : [];
+          const oldScore = Number(parsedGame.score) || 0;
+          const oldCoins = Number(parsedGame.coinsEarned) || 0;
+          const oldBest = Number(parsedGame.bestStage) || 0;
+          const oldCleared = Array.isArray(parsedGame.clearedStages) ? parsedGame.clearedStages : [];
+          if (!rawUnified) {
+            unifiedSave.coins = oldCoins;
+            unifiedSave.playerStats.totalScore = oldScore;
+            unifiedSave.playerStats.totalCoinsEarned = oldCoins;
+          }
+          unifiedSave.quadraticBubble.bestStage = Math.max(unifiedSave.quadraticBubble.bestStage || 0, oldBest);
+          unifiedSave.quadraticBubble.clearedStages = Array.from(
+            new Set([...(unifiedSave.quadraticBubble.clearedStages || []), ...oldCleared])
+          );
         }
-      } catch (e) {
-        console.warn("讀取遊戲進度異常，初始化新存檔", e);
-      }
+        syncWeeklyStats(unifiedSave.playerStats);
+      } catch (e) {}
     }
 
-    function saveGameProgress() {
-      const payload = JSON.stringify(gameProgress);
+    function saveAllData(markPendingCloud = true) {
+      unifiedSave.pendingCloudSync = Boolean(markPendingCloud);
+      unifiedSave.updatedAt = new Date().toISOString();
       try {
-        localStorage.setItem(GAME_KEY, payload);
-        localStorage.setItem(COMPAT_KEY, payload);
-      } catch (e) {
-        console.warn("儲存進度失敗", e);
-      }
+        localStorage.setItem(UNIFIED_SAVE_KEY, JSON.stringify(unifiedSave));
+        const compatPayload = JSON.stringify({
+          score: unifiedSave.playerStats.totalScore || 0,
+          bestStage: unifiedSave.quadraticBubble.bestStage || 0,
+          coinsEarned: unifiedSave.playerStats.totalCoinsEarned || 0,
+          clearedStages: unifiedSave.quadraticBubble.clearedStages || []
+        });
+        localStorage.setItem(GAME_KEY, compatPayload);
+        localStorage.setItem(COMPAT_KEY, compatPayload);
+      } catch (e) {}
       updateHudUI();
     }
 
@@ -897,95 +927,66 @@
     }
 
     function updateHudUI() {
-      document.getElementById("hudScore").textContent = gameProgress.score;
-      document.getElementById("hudCoins").textContent = gameProgress.coinsEarned;
+      document.getElementById("hudScore").textContent = unifiedSave.playerStats.totalScore || 0;
+      document.getElementById("hudCoins").textContent = unifiedSave.coins || 0;
       document.getElementById("playerNameDisplay").textContent = hubState.nickname;
-      document.getElementById("bestStageDisplay").textContent = gameProgress.bestStage;
+      document.getElementById("bestStageDisplay").textContent = unifiedSave.quadraticBubble.bestStage || 0;
       document.getElementById("btnSound").textContent = hubState.soundOn ? "🔊" : "🔇";
       document.getElementById("slimeAvatarBox").innerHTML = renderSlimeSVG(hubState.equippedSkin);
     }
 
-    /* =========================================================================
-       2. 輕量 Web Audio 音效合成器（泡泡爆破、答錯提示、通關音效）
-       ========================================================================= */
     let audioCtx = null;
-
     function playTone(type) {
       if (!hubState.soundOn) return;
       try {
-        if (!audioCtx) {
-          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        }
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === "suspended") audioCtx.resume();
-
         const now = audioCtx.currentTime;
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.connect(gain);
         gain.connect(audioCtx.destination);
-
         if (type === "pop") {
           osc.type = "sine";
           osc.frequency.setValueAtTime(420, now);
           osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
           gain.gain.setValueAtTime(0.22, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-          osc.start(now);
-          osc.stop(now + 0.14);
+          osc.start(now); osc.stop(now + 0.14);
         } else if (type === "wrong") {
           osc.type = "triangle";
           osc.frequency.setValueAtTime(210, now);
           osc.frequency.linearRampToValueAtTime(145, now + 0.22);
           gain.gain.setValueAtTime(0.2, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-          osc.start(now);
-          osc.stop(now + 0.24);
+          osc.start(now); osc.stop(now + 0.24);
         } else if (type === "clear") {
-          const notes = [523.25, 659.25, 783.99, 1046.5];
-          notes.forEach((freq, idx) => {
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
             const o = audioCtx.createOscillator();
             const g = audioCtx.createGain();
             o.type = "sine";
             o.frequency.setValueAtTime(freq, now + idx * 0.08);
             g.gain.setValueAtTime(0.16, now + idx * 0.08);
             g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.25);
-            o.connect(g);
-            g.connect(audioCtx.destination);
-            o.start(now + idx * 0.08);
-            o.stop(now + idx * 0.08 + 0.25);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(now + idx * 0.08); o.stop(now + idx * 0.08 + 0.25);
           });
         }
-      } catch (e) {
-        // 忽略自動播放限制
-      }
+      } catch (e) {}
     }
 
-    /* =========================================================================
-       3. 一元二次方程式題庫動態生成器（確保數學嚴謹且無模稜兩可）
-       ========================================================================= */
-    function randInt(min, max) {
-      return Math.floor(Math.random() * (max - min + 1)) + min;
-    }
-
-    function pickRandom(arr) {
-      return arr[Math.floor(Math.random() * arr.length)];
-    }
-
+    function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
     function formatRoots(r1, r2) {
-      if (r1 === r2) {
-        return `x = ${r1} (重根)`;
-      }
+      if (r1 === r2) return `x = ${r1} (重根)`;
       const sorted = [r1, r2].sort((a, b) => a - b);
       return `x = ${sorted[0]} 或 ${sorted[1]}`;
     }
-
     function formatPoly(b, c) {
       let str = "x<sup>2</sup>";
       if (b === 1) str += " + x";
       else if (b === -1) str += " - x";
       else if (b > 0) str += ` + ${b}x`;
       else if (b < 0) str += ` - ${Math.abs(b)}x`;
-
       if (c > 0) str += ` + ${c}`;
       else if (c < 0) str += ` - ${Math.abs(c)}`;
       return str;
@@ -994,39 +995,14 @@
     function generateDistractors(r1, r2, count = 3) {
       const correctStr = formatRoots(r1, r2);
       const set = new Set([correctStr]);
-      const candidates = [];
-
-      if (r1 === r2) {
-        candidates.push(formatRoots(-r1, -r1));
-        candidates.push(formatRoots(r1, -r1));
-        candidates.push(formatRoots(r1 + 1, r1 + 1));
-        candidates.push(formatRoots(r1 - 1, r1 - 1));
-        candidates.push(formatRoots(0, r1));
-      } else {
-        // 常見迷思：忘記變號、只變一個號、加錯常數
-        candidates.push(formatRoots(-r1, -r2));
-        candidates.push(formatRoots(-r1, r2));
-        candidates.push(formatRoots(r1, -r2));
-        candidates.push(formatRoots(r1 + 1, r2 - 1));
-        candidates.push(formatRoots(r1 - 1, r2 + 1));
-        candidates.push(formatRoots(0, r1 + r2));
-      }
-
+      const candidates = r1 === r2
+        ? [formatRoots(-r1, -r1), formatRoots(r1, -r1), formatRoots(r1 + 1, r1 + 1), formatRoots(r1 - 1, r1 - 1), formatRoots(0, r1)]
+        : [formatRoots(-r1, -r2), formatRoots(-r1, r2), formatRoots(r1, -r2), formatRoots(r1 + 1, r2 - 1), formatRoots(r1 - 1, r2 + 1), formatRoots(0, r1 + r2)];
       for (const cand of candidates) {
-        if (!set.has(cand)) {
-          set.add(cand);
-          if (set.size === count + 1) break;
-        }
+        if (!set.has(cand)) { set.add(cand); if (set.size === count + 1) break; }
       }
-
-      while (set.size < count + 1) {
-        const a = randInt(-7, 7);
-        const b = randInt(-7, 7);
-        set.add(formatRoots(a, b));
-      }
-
+      while (set.size < count + 1) set.add(formatRoots(randInt(-7, 7), randInt(-7, 7)));
       const arr = Array.from(set);
-      // 洗牌
       for (let i = arr.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [arr[i], arr[j]] = [arr[j], arr[i]];
@@ -1035,145 +1011,57 @@
     }
 
     function generateQuestionForStage(stageId) {
-      // 第 5 關綜合試煉：隨機抽取 1~4 關題型
       const actualType = stageId === 5 ? randInt(1, 4) : stageId;
-
       if (actualType === 1) {
-        // 第 1 關：簡單因式分解型 (x - p)(x - q) = 0 或 x^2 - a^2 = 0
         if (Math.random() < 0.65) {
-          let p = randInt(-6, 6);
-          let q = randInt(-6, 6);
-          while (p === 0 || q === 0 || p === q) {
-            p = randInt(-6, 6);
-            q = randInt(-6, 6);
-          }
-          const term1 = p > 0 ? `(x - ${p})` : `(x + ${Math.abs(p)})`;
-          const term2 = q > 0 ? `(x - ${q})` : `(x + ${Math.abs(q)})`;
-          return {
-            equationHTML: `${term1}${term2} = 0`,
-            prompt: "讓括號分別為 0，戳破正確的解泡泡！",
-            answer: formatRoots(p, q),
-            options: generateDistractors(p, q, 3),
-            hint: `令 ${term1} = 0 或 ${term2} = 0，移項記得要變號喔！`
-          };
-        } else {
-          const a = randInt(2, 9);
-          return {
-            equationHTML: `x<sup>2</sup> - ${a * a} = 0`,
-            prompt: "利用平方差或直接開平方，找出 x 的兩根！",
-            answer: formatRoots(-a, a),
-            options: generateDistractors(-a, a, 3),
-            hint: `x² = ${a * a}，正負平方根都要算進去，所以是 +${a} 和 -${a}。`
-          };
+          let p = randInt(-6, 6), q = randInt(-6, 6);
+          while (p === 0 || q === 0 || p === q) { p = randInt(-6, 6); q = randInt(-6, 6); }
+          const t1 = p > 0 ? `(x - ${p})` : `(x + ${Math.abs(p)})`;
+          const t2 = q > 0 ? `(x - ${q})` : `(x + ${Math.abs(q)})`;
+          return { equationHTML: `${t1}${t2} = 0`, prompt: "讓括號分別為 0，戳破正確的解泡泡！", answer: formatRoots(p, q), options: generateDistractors(p, q, 3), hint: `令 ${t1} = 0 或 ${t2} = 0，移項記得要變號喔！` };
         }
+        const a = randInt(2, 9);
+        return { equationHTML: `x<sup>2</sup> - ${a * a} = 0`, prompt: "利用平方差或直接開平方，找出 x 的兩根！", answer: formatRoots(-a, a), options: generateDistractors(-a, a, 3), hint: `x² = ${a * a}，正負平方根都要算進去，所以是 +${a} 和 -${a}。` };
       }
-
       if (actualType === 2) {
-        // 第 2 關：十字交乘基礎型 (正根為主，即 b < 0, c > 0 或全正係數 b > 0, c > 0)
         const positiveRoots = Math.random() < 0.5;
-        let r1 = randInt(1, 6);
-        let r2 = randInt(1, 6);
+        let r1 = randInt(1, 6), r2 = randInt(1, 6);
         while (r1 === r2) r2 = randInt(1, 6);
-        if (!positiveRoots) {
-          r1 = -r1;
-          r2 = -r2;
-        }
-        const b = -(r1 + r2);
-        const c = r1 * r2;
-        return {
-          equationHTML: `${formatPoly(b, c)} = 0`,
-          prompt: "用十字交乘分解後，戳破正確的解！",
-          answer: formatRoots(r1, r2),
-          options: generateDistractors(r1, r2, 3),
-          hint: `找兩數相乘為 ${c}、相加為 ${b}，因式分解後再令括號為 0（記得變號）。`
-        };
+        if (!positiveRoots) { r1 = -r1; r2 = -r2; }
+        const b = -(r1 + r2), c = r1 * r2;
+        return { equationHTML: `${formatPoly(b, c)} = 0`, prompt: "用十字交乘分解後，戳破正確的解！", answer: formatRoots(r1, r2), options: generateDistractors(r1, r2, 3), hint: `找兩數相乘為 ${c}、相加為 ${b}，因式分解後再令括號為 0（記得變號）。` };
       }
-
       if (actualType === 3) {
-        // 第 3 關：十字交乘進階型（一正一負根，或需先移項整理成 = 0）
-        let r1 = randInt(2, 7);
-        let r2 = -randInt(1, 6);
+        let r1 = randInt(2, 7), r2 = -randInt(1, 6);
         while (r1 + r2 === 0) r2 = -randInt(1, 6);
-        const b = -(r1 + r2);
-        const c = r1 * r2; // 必為負數
-
+        const b = -(r1 + r2), c = r1 * r2;
         if (Math.random() < 0.5) {
-          return {
-            equationHTML: `${formatPoly(b, c)} = 0`,
-            prompt: "注意正負號！找出正確的兩根解",
-            answer: formatRoots(r1, r2),
-            options: generateDistractors(r1, r2, 3),
-            hint: `常數項 ${c} 為負，代表分解出的兩數「一正一負」，相加要等於 ${b}。`
-          };
-        } else {
-          // 移項型：x^2 + bx = -c
-          const rhs = -c;
-          return {
-            equationHTML: `${formatPoly(b, 0)} = ${rhs}`,
-            prompt: "先移項整理成「= 0」，再求 x 的解！",
-            answer: formatRoots(r1, r2),
-            options: generateDistractors(r1, r2, 3),
-            hint: `先把右邊的 ${rhs} 移項到左邊變成 ${formatPoly(b, c)} = 0，再做十字交乘！`
-          };
+          return { equationHTML: `${formatPoly(b, c)} = 0`, prompt: "注意正負號！找出正確的兩根解", answer: formatRoots(r1, r2), options: generateDistractors(r1, r2, 3), hint: `常數項 ${c} 為負，代表分解出的兩數「一正一負」，相加要等於 ${b}。` };
         }
+        const rhs = -c;
+        return { equationHTML: `${formatPoly(b, 0)} = ${rhs}`, prompt: "先移項整理成「= 0」，再求 x 的解！", answer: formatRoots(r1, r2), options: generateDistractors(r1, r2, 3), hint: `先把右邊的 ${rhs} 移項到左邊變成 ${formatPoly(b, c)} = 0，再做十字交乘！` };
       }
-
-      // 第 4 關：平方差 / 完全平方式（重根）/ 提出公因式
       const subType = randInt(1, 3);
       if (subType === 1) {
-        // 完全平方式 (x - a)^2 = 0
         let a = randInt(-7, 7);
         while (a === 0) a = randInt(-7, 7);
-        const b = -2 * a;
-        const c = a * a;
-        return {
-          equationHTML: `${formatPoly(b, c)} = 0`,
-          prompt: "觀察完全平方式，戳破正確的解！",
-          answer: formatRoots(a, a),
-          options: generateDistractors(a, a, 3),
-          hint: `這是完全平方式 (x ${a > 0 ? "-" : "+"} ${Math.abs(a)})² = 0，兩根相同稱為重根 x = ${a}。`
-        };
-      } else if (subType === 2) {
-        // 提出公因式 x^2 + bx = 0
+        return { equationHTML: `${formatPoly(-2 * a, a * a)} = 0`, prompt: "觀察完全平方式，戳破正確的解！", answer: formatRoots(a, a), options: generateDistractors(a, a, 3), hint: `這是完全平方式 (x ${a > 0 ? "-" : "+"} ${Math.abs(a)})² = 0，兩根相同稱為重根 x = ${a}。` };
+      }
+      if (subType === 2) {
         let r = randInt(-8, 8);
         while (r === 0) r = randInt(-8, 8);
-        const b = -r;
-        return {
-          equationHTML: `${formatPoly(b, 0)} = 0`,
-          prompt: "別把 x 約掉！先提出公因式 x 再求解",
-          answer: formatRoots(0, r),
-          options: generateDistractors(0, r, 3),
-          hint: `提出公因式得 x(x ${b > 0 ? "+" : "-"} ${Math.abs(b)}) = 0，所以 x = 0 或 x = ${r}。`
-        };
-      } else {
-        // 係數平方差 (2x)^2 - b^2 = 0 或 x^2 - a^2 = 0
-        const a = randInt(3, 11);
-        return {
-          equationHTML: `x<sup>2</sup> = ${a * a}`,
-          prompt: "移項用平方差公式，找出兩個解！",
-          answer: formatRoots(-a, a),
-          options: generateDistractors(-a, a, 3),
-          hint: `移項得 x² - ${a * a} = (x + ${a})(x - ${a}) = 0，故 x = -${a} 或 ${a}。`
-        };
+        return { equationHTML: `${formatPoly(-r, 0)} = 0`, prompt: "別把 x 約掉！先提出公因式 x 再求解", answer: formatRoots(0, r), options: generateDistractors(0, r, 3), hint: `提出公因式得 x(x ${-r > 0 ? "+" : "-"} ${Math.abs(-r)}) = 0，所以 x = 0 或 x = ${r}。` };
       }
+      const a = randInt(3, 11);
+      return { equationHTML: `x<sup>2</sup> = ${a * a}`, prompt: "移項用平方差公式，找出兩個解！", answer: formatRoots(-a, a), options: generateDistractors(-a, a, 3), hint: `移項得 x² - ${a * a} = (x + ${a})(x - ${a}) = 0，故 x = -${a} 或 ${a}。` };
     }
 
-    /* =========================================================================
-       4. 遊戲核心流程與物理漂浮泡泡動畫
-       ========================================================================= */
     let currentSession = {
-      stageId: 1,
-      qIndex: 0,
-      totalQ: 5,
-      hearts: 3,
-      combo: 0,
-      stageScore: 0,
-      currentQ: null,
-      locked: false,
-      timeLeft: 0,
-      timerInterval: null
+      stageId: 1, stageKey: "quad_bubble_s1", qIndex: 0, totalQ: 5,
+      hearts: 3, mistakes: 0, combo: 0, maxCombo: 0, correctCount: 0,
+      stageScore: 0, currentQ: null, locked: false, startedAtMs: 0,
+      timeLeft: 0, timerInterval: null
     };
-
     let bubbleEntities = [];
     let animFrameId = null;
 
@@ -1185,9 +1073,11 @@
     function renderStagesLobby() {
       const container = document.getElementById("stagesList");
       container.innerHTML = "";
-
+      const clearedList = unifiedSave.quadraticBubble.clearedStages || [];
       STAGES_CONFIG.forEach(st => {
-        const isCleared = gameProgress.clearedStages.includes(st.id);
+        const isCleared = clearedList.includes(st.id);
+        const rec = unifiedSave.stageRecords[st.stageKey];
+        const bestComboText = rec && rec.bestCombo ? `最高 ${rec.bestCombo} 連擊` : "尚未挑戰";
         const card = document.createElement("button");
         card.className = `stage-card ${isCleared ? "cleared" : ""}`;
         card.innerHTML = `
@@ -1195,12 +1085,12 @@
             <div class="stage-num">${isCleared ? "✓" : st.id}</div>
             <div class="stage-meta">
               <h3>${st.title}</h3>
-              <p>${st.desc}</p>
+              <p>${st.desc} ・ ${bestComboText}</p>
             </div>
           </div>
           <div class="stage-right">
             <span class="stage-status">${isCleared ? "已通關" : "點擊挑戰"}</span>
-            <span class="stage-reward">${isCleared ? "重玩賺分" : `首通 +${st.firstClearBonus} 🪙`}</span>
+            <span class="stage-reward">${isCleared ? "破紀錄再加碼" : `首通 +${st.firstClearBonus} 🪙`}</span>
           </div>
         `;
         card.addEventListener("click", () => startStage(st.id));
@@ -1211,60 +1101,36 @@
     function startStage(stageId) {
       const config = STAGES_CONFIG.find(s => s.id === stageId);
       if (!config) return;
-
       stopTimersAndAnim();
-
       currentSession = {
-        stageId: config.id,
-        qIndex: 0,
-        totalQ: config.questionsCount,
-        hearts: 3,
-        combo: 0,
-        stageScore: 0,
-        currentQ: null,
-        locked: false,
-        timeLeft: config.timeLimit,
-        timerInterval: null
+        stageId: config.id, stageKey: config.stageKey, qIndex: 0, totalQ: config.questionsCount,
+        hearts: 3, mistakes: 0, combo: 0, maxCombo: 0, correctCount: 0,
+        stageScore: 0, currentQ: null, locked: false, startedAtMs: performance.now(),
+        timeLeft: config.timeLimit, timerInterval: null
       };
-
       switchScreen("screenGame");
       updateGameStatusUI();
-
       if (config.timeLimit > 0) {
         currentSession.timerInterval = setInterval(() => {
           currentSession.timeLeft--;
           updateGameStatusUI();
-          if (currentSession.timeLeft <= 0) {
-            finishStage(false, "時間到！綜合試煉挑戰結束");
-          }
+          if (currentSession.timeLeft <= 0) finishStage(false, "時間到！綜合試煉挑戰結束");
         }, 1000);
       }
-
       loadNextQuestion();
     }
 
     function stopTimersAndAnim() {
-      if (currentSession.timerInterval) {
-        clearInterval(currentSession.timerInterval);
-        currentSession.timerInterval = null;
-      }
-      if (animFrameId) {
-        cancelAnimationFrame(animFrameId);
-        animFrameId = null;
-      }
+      if (currentSession.timerInterval) { clearInterval(currentSession.timerInterval); currentSession.timerInterval = null; }
+      if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
     }
 
     function updateGameStatusUI() {
       const config = STAGES_CONFIG.find(s => s.id === currentSession.stageId);
-      const heartsStr = "❤️".repeat(Math.max(0, currentSession.hearts)) + "🖤".repeat(Math.max(0, 3 - currentSession.hearts));
-      document.getElementById("heartsBox").textContent = heartsStr;
-
-      if (config && config.timeLimit > 0) {
-        document.getElementById("progressPill").textContent = `⏱️ ${currentSession.timeLeft}s ・ ${currentSession.qIndex + 1}/${currentSession.totalQ} 題`;
-      } else {
-        document.getElementById("progressPill").textContent = `第 ${currentSession.stageId} 關 ・ ${currentSession.qIndex + 1}/${currentSession.totalQ} 題`;
-      }
-
+      document.getElementById("heartsBox").textContent = "❤️".repeat(Math.max(0, currentSession.hearts)) + "🖤".repeat(Math.max(0, 3 - currentSession.hearts));
+      document.getElementById("progressPill").textContent = config && config.timeLimit > 0
+        ? `⏱️ ${currentSession.timeLeft}s ・ ${currentSession.qIndex + 1}/${currentSession.totalQ} 題`
+        : `第 ${currentSession.stageId} 關 ・ ${currentSession.qIndex + 1}/${currentSession.totalQ} 題`;
       const comboBadge = document.getElementById("comboBadge");
       if (currentSession.combo >= 2) {
         comboBadge.textContent = `🔥 ${currentSession.combo} 連擊！`;
@@ -1275,24 +1141,17 @@
     }
 
     function loadNextQuestion() {
-      if (currentSession.qIndex >= currentSession.totalQ) {
-        finishStage(true);
-        return;
-      }
-
+      if (currentSession.qIndex >= currentSession.totalQ) { finishStage(true); return; }
       currentSession.locked = false;
       const config = STAGES_CONFIG.find(s => s.id === currentSession.stageId);
       const q = generateQuestionForStage(currentSession.stageId);
       currentSession.currentQ = q;
-
       document.getElementById("qStageTag").textContent = config.title;
       document.getElementById("qEquation").innerHTML = q.equationHTML;
       document.getElementById("qPrompt").textContent = q.prompt;
-
       const hintBanner = document.getElementById("hintBanner");
       hintBanner.className = "hint-banner";
       hintBanner.textContent = "";
-
       updateGameStatusUI();
       spawnBubbles(q.options, q.answer);
     }
@@ -1301,22 +1160,13 @@
       const arena = document.getElementById("bubbleArena");
       arena.innerHTML = "";
       bubbleEntities = [];
-
       const rect = arena.getBoundingClientRect();
-      const width = rect.width || 340;
-      const height = rect.height || 320;
-
-      // 依容器大小決定泡泡直徑，確保手機與桌機都好點擊且不重疊
+      const width = rect.width || 340, height = rect.height || 320;
       const size = Math.max(88, Math.min(126, Math.floor(Math.min(width, height) * 0.34)));
-
-      // 預設四象限安全初始位置，避免一開始就重疊
       const anchors = [
-        { x: width * 0.27, y: height * 0.28 },
-        { x: width * 0.73, y: height * 0.28 },
-        { x: width * 0.27, y: height * 0.72 },
-        { x: width * 0.73, y: height * 0.72 }
+        { x: width * 0.27, y: height * 0.28 }, { x: width * 0.73, y: height * 0.28 },
+        { x: width * 0.27, y: height * 0.72 }, { x: width * 0.73, y: height * 0.72 }
       ];
-
       options.forEach((optText, idx) => {
         const el = document.createElement("button");
         el.type = "button";
@@ -1324,90 +1174,52 @@
         el.style.width = `${size}px`;
         el.style.height = `${size}px`;
         el.innerHTML = `<span class="bubble-main-text">${optText}</span>`;
-
         const isCorrect = optText === correctAnswer;
         el.dataset.correct = isCorrect ? "1" : "0";
-
         const anchor = anchors[idx % anchors.length];
         const x = Math.max(size / 2 + 8, Math.min(width - size / 2 - 8, anchor.x + randInt(-14, 14)));
         const y = Math.max(size / 2 + 8, Math.min(height - size / 2 - 8, anchor.y + randInt(-14, 14)));
-
         const speed = 0.45 + currentSession.stageId * 0.08;
         const angle = Math.random() * Math.PI * 2;
-
-        const entity = {
-          el,
-          x,
-          y,
-          r: size / 2,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          isCorrect,
-          popped: false
-        };
-
-        el.addEventListener("click", (e) => handleBubbleClick(entity, e));
+        const entity = { el, x, y, r: size / 2, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, isCorrect, popped: false };
+        el.addEventListener("click", () => handleBubbleClick(entity));
         arena.appendChild(el);
         bubbleEntities.push(entity);
       });
-
       startBubbleLoop();
     }
 
     function startBubbleLoop() {
       if (animFrameId) cancelAnimationFrame(animFrameId);
       const arena = document.getElementById("bubbleArena");
-
       function step() {
-        const w = arena.clientWidth;
-        const h = arena.clientHeight;
+        const w = arena.clientWidth, h = arena.clientHeight;
         if (w > 0 && h > 0) {
           for (let i = 0; i < bubbleEntities.length; i++) {
             const b = bubbleEntities[i];
             if (b.popped) continue;
-
-            b.x += b.vx;
-            b.y += b.vy;
-
+            b.x += b.vx; b.y += b.vy;
             const pad = 6;
             if (b.x - b.r < pad) { b.x = b.r + pad; b.vx = Math.abs(b.vx); }
             if (b.x + b.r > w - pad) { b.x = w - b.r - pad; b.vx = -Math.abs(b.vx); }
             if (b.y - b.r < pad) { b.y = b.r + pad; b.vy = Math.abs(b.vy); }
             if (b.y + b.r > h - pad) { b.y = h - b.r - pad; b.vy = -Math.abs(b.vy); }
-
-            // 泡泡間彈性碰撞，避免文字互相遮擋
             for (let j = i + 1; j < bubbleEntities.length; j++) {
               const b2 = bubbleEntities[j];
               if (b2.popped) continue;
-              const dx = b2.x - b.x;
-              const dy = b2.y - b.y;
-              const dist = Math.hypot(dx, dy);
-              const minDist = b.r + b2.r + 8;
+              const dx = b2.x - b.x, dy = b2.y - b.y, dist = Math.hypot(dx, dy), minDist = b.r + b2.r + 8;
               if (dist > 0 && dist < minDist) {
-                const overlap = (minDist - dist) / 2;
-                const nx = dx / dist;
-                const ny = dy / dist;
-                b.x -= nx * overlap;
-                b.y -= ny * overlap;
-                b2.x += nx * overlap;
-                b2.y += ny * overlap;
-
-                const tempVx = b.vx;
-                const tempVy = b.vy;
-                b.vx = b2.vx;
-                b.vy = b2.vy;
-                b2.vx = tempVx;
-                b2.vy = tempVy;
+                const overlap = (minDist - dist) / 2, nx = dx / dist, ny = dy / dist;
+                b.x -= nx * overlap; b.y -= ny * overlap; b2.x += nx * overlap; b2.y += ny * overlap;
+                [b.vx, b2.vx] = [b2.vx, b.vx]; [b.vy, b2.vy] = [b2.vy, b.vy];
               }
             }
-
             b.el.style.left = `${b.x - b.r}px`;
             b.el.style.top = `${b.y - b.r}px`;
           }
         }
         animFrameId = requestAnimationFrame(step);
       }
-
       animFrameId = requestAnimationFrame(step);
     }
 
@@ -1416,11 +1228,8 @@
       for (let i = 0; i < 12; i++) {
         const p = document.createElement("div");
         p.className = "particle";
-        p.style.left = `${x}px`;
-        p.style.top = `${y}px`;
-        p.style.background = color;
-        const angle = (Math.PI * 2 * i) / 12;
-        const dist = randInt(35, 75);
+        p.style.left = `${x}px`; p.style.top = `${y}px`; p.style.background = color;
+        const angle = (Math.PI * 2 * i) / 12, dist = randInt(35, 75);
         p.style.setProperty("--dx", `${Math.cos(angle) * dist}px`);
         p.style.setProperty("--dy", `${Math.sin(angle) * dist}px`);
         arena.appendChild(p);
@@ -1430,57 +1239,34 @@
 
     function handleBubbleClick(entity) {
       if (currentSession.locked || entity.popped) return;
-
       if (entity.isCorrect) {
-        currentSession.locked = true;
-        entity.popped = true;
+        currentSession.locked = true; entity.popped = true;
         entity.el.classList.add("pop-correct");
-        playTone("pop");
-        spawnParticles(entity.x, entity.y, "#2dd4bf");
-
+        playTone("pop"); spawnParticles(entity.x, entity.y, "#2dd4bf");
         currentSession.combo++;
+        currentSession.maxCombo = Math.max(currentSession.maxCombo, currentSession.combo);
+        currentSession.correctCount++;
         const gained = 30 + Math.min(currentSession.combo - 1, 5) * 10;
         currentSession.stageScore += gained;
-        gameProgress.score += gained;
-        saveGameProgress();
         updateGameStatusUI();
-
         const hintBanner = document.getElementById("hintBanner");
         hintBanner.className = "hint-banner show success-tip";
         hintBanner.textContent = `✨ 答對了！正解為「${currentSession.currentQ.answer}」（+${gained} 分）`;
-
-        setTimeout(() => {
-          currentSession.qIndex++;
-          loadNextQuestion();
-        }, 720);
+        setTimeout(() => { currentSession.qIndex++; loadNextQuestion(); }, 720);
       } else {
-        // 答錯處理：溫和提示、扣愛心、連擊歸零，並顯示關鍵解題步驟
         currentSession.locked = true;
         entity.el.classList.add("shake-wrong");
-        playTone("wrong");
-        spawnParticles(entity.x, entity.y, "#f43f5e");
-
-        currentSession.combo = 0;
-        currentSession.hearts--;
+        playTone("wrong"); spawnParticles(entity.x, entity.y, "#f43f5e");
+        currentSession.combo = 0; currentSession.mistakes++; currentSession.hearts--;
         updateGameStatusUI();
-
-        // 高亮正確泡泡讓學生看清楚正解
-        bubbleEntities.forEach(b => {
-          if (b.isCorrect) b.el.classList.add("highlight-answer");
-        });
-
+        bubbleEntities.forEach(b => { if (b.isCorrect) b.el.classList.add("highlight-answer"); });
         const hintBanner = document.getElementById("hintBanner");
         hintBanner.className = "hint-banner show";
         hintBanner.innerHTML = `💡 <strong>差一點！</strong> ${currentSession.currentQ.hint}（正解：<strong>${currentSession.currentQ.answer}</strong>）`;
-
         setTimeout(() => {
           entity.el.classList.remove("shake-wrong");
-          if (currentSession.hearts <= 0) {
-            finishStage(false, "愛心用完囉！看看解題提示再挑戰一次吧！");
-          } else {
-            currentSession.qIndex++;
-            loadNextQuestion();
-          }
+          if (currentSession.hearts <= 0) finishStage(false, "愛心用完囉！看看解題提示再挑戰一次吧！");
+          else { currentSession.qIndex++; loadNextQuestion(); }
         }, 1750);
       }
     }
@@ -1488,34 +1274,89 @@
     function finishStage(isVictory, customMsg = "") {
       stopTimersAndAnim();
       const config = STAGES_CONFIG.find(s => s.id === currentSession.stageId);
-      let earnedCoins = Math.floor(currentSession.stageScore * 0.2);
+      const elapsedSec = Math.max(0.1, Number(((performance.now() - currentSession.startedAtMs) / 1000).toFixed(1)));
+      const clearTimeSec = config.timeLimit > 0 && currentSession.timeLeft <= 0 ? config.timeLimit : elapsedSec;
+      const stageKey = config.stageKey;
+
+      const prevRec = unifiedSave.stageRecords[stageKey] || {
+        stageId: stageKey, stageNumber: config.id, cleared: false, clearCount: 0,
+        bestClearTimeSec: null, anyClearTimeSec: null, bestMistakes: null,
+        bestCombo: 0, bestScore: 0, totalCoinsEarned: 0, lastPlayedAt: null
+      };
+
+      const isNewComboRecord = currentSession.maxCombo > (prevRec.bestCombo || 0) && currentSession.maxCombo > 0;
+      if (isNewComboRecord) prevRec.bestCombo = currentSession.maxCombo;
+
+      const eligibleForSpeedRecord = isVictory && currentSession.mistakes <= 1;
+      const isNewSpeedRecord = eligibleForSpeedRecord && (prevRec.bestClearTimeSec === null || clearTimeSec < prevRec.bestClearTimeSec);
+      if (isNewSpeedRecord) prevRec.bestClearTimeSec = clearTimeSec;
 
       if (isVictory) {
+        if (prevRec.anyClearTimeSec === null || clearTimeSec < prevRec.anyClearTimeSec) prevRec.anyClearTimeSec = clearTimeSec;
+        prevRec.cleared = true;
+        prevRec.clearCount = (prevRec.clearCount || 0) + 1;
+        if (!unifiedSave.quadraticBubble.clearedStages.includes(config.id)) unifiedSave.quadraticBubble.clearedStages.push(config.id);
+        if (config.id > (unifiedSave.quadraticBubble.bestStage || 0)) unifiedSave.quadraticBubble.bestStage = config.id;
         playTone("clear");
-        const isFirstClear = !gameProgress.clearedStages.includes(config.id);
-        if (isFirstClear) {
-          gameProgress.clearedStages.push(config.id);
-          earnedCoins += config.firstClearBonus;
-        }
-        if (config.id > gameProgress.bestStage) {
-          gameProgress.bestStage = config.id;
-        }
       }
 
-      gameProgress.coinsEarned += earnedCoins;
-      saveGameProgress();
+      if (currentSession.stageScore > (prevRec.bestScore || 0)) prevRec.bestScore = currentSession.stageScore;
+      if (prevRec.bestMistakes === null || currentSession.mistakes < prevRec.bestMistakes) prevRec.bestMistakes = currentSession.mistakes;
+      prevRec.lastPlayedAt = new Date().toISOString();
+
+      let baseCoins = Math.floor(currentSession.stageScore * 0.2);
+      if (isVictory && prevRec.clearCount === 1) baseCoins += config.firstClearBonus;
+
+      let bonusCoins = 0;
+      const bonusReasons = [];
+      if (isNewComboRecord) { bonusCoins += RECORD_BONUS_CONFIG.comboRecordBonusCoins; bonusReasons.push(`連擊破紀錄 +${RECORD_BONUS_CONFIG.comboRecordBonusCoins} 🪙`); }
+      if (isNewSpeedRecord) { bonusCoins += RECORD_BONUS_CONFIG.speedRecordBonusCoins; bonusReasons.push(`限誤速通破紀錄 +${RECORD_BONUS_CONFIG.speedRecordBonusCoins} 🪙`); }
+
+      const totalRunCoins = baseCoins + bonusCoins;
+      prevRec.totalCoinsEarned = (prevRec.totalCoinsEarned || 0) + totalRunCoins;
+      unifiedSave.stageRecords[stageKey] = prevRec;
+
+      const stats = unifiedSave.playerStats;
+      syncWeeklyStats(stats);
+      unifiedSave.coins = (unifiedSave.coins || 0) + totalRunCoins;
+      stats.totalScore = (stats.totalScore || 0) + currentSession.stageScore;
+      stats.totalCorrect = (stats.totalCorrect || 0) + currentSession.correctCount;
+      stats.totalMistakes = (stats.totalMistakes || 0) + currentSession.mistakes;
+      stats.totalCoinsEarned = (stats.totalCoinsEarned || 0) + totalRunCoins;
+      stats.recordBonusCoinsEarned = (stats.recordBonusCoinsEarned || 0) + bonusCoins;
+      stats.weeklyScore = (stats.weeklyScore || 0) + currentSession.stageScore;
+      stats.weeklyCoinsEarned = (stats.weeklyCoinsEarned || 0) + totalRunCoins;
+      if (isVictory) stats.weeklyClears = (stats.weeklyClears || 0) + 1;
+
+      const todayKey = getLocalDateKey();
+      if (stats.lastActiveDate !== todayKey) {
+        if (stats.lastActiveDate) {
+          const diffDays = Math.round((new Date(todayKey + "T00:00:00") - new Date(stats.lastActiveDate + "T00:00:00")) / 86400000);
+          stats.streakDays = diffDays === 1 ? (stats.streakDays || 0) + 1 : 1;
+        } else {
+          stats.streakDays = 1;
+        }
+        stats.lastActiveDate = todayKey;
+      }
+
+      saveAllData(true);
 
       document.getElementById("resultIcon").textContent = isVictory ? "🏆" : "💧";
-      document.getElementById("resultTitle").textContent = isVictory
-        ? `${config.title.split("｜")[0]} 通關成功！`
-        : "差一點就過關了！";
-      document.getElementById("resultSub").textContent = isVictory
-        ? "太棒了！你已掌握這關的一元二次方程式技巧！"
-        : (customMsg || "別氣餒，記住移項與變號規則再試一次！");
+      document.getElementById("resultTitle").textContent = isVictory ? `${config.title.split("｜")[0]} 通關成功！` : "差一點就過關了！";
+      document.getElementById("resultSub").textContent = isVictory ? `耗時 ${clearTimeSec} 秒・失誤 ${currentSession.mistakes} 次` : (customMsg || "別氣餒，記住移項與變號規則再試一次！");
+
+      const bonusBanner = document.getElementById("bonusBanner");
+      if (bonusReasons.length > 0) {
+        bonusBanner.textContent = `🎉 新紀錄加碼：${bonusReasons.join("、")}`;
+        bonusBanner.classList.add("show");
+      } else {
+        bonusBanner.textContent = "";
+        bonusBanner.classList.remove("show");
+      }
 
       document.getElementById("resStageScore").textContent = `+${currentSession.stageScore}`;
-      document.getElementById("resStageCoins").textContent = `+${earnedCoins} 🪙`;
-      document.getElementById("resBestStage").textContent = `第 ${gameProgress.bestStage} 關`;
+      document.getElementById("resStageCoins").textContent = `+${totalRunCoins} 🪙`;
+      document.getElementById("resBestStage").textContent = `${currentSession.maxCombo} 連擊 / ${clearTimeSec}s`;
 
       const btnNext = document.getElementById("btnNextStage");
       if (isVictory && config.id < 5) {
@@ -1530,33 +1371,16 @@
       switchScreen("screenResult");
     }
 
-    /* =========================================================================
-       5. 事件綁定與啟動初始化
-       ========================================================================= */
-    document.getElementById("btnSound").addEventListener("click", () => {
-      hubState.soundOn = !hubState.soundOn;
-      updateHudUI();
-    });
-
-    document.getElementById("btnQuitStage").addEventListener("click", () => {
-      stopTimersAndAnim();
-      renderStagesLobby();
-      switchScreen("screenLobby");
-    });
-
+    document.getElementById("btnSound").addEventListener("click", () => { hubState.soundOn = !hubState.soundOn; updateHudUI(); });
+    document.getElementById("btnQuitStage").addEventListener("click", () => { stopTimersAndAnim(); renderStagesLobby(); switchScreen("screenLobby"); });
     document.getElementById("btnQuickHint").addEventListener("click", () => {
       if (!currentSession.currentQ) return;
       const hintBanner = document.getElementById("hintBanner");
       hintBanner.className = "hint-banner show success-tip";
       hintBanner.innerHTML = `💡 <strong>提示：</strong> ${currentSession.currentQ.hint}`;
     });
+    document.getElementById("btnBackToStages").addEventListener("click", () => { renderStagesLobby(); switchScreen("screenLobby"); });
 
-    document.getElementById("btnBackToStages").addEventListener("click", () => {
-      renderStagesLobby();
-      switchScreen("screenLobby");
-    });
-
-    // 初始化載入
     loadAllData();
     updateHudUI();
     renderStagesLobby();
