@@ -340,9 +340,8 @@
       let cloudEntries = [];
 
       const localSave = lb.loadLocalSave();
-      const myCode = window.SLIME_CLOUD_SYNC && typeof window.SLIME_CLOUD_SYNC.getTransferCode === "function"
-        ? window.SLIME_CLOUD_SYNC.getTransferCode()
-        : (localSave.transferCode || "");
+      const myCode = lb.getMyTransferCode();
+      const myPublicId = lb.computePublicId(myCode);
 
       const TITLE_FALLBACK = {
         novice_bubble: "泡泡初心者",
@@ -361,20 +360,22 @@
 
       function buildMergedEntries() {
         const meSummary = lb.buildPlayerSummary(localSave, {
-          playerId: myCode || "local_player",
+          publicId: myPublicId,
           transferCode: myCode
         });
 
         const map = new Map();
         (cloudEntries || []).forEach((item) => {
-          const key = (item.transferCode || item.playerId || "").toUpperCase();
-          if (key) map.set(key, { ...item, isMe: Boolean(myCode && key === myCode.toUpperCase()) });
+          const pid = String(item.publicId || item.playerId || "");
+          if (!pid) return;
+          const cleanItem = { ...item };
+          delete cleanItem.transferCode;
+          map.set(pid, { ...cleanItem, isMe: Boolean(myPublicId && pid === myPublicId) });
         });
 
-        const myKey = (myCode || "local_player").toUpperCase();
-        const existingMe = map.get(myKey);
+        const existingMe = map.get(myPublicId);
         if (existingMe) {
-          map.set(myKey, {
+          map.set(myPublicId, {
             ...existingMe,
             ...meSummary,
             coins: Math.max(Number(existingMe.coins || 0), Number(meSummary.coins || 0)),
@@ -387,10 +388,10 @@
             isMe: true
           });
         } else {
-          map.set(myKey, { ...meSummary, isMe: true });
+          map.set(myPublicId, { ...meSummary, isMe: true });
         }
 
-        document.getElementById("lb-coins").textContent = `${map.get(myKey).coins || 0} 🪙`;
+        document.getElementById("lb-coins").textContent = `${map.get(myPublicId).coins || 0} 🪙`;
         return Array.from(map.values());
       }
 
@@ -499,13 +500,12 @@
 
           const meta = document.createElement("div");
           meta.className = "player-meta";
-          const codeTag = entry.transferCode ? ` (${entry.transferCode})` : "";
           meta.innerHTML = `
             <div class="player-name-line">
               <span>${entry.displayName}${entry.isMe ? " · 我" : ""}</span>
               <span class="player-title-tag">${getTitleName(entry.equippedTitle)}</span>
             </div>
-            <div class="player-sub">通關 ${entry.clearedStagesCount || 0} 關 · 稱號 ${entry.ownedTitlesCount || 1} 個${codeTag}</div>
+            <div class="player-sub">通關 ${entry.clearedStagesCount || 0} 關 · 稱號 ${entry.ownedTitlesCount || 1} 個</div>
           `;
 
           const metric = document.createElement("div");
@@ -523,7 +523,7 @@
         const statusEl = document.getElementById("cloud-status");
         statusEl.textContent = "☁️ 同步中...";
         try {
-          cloudEntries = await lb.loadCloudLeaderboardEntries();
+          cloudEntries = await lb.loadPublicLeaderboardEntries();
           statusEl.textContent = cloudEntries.length > 0 ? `☁️ 雲端 ${cloudEntries.length} 人` : "☁️ 本機模式";
         } catch (e) {
           statusEl.textContent = "⚠️ 本機模式";
