@@ -245,6 +245,17 @@
       color: #fde047;
     }
 
+    .stage-float-undo {
+      right: 48px;
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #bae6fd;
+    }
+
+    .stage-float-undo:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
     .stage-float-right {
       right: 8px;
     }
@@ -613,6 +624,7 @@
       <div class="quick-slots" id="quick-slots"></div>
 
       <div class="stage-box" id="stage-box">
+        <button type="button" class="stage-float-btn stage-float-undo" id="btn-undo-step" aria-label="上一步">↩️</button>
         <button type="button" class="stage-float-btn stage-float-right" id="btn-unequip-all" aria-label="卸下">🧹</button>
         <div class="alchemy-ring"></div>
         <div id="live-slime-stage"></div>
@@ -653,7 +665,7 @@
   <div class="modal-backdrop" id="code-modal">
     <div class="modal-card">
       <div style="font-size:26px;">🎟️</div>
-      <input type="text" class="code-input" id="gift-code-input" placeholder="CLASS100" />
+      <input type="text" class="code-input" id="gift-code-input" placeholder="CLASS100 / TESTALL" />
       <div class="modal-actions">
         <button type="button" class="m-btn m-cancel" id="code-cancel-btn">✕</button>
         <button type="button" class="m-btn m-confirm" id="code-confirm-btn">✓</button>
@@ -667,6 +679,9 @@
   <script src="./js/draw-body.js"></script>
   <script src="./js/draw-wings.js"></script>
   <script src="./js/draw-halo.js"></script>
+  <script src="./js/draw-headgear.js"></script>
+  <script src="./js/draw-effect.js"></script>
+  <script src="./js/draw-trail.js"></script>
   <script src="./js/slime-stage.js"></script>
   <script src="./js/gift-redeem.js"></script>
   <script>
@@ -756,6 +771,61 @@
       let activeTab = "wings";
       let tryOnOverride = {};
       let pendingPurchase = null;
+      let historyStack = [];
+      let isSubmittingCode = false;
+
+      function cloneEquipped(eq) {
+        return { ...(eq || {}) };
+      }
+
+      function pushHistorySnapshot() {
+        const snapshot = {
+          equipped: cloneEquipped(saveData.equipped),
+          tryOnOverride: cloneEquipped(tryOnOverride),
+          equippedTitle: saveData.equippedTitle
+        };
+        const prev = historyStack[historyStack.length - 1];
+        if (
+          prev &&
+          JSON.stringify(prev.equipped) === JSON.stringify(snapshot.equipped) &&
+          JSON.stringify(prev.tryOnOverride) === JSON.stringify(snapshot.tryOnOverride) &&
+          prev.equippedTitle === snapshot.equippedTitle
+        ) {
+          return;
+        }
+        historyStack.push(snapshot);
+        if (historyStack.length > 30) {
+          historyStack.shift();
+        }
+        updateUndoButtonState();
+      }
+
+      function updateUndoButtonState() {
+        const undoBtn = document.getElementById("btn-undo-step");
+        if (undoBtn) {
+          undoBtn.disabled = historyStack.length === 0;
+        }
+      }
+
+      function undoLastStep() {
+        if (!historyStack.length) return;
+        const last = historyStack.pop();
+        saveData.equipped = { ...saveData.equipped, ...last.equipped };
+        tryOnOverride = { ...last.tryOnOverride };
+        if (last.equippedTitle) {
+          saveData.equippedTitle = last.equippedTitle;
+        }
+        persistSave();
+        renderAll();
+        updateUndoButtonState();
+      }
+
+      function resetHorizontalScrolls() {
+        const ownedStrip = document.getElementById("owned-strip");
+        const shopGrid = document.getElementById("shop-grid");
+        if (ownedStrip) ownedStrip.scrollLeft = 0;
+        if (shopGrid) shopGrid.scrollLeft = 0;
+      }
 
       function isOwnedCosmetic(slot, itemId) {
         if (itemId === "none") return true;
@@ -768,6 +838,7 @@
       }
 
       function toggleTryOn(slot, itemId) {
+        pushHistorySnapshot();
         if (tryOnOverride[slot] === itemId) {
           delete tryOnOverride[slot];
         } else {
@@ -801,6 +872,7 @@
         closeBuyConfirm();
         if (isOwnedCosmetic(slot, item.id) || saveData.coins < price) return;
 
+        pushHistorySnapshot();
         saveData.coins -= price;
         saveData.ownedCosmetics[slot] = saveData.ownedCosmetics[slot] || [];
         if (!saveData.ownedCosmetics[slot].includes(item.id)) {
@@ -814,6 +886,7 @@
 
       function equipCosmetic(slot, itemId) {
         if (!isOwnedCosmetic(slot, itemId)) return;
+        pushHistorySnapshot();
         delete tryOnOverride[slot];
         saveData.equipped[slot] = itemId;
         persistSave();
@@ -822,6 +895,7 @@
 
       function equipTitle(titleId) {
         if (!saveData.ownedTitles.includes(titleId)) return;
+        pushHistorySnapshot();
         saveData.equippedTitle = titleId;
         persistSave();
         renderAll();
@@ -836,26 +910,37 @@
           targetEl.innerHTML = `<span style="font-size:18px;color:#94a3b8;">✕</span>`;
           return;
         }
-        if (slot === "body" || slot === "wings" || slot === "halo") {
-          const previewState = {
-            body: slot === "body" ? itemId : saveData.equipped.body,
-            wings: slot === "wings" ? itemId : (slot === "body" ? saveData.equipped.wings : "none"),
-            halo: slot === "halo" ? itemId : (slot === "body" ? saveData.equipped.halo : "none"),
-            effect: "none"
-          };
-          window.renderSlimeStage(targetEl, previewState);
-          const root = targetEl.querySelector(".slime-stage-root");
-          if (root) {
-            root.style.position = "absolute";
-            root.style.left = "50%";
-            root.style.top = "50%";
-            root.style.transform = `translate(-50%, -50%) scale(${scale})`;
-            root.style.transformOrigin = "center center";
-            root.style.pointerEvents = "none";
+        const previewState = {
+          body: slot === "body" ? itemId : saveData.equipped.body,
+          wings: slot === "wings" ? itemId : (slot === "body" ? saveData.equipped.wings : "none"),
+          halo: slot === "halo" ? itemId : (slot === "body" ? saveData.equipped.halo : "none"),
+          headgear: slot === "headgear" ? itemId : (slot === "body" ? saveData.equipped.headgear : "none"),
+          effect: slot === "effect" ? itemId : (slot === "body" ? saveData.equipped.effect : "none"),
+          trail: slot === "trail" ? itemId : (slot === "body" ? saveData.equipped.trail : "none")
+        };
+        window.renderSlimeStage(targetEl, previewState);
+        const root = targetEl.querySelector(".slime-stage-root");
+        if (root) {
+          let offsetX = -50;
+          let offsetY = -50;
+          let localScale = scale;
+          if (slot === "halo") {
+            offsetY = -36;
+            localScale = scale * 1.05;
+          } else if (slot === "trail") {
+            offsetY = -62;
+            localScale = scale * 1.04;
+          } else if (slot === "wings") {
+            localScale = scale * 0.94;
+          } else if (slot === "headgear") {
+            offsetY = -40;
           }
-        } else {
-          const cat = CATEGORIES.find((c) => c.key === slot);
-          targetEl.innerHTML = `<span style="font-size:22px;">${cat ? cat.icon : "✦"}</span>`;
+          root.style.position = "absolute";
+          root.style.left = "50%";
+          root.style.top = "50%";
+          root.style.transform = `translate(${offsetX}%, ${offsetY}%) scale(${localScale})`;
+          root.style.transformOrigin = "center center";
+          root.style.pointerEvents = "none";
         }
       }
 
@@ -880,6 +965,7 @@
           btn.addEventListener("click", () => {
             activeTab = q.key;
             renderAll();
+            resetHorizontalScrolls();
           });
           quickEl.appendChild(btn);
         });
@@ -896,6 +982,7 @@
           btn.addEventListener("click", () => {
             activeTab = c.key;
             renderAll();
+            resetHorizontalScrolls();
           });
           tabsEl.appendChild(btn);
         });
@@ -937,10 +1024,18 @@
           unownedTitles.forEach((t) => {
             const card = document.createElement("div");
             card.className = "shop-card";
+            card.style.cursor = "pointer";
             card.innerHTML = `
               <div class="shop-thumb"><span style="font-size:24px;">🔒</span></div>
               <div style="font-size:11px;font-weight:800;color:#cbd5e1;">${t.name}</div>
             `;
+            card.addEventListener("click", () => {
+              if (card.dataset.dragged === "1") {
+                card.dataset.dragged = "0";
+                return;
+              }
+              showToast(t.requirementText || t.name);
+            });
             shopGrid.appendChild(card);
           });
           return;
@@ -1024,7 +1119,10 @@
         }, 180);
       });
 
+      document.getElementById("btn-undo-step").addEventListener("click", undoLastStep);
+
       document.getElementById("btn-unequip-all").addEventListener("click", () => {
+        pushHistorySnapshot();
         tryOnOverride = {};
         ["wings", "halo", "headgear", "effect", "trail"].forEach((s) => {
           saveData.equipped[s] = "none";
@@ -1053,22 +1151,82 @@
       });
 
       document.getElementById("code-confirm-btn").addEventListener("click", () => {
-        if (typeof window.redeemGiftCode !== "function") return;
-        const res = window.redeemGiftCode(codeInput.value, saveData);
-        if (res.ok) {
-          persistSave();
-          codeInput.value = "";
-          codeModal.classList.remove("open");
-          renderAll();
+        if (isSubmittingCode || typeof window.redeemGiftCode !== "function") return;
+        isSubmittingCode = true;
+        try {
+          const res = window.redeemGiftCode(codeInput.value, saveData);
+          if (res.ok) {
+            persistSave();
+            codeInput.value = "";
+            codeModal.classList.remove("open");
+            renderAll();
+          }
+          showToast(res.message);
+        } finally {
+          setTimeout(() => { isSubmittingCode = false; }, 120);
         }
-        showToast(res.message);
       });
 
       codeInput.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") document.getElementById("code-confirm-btn").click();
+        if (e.key === "Enter" && !e.isComposing) {
+          e.preventDefault();
+          document.getElementById("code-confirm-btn").click();
+        }
       });
 
+      function enableMouseDragScroll(el) {
+        if (!el) return;
+        let isDown = false;
+        let startX = 0;
+        let startScrollLeft = 0;
+        let moved = false;
+
+        el.addEventListener("mousedown", (e) => {
+          if (e.button !== 0) return;
+          isDown = true;
+          moved = false;
+          startX = e.pageX - el.offsetLeft;
+          startScrollLeft = el.scrollLeft;
+        });
+
+        window.addEventListener("mouseup", () => {
+          if (!isDown) return;
+          isDown = false;
+          if (moved) {
+            const items = el.querySelectorAll(".shop-card, .owned-chip");
+            items.forEach((item) => {
+              item.dataset.dragged = "1";
+              setTimeout(() => { item.dataset.dragged = "0"; }, 60);
+            });
+          }
+        });
+
+        el.addEventListener("mousemove", (e) => {
+          if (!isDown) return;
+          const x = e.pageX - el.offsetLeft;
+          const walk = x - startX;
+          if (Math.abs(walk) > 6) {
+            moved = true;
+            e.preventDefault();
+            el.scrollLeft = startScrollLeft - walk * 1.2;
+          }
+        });
+
+        el.addEventListener("click", (e) => {
+          const target = e.target.closest(".shop-card, .owned-chip, button");
+          if (target && target.dataset.dragged === "1") {
+            e.stopPropagation();
+            e.preventDefault();
+            target.dataset.dragged = "0";
+          }
+        }, true);
+      }
+
+      enableMouseDragScroll(document.getElementById("owned-strip"));
+      enableMouseDragScroll(document.getElementById("shop-grid"));
+
       renderAll();
+      updateUndoButtonState();
     })();
   </script>
 </body>
