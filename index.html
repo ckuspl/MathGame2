@@ -71,7 +71,6 @@
         radial-gradient(1.5px 1.5px at 48% 8%, rgba(253,224,71,0.85) 50%, transparent 100%);
     }
 
-    /* Top HUD */
     .hud {
       position: relative;
       z-index: 25;
@@ -176,7 +175,6 @@
       justify-content: center;
     }
 
-    /* Main Content Area */
     .viewport {
       flex: 1;
       min-height: 0;
@@ -198,7 +196,6 @@
       display: flex;
     }
 
-    /* HUB INTEGRATED SCENE */
     .hub-scene {
       flex: 1;
       min-height: 0;
@@ -209,15 +206,16 @@
       position: relative;
     }
 
-    /* Upper Interactive Slime Stage */
     .slime-arena {
-      flex: 1.08;
-      min-height: 165px;
+      flex: 1.38;
+      min-height: 225px;
+      width: 100%;
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
       touch-action: none;
+      overflow: visible;
     }
 
     .alchemy-circle {
@@ -329,7 +327,6 @@
       justify-content: center;
     }
 
-    /* 讓 slime-stage 渲染出來的舞台在大廳尺寸合適，並關閉內建重複 hop 以便與物理跳動配合 */
     .slime-visual-mount .slime-stage-root {
       width: 128px !important;
       height: 118px !important;
@@ -389,7 +386,6 @@
       transform: translateX(-50%) translateY(-5px);
     }
 
-    /* Middle Info HUD Bar */
     .selected-hud {
       background: linear-gradient(145deg, rgba(20, 30, 68, 0.94), rgba(13, 20, 48, 0.96));
       border: 1.5px solid rgba(56, 189, 248, 0.5);
@@ -473,7 +469,6 @@
       transform: translateY(2px);
     }
 
-    /* Lower Rotary Orbital Carousel */
     .orbit-deck {
       flex: 1;
       min-height: 164px;
@@ -766,7 +761,6 @@
   <div class="device-frame">
     <div class="starfield"></div>
 
-    <!-- Top HUD -->
     <header class="hud">
       <div class="player-mini" onclick="openNickModal()" title="點擊設定暱稱">
         <div class="avatar-chip" id="hudAvatar">🫧</div>
@@ -784,10 +778,8 @@
     </header>
 
     <main class="viewport">
-      <!-- HUB INTEGRATED ROTARY ORBIT SCENE -->
       <section class="tab-panel active" id="panel-hub">
         <div class="hub-scene">
-          <!-- Upper Interactive Slime Stage -->
           <div class="slime-arena" id="slimeArena">
             <div class="alchemy-circle"></div>
             <div class="altar-disc"></div>
@@ -800,7 +792,6 @@
             </div>
           </div>
 
-          <!-- Middle Selected Landmark HUD -->
           <div class="selected-hud">
             <div class="sel-meta">
               <div class="sel-title-row">
@@ -812,7 +803,6 @@
             <button type="button" class="launch-btn" id="launchBtn">▶ 開始</button>
           </div>
 
-          <!-- Lower Rotary Orbital Carousel -->
           <div class="orbit-deck" id="orbitDeck">
             <div class="orbit-hill"></div>
             <svg class="orbit-ring-svg" viewBox="0 0 400 170" preserveAspectRatio="none" aria-hidden="true">
@@ -826,7 +816,6 @@
       </section>
     </main>
 
-    <!-- Quick Nickname Modal -->
     <div class="modal-mask" id="nickModal" onclick="if(event.target===this) closeNickModal()">
       <div class="modal-box">
         <h3 class="sec-title" style="margin-bottom:6px;">🪪 設定冒險者代號</h3>
@@ -846,7 +835,6 @@
 
     <div class="toast-banner" id="toastBanner"></div>
 
-    <!-- Bottom Navigation: 大廳 / 造型 (shop.html) / 排行 (leaderboard.html) -->
     <nav class="bottom-nav" aria-label="大廳主導覽">
       <button class="nav-tab active" data-tab="hub" onclick="switchTab('hub')">
         <span class="ico">🔮</span>
@@ -863,8 +851,8 @@
     </nav>
   </div>
 
-  <!-- 共用外觀目錄與繪圖模組 -->
   <script src="./js/catalog.js"></script>
+  <script src="./js/cloud-sync.js"></script>
   <script src="./js/draw-body.js"></script>
   <script src="./js/draw-wings.js"></script>
   <script src="./js/draw-halo.js"></script>
@@ -995,6 +983,9 @@
       }
 
       function loadHubState() {
+        if (window.SLIME_CLOUD_SYNC && typeof window.SLIME_CLOUD_SYNC.ensureGenesisTitleInCatalog === "function") {
+          window.SLIME_CLOUD_SYNC.ensureGenesisTitleInCatalog();
+        }
         const fallback = {
           playerId: generatePlayerId(),
           nickname: "冒險者",
@@ -1016,13 +1007,21 @@
           const mergedEquipped = {
             ...fallback.equipped,
             ...(p.equipped || {}),
+            ...(p.skinId ? { body: p.skinId } : {}),
+            ...(shop && shop.skinId ? { body: shop.skinId } : {}),
             ...(shop && shop.equipped ? shop.equipped : {})
           };
+          const nick = (shop && typeof shop.nickname === "string" && shop.nickname.trim())
+            ? shop.nickname.trim().slice(0, 16)
+            : (typeof p.nickname === "string" && p.nickname.trim() ? p.nickname.trim().slice(0, 16) : "冒險者");
+          const titleId = (shop && shop.equippedTitle)
+            || p.equippedTitleId
+            || (shop && Array.isArray(shop.ownedTitles) && shop.ownedTitles.includes("genesis_pioneer") ? "genesis_pioneer" : "novice_bubble");
           return {
-            playerId: typeof p.playerId === "string" && p.playerId ? p.playerId : generatePlayerId(),
-            nickname: typeof p.nickname === "string" && p.nickname.trim() ? p.nickname.trim().slice(0, 16) : "冒險者",
+            playerId: (shop && shop.transferCode) || (typeof p.playerId === "string" && p.playerId ? p.playerId : generatePlayerId()),
+            nickname: nick,
             equipped: mergedEquipped,
-            equippedTitleId: (shop && shop.equippedTitle) || p.equippedTitleId || "novice_bubble",
+            equippedTitleId: titleId,
             soundOn: typeof p.soundOn === "boolean" ? p.soundOn : true
           };
         } catch (_) {
@@ -1078,8 +1077,11 @@
       }
 
       function getTitleName() {
+        if (window.SLIME_CLOUD_SYNC && typeof window.SLIME_CLOUD_SYNC.ensureGenesisTitleInCatalog === "function") {
+          window.SLIME_CLOUD_SYNC.ensureGenesisTitleInCatalog();
+        }
         const titles = window.GAME_CATALOG?.titles || {};
-        const found = titles[hub.equippedTitleId] || Object.values(titles)[0];
+        const found = titles[hub.equippedTitleId] || titles.novice_bubble || Object.values(titles)[0];
         return found ? found.name : "泡泡初心者";
       }
 
@@ -1172,11 +1174,13 @@
       const activeProps = [];
       let nextPropSpawnAt = performance.now() + 900;
 
+      let wanderTargetX = 0;
+
       function spawnArenaProp() {
         if (activeProps.length >= 3) return;
         const arenaRect = slimeArena.getBoundingClientRect();
-        const spanX = Math.max(55, Math.min(125, (arenaRect.width || 320) * 0.3));
-        const spanY = Math.max(24, Math.min(48, (arenaRect.height || 170) * 0.22));
+        const spanX = Math.max(85, Math.min(165, (arenaRect.width || 360) * 0.42));
+        const spanY = Math.max(36, Math.min(72, (arenaRect.height || 220) * 0.28));
         const type = Math.random() < 0.62 ? "spark" : "bolt";
         const px = (Math.random() * 2 - 1) * spanX;
         const py = (Math.random() * 2 - 1) * spanY;
@@ -1530,50 +1534,54 @@
         }
 
         const arenaRect = slimeArena.getBoundingClientRect();
-        const maxX = Math.max(46, arenaRect.width * 0.34);
-        const minY = -Math.max(36, arenaRect.height * 0.28);
-        const maxY = Math.max(20, arenaRect.height * 0.14);
+        const maxX = Math.max(92, (arenaRect.width || 360) * 0.43);
+        const minY = -Math.max(64, (arenaRect.height || 220) * 0.34);
+        const maxY = Math.max(36, (arenaRect.height || 220) * 0.24);
 
         if (!isDragging) {
           if (now >= nextAutoHopAt && now > shockedUntil) {
-            if (Math.abs(posX) > maxX * 0.55) {
+            if (Math.abs(posX) > maxX * 0.72) {
               autoHopDir = posX > 0 ? -1 : 1;
-            } else if (Math.random() < 0.45) {
+            } else if (Math.random() < 0.55) {
               autoHopDir *= -1;
             }
-            velY = -(4.4 + Math.random() * 1.8);
-            velX = autoHopDir * (1.5 + Math.random() * 1.6);
-            impulseSquash(0.84, 1.18);
-            nextAutoHopAt = now + 1350 + Math.random() * 1100;
+            wanderTargetX = autoHopDir * (maxX * (0.35 + Math.random() * 0.55));
+            const dxToTarget = wanderTargetX - posX;
+            const hopHeight = 2.4 + Math.random() * 1.4;
+            velY = -hopHeight;
+            velX = Math.max(-1.65, Math.min(1.65, dxToTarget * 0.024));
+            impulseSquash(0.9, 1.1);
+            nextAutoHopAt = now + 2800 + Math.random() * 1800;
           }
 
-          const springK = 0.032;
-          const damping = 0.91;
-          const floatTargetY = Math.sin(idlePhase) * 3.0;
+          const gravity = 0.14;
+          const damping = 0.945;
+          const idleBobY = Math.sin(idlePhase * 0.65) * 1.6;
 
-          const ax = -posX * springK;
-          const ay = (floatTargetY - posY) * springK + 0.27;
-
-          velX = (velX + ax * dt) * Math.pow(damping, dt);
-          velY = (velY + ay * dt) * Math.pow(damping, dt);
+          velX = velX * Math.pow(damping, dt);
+          velY = (velY + gravity * dt) * Math.pow(0.97, dt);
 
           posX += velX * dt;
           posY += velY * dt;
 
-          if (posX > maxX) { posX = maxX; velX = -Math.abs(velX) * 0.65; impulseSquash(0.82, 1.18); }
-          if (posX < -maxX) { posX = -maxX; velX = Math.abs(velX) * 0.65; impulseSquash(0.82, 1.18); }
+          if (posY >= maxY && Math.abs(velY) < 0.35) {
+            posY += (maxY + idleBobY - posY) * Math.min(1, 0.12 * dt);
+          }
+
+          if (posX > maxX) { posX = maxX; velX = -Math.abs(velX) * 0.45; autoHopDir = -1; impulseSquash(0.88, 1.1); }
+          if (posX < -maxX) { posX = -maxX; velX = Math.abs(velX) * 0.45; autoHopDir = 1; impulseSquash(0.88, 1.1); }
 
           if (posY > maxY) {
             posY = maxY;
-            if (Math.abs(velY) > 1.4) {
-              impulseSquash(1.18, 0.82);
+            if (Math.abs(velY) > 1.1) {
+              impulseSquash(1.12, 0.88);
             }
-            velY = -Math.abs(velY) * 0.56;
+            velY = -Math.abs(velY) * 0.32;
           }
-          if (posY < minY) { posY = minY; velY = Math.abs(velY) * 0.5; }
+          if (posY < minY) { posY = minY; velY = Math.abs(velY) * 0.35; }
         } else {
-          posX = Math.max(-maxX * 1.15, Math.min(maxX * 1.15, posX));
-          posY = Math.max(minY * 1.15, Math.min(maxY * 1.15, posY));
+          posX = Math.max(-maxX * 1.12, Math.min(maxX * 1.12, posX));
+          posY = Math.max(minY * 1.12, Math.min(maxY * 1.12, posY));
         }
 
         checkPropCollisions(now);
