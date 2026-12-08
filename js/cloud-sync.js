@@ -6,6 +6,10 @@
   const UNIFIED_SAVE_KEY = "SLIME_GAME_SAVE_V1";
   const TRANSFER_CODE_KEY = "SLIME_TRANSFER_CODE";
   const HUB_KEY = "slime_math_hub_v2";
+  const BUBBLE_KEY = "quadratic_bubble_v1";
+  const BUBBLE_LEGACY_KEY = "bubble_slime_adventure_v1";
+
+  const LIVE_CODE_REGEX = /^LIVE-[A-Z0-9]{6}$/;
 
   const LEGACY_BODY_MAP = {
     aqua: "slime_classic",
@@ -14,6 +18,74 @@
     slime_grape: "slime_nebula",
     purple: "slime_nebula"
   };
+
+  function isLiveTransferCode(code) {
+    return typeof code === "string" && LIVE_CODE_REGEX.test(code.trim().toUpperCase());
+  }
+
+  function purgeLegacyBetaDataIfNeeded() {
+    let hasLegacySave = false;
+
+    try {
+      const directCode = (localStorage.getItem(TRANSFER_CODE_KEY) || "").trim().toUpperCase();
+      if (directCode && !isLiveTransferCode(directCode)) {
+        hasLegacySave = true;
+      }
+    } catch (_) {}
+
+    try {
+      const rawUnified = localStorage.getItem(UNIFIED_SAVE_KEY);
+      if (rawUnified) {
+        const u = JSON.parse(rawUnified);
+        const uCode = u && u.transferCode ? String(u.transferCode).trim().toUpperCase() : "";
+        const hasOldProgress = Boolean(
+          uCode ||
+          (typeof u.coins === "number" && u.coins > 0) ||
+          (u.stageRecords && Object.keys(u.stageRecords).length > 0) ||
+          (u.playerStats && (
+            Number(u.playerStats.totalScore || 0) > 0 ||
+            Number(u.playerStats.totalCoinsEarned || 0) > 0 ||
+            Number(u.playerStats.totalCorrect || 0) > 0
+          ))
+        );
+        if ((uCode && !isLiveTransferCode(uCode)) || hasOldProgress) {
+          hasLegacySave = true;
+        }
+      }
+    } catch (_) {}
+
+    try {
+      const rawHub = localStorage.getItem(HUB_KEY);
+      if (rawHub) {
+        const h = JSON.parse(rawHub);
+        const hCode = String((h && (h.transferCode || h.playerId)) || "").trim().toUpperCase();
+        const hasOldHubProgress = Boolean(
+          h && (
+            h.created ||
+            hCode ||
+            (typeof h.coins === "number" && h.coins > 0) ||
+            (typeof h.score === "number" && h.score > 0) ||
+            (typeof h.bestStage === "number" && h.bestStage > 1)
+          )
+        );
+        if ((hCode && !isLiveTransferCode(hCode)) || hasOldHubProgress) {
+          hasLegacySave = true;
+        }
+      }
+    } catch (_) {}
+
+    if (!hasLegacySave) return false;
+
+    [UNIFIED_SAVE_KEY, TRANSFER_CODE_KEY, HUB_KEY, BUBBLE_KEY, BUBBLE_LEGACY_KEY].forEach((key) => {
+      try {
+        localStorage.removeItem(key);
+      } catch (_) {}
+    });
+    return true;
+  }
+
+  // 啟動時先檢查並清除舊 Beta 本機存檔，避免舊資料污染正式開服
+  purgeLegacyBetaDataIfNeeded();
 
   function normalizeBodyId(raw) {
     if (!raw) return "slime_classic";
@@ -58,12 +130,14 @@
   function getTransferCode() {
     try {
       const direct = localStorage.getItem(TRANSFER_CODE_KEY);
-      if (direct && direct.trim()) return direct.trim().toUpperCase();
+      if (direct && isLiveTransferCode(direct)) return direct.trim().toUpperCase();
 
       const rawSave = localStorage.getItem(UNIFIED_SAVE_KEY);
       if (rawSave) {
         const parsed = JSON.parse(rawSave);
-        if (parsed && parsed.transferCode) return String(parsed.transferCode).trim().toUpperCase();
+        if (parsed && parsed.transferCode && isLiveTransferCode(parsed.transferCode)) {
+          return String(parsed.transferCode).trim().toUpperCase();
+        }
       }
     } catch (e) {}
     return "";
@@ -71,6 +145,9 @@
 
   function setTransferCode(code) {
     const clean = String(code || "").trim().toUpperCase();
+    if (clean && !isLiveTransferCode(clean)) {
+      return "";
+    }
     try {
       if (clean) {
         localStorage.setItem(TRANSFER_CODE_KEY, clean);
@@ -141,6 +218,9 @@
       const raw = localStorage.getItem(UNIFIED_SAVE_KEY);
       if (!raw) return fallback;
       const parsed = JSON.parse(raw);
+      const validCode = parsed && parsed.transferCode && isLiveTransferCode(parsed.transferCode)
+        ? String(parsed.transferCode).trim().toUpperCase()
+        : fallback.transferCode;
       const activeBody = normalizeBodyId(
         (parsed.equipped && parsed.equipped.body) || parsed.skinId || "slime_classic"
       );
@@ -152,7 +232,7 @@
       return {
         ...fallback,
         ...parsed,
-        transferCode: parsed.transferCode || fallback.transferCode,
+        transferCode: validCode,
         skinId: activeBody,
         lastRenameMonth: parsed.lastRenameMonth || "",
         ownedCosmetics: {
@@ -201,6 +281,9 @@
           activeBody
         );
 
+    const candidateCode = String((saveData && saveData.transferCode) || prev.transferCode || getTransferCode() || "").trim().toUpperCase();
+    const safeCode = isLiveTransferCode(candidateCode) ? candidateCode : "";
+
     const normalized = {
       ...prev,
       ...saveData,
@@ -216,14 +299,16 @@
         body: activeBody
       },
       lastRenameMonth: mergedMonth,
-      transferCode: (saveData && saveData.transferCode) || prev.transferCode || getTransferCode(),
+      transferCode: safeCode,
       pendingCloudSync: Boolean(markPendingCloud),
       updatedAt: new Date().toISOString()
     };
     try {
       localStorage.setItem(UNIFIED_SAVE_KEY, JSON.stringify(normalized));
-      if (normalized.transferCode) {
+      if (normalized.transferCode && isLiveTransferCode(normalized.transferCode)) {
         localStorage.setItem(TRANSFER_CODE_KEY, normalized.transferCode);
+      } else {
+        localStorage.removeItem(TRANSFER_CODE_KEY);
       }
       const rawHub = localStorage.getItem(HUB_KEY);
       if (rawHub) {
@@ -296,7 +381,7 @@
 
   function buildStageRecordRows(saveData, gameId = "game1") {
     const code = (saveData.transferCode || getTransferCode() || "").trim().toUpperCase();
-    if (!code) return [];
+    if (!code || !isLiveTransferCode(code)) return [];
 
     const rows = [];
     const records = saveData.stageRecords || {};
@@ -379,8 +464,8 @@
       }
     };
 
-    if (!merged.transferCode) {
-      return { ok: false, reason: "NO_TRANSFER_CODE", message: "尚未設定引繼碼" };
+    if (!merged.transferCode || !isLiveTransferCode(merged.transferCode)) {
+      return { ok: false, reason: "INVALID_OR_NO_TRANSFER_CODE", message: "尚未設定有效的 LIVE-XXXXXX 引繼碼" };
     }
 
     const playerPayload = buildPlayerRowPayload(merged);
@@ -410,8 +495,8 @@
     const merged = saveDataInput ? { ...saveData, ...saveDataInput } : saveData;
     const code = (merged.transferCode || getTransferCode() || "").trim().toUpperCase();
 
-    if (!code) {
-      return { ok: false, reason: "NO_TRANSFER_CODE", message: "尚未設定引繼碼，先存於本機" };
+    if (!code || !isLiveTransferCode(code)) {
+      return { ok: false, reason: "INVALID_OR_NO_TRANSFER_CODE", message: "尚未設定有效的 LIVE-XXXXXX 引繼碼，先存於本機" };
     }
 
     try {
@@ -462,7 +547,7 @@
 
   async function fetchPlayerFromSupabase(transferCode) {
     const code = String(transferCode || getTransferCode() || "").trim().toUpperCase();
-    if (!code) return null;
+    if (!code || !isLiveTransferCode(code)) return null;
 
     try {
       const url = `${SUPABASE_URL}/rest/v1/players?transfer_code=eq.${encodeURIComponent(code)}&select=*`;
@@ -526,6 +611,8 @@
     SUPABASE_KEY,
     UNIFIED_SAVE_KEY,
     TRANSFER_CODE_KEY,
+    isLiveTransferCode,
+    purgeLegacyBetaDataIfNeeded,
     getCurrentWeekKey,
     getCurrentMonthKey,
     compareMonthKey,
