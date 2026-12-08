@@ -1668,7 +1668,8 @@
     }
 
     (function init() {
-      const purgedLegacy = purgeLegacyBetaLocalDataIfNeeded();
+      // 已依需求停用自動清除舊測試紀錄，恢復原本不會自動清除的狀態
+      const purgedLegacy = false;
       renderStarterCardsFromCatalog();
 
       const badge = document.getElementById("cloudBadge");
