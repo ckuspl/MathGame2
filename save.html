@@ -609,7 +609,7 @@
           <div class="preview-hint" id="previewSkinLabel">初始夥伴：經典史萊姆</div>
         </div>
 
-        <!-- 從 catalog.js 的 cosmetics.body 挑選 3 款作為初始免費夥伴 -->
+        <!-- 從 catalog.js 的 cosmetics.body 挑選 3 款作為初始免費夥伴（只獲得選中的那 1 款） -->
         <div class="skin-grid" id="starterSkinGrid">
           <div class="skin-card active" data-skin="slime_classic" onclick="selectInitialSkin('slime_classic')">
             <div class="skin-dot" style="background: linear-gradient(155deg, #e0f2fe 0%, #38bdf8 55%, #0284c7 100%);"></div>
@@ -632,7 +632,7 @@
           <input type="text" class="field-input" id="nickInput" maxlength="16" placeholder="輸入座號＋暱稱（例：08號_小傑）" />
           <button type="button" class="dice-btn" id="diceNameBtn" onclick="rollRandomNickname()" title="隨機產生趣味代號">🎲</button>
         </div>
-        <div class="helper-text" id="createHelperText">建立完成時可免費獲得所選史萊姆外觀，並自動產生專屬引繼碼同步至雲端。</div>
+        <div class="helper-text" id="createHelperText">建立完成時只會免費獲得你所選的 1 款史萊姆外觀，並自動產生專屬引繼碼同步至雲端。</div>
 
         <button type="button" class="primary-cta" id="createSubmitBtn" onclick="createAndSyncCharacter()">✨ 完成建立並寫入雲端</button>
 
@@ -740,7 +740,6 @@
       slime_caramel: { trait: "溫暖守護型", emoji: "🍮" }
     };
 
-    // 相容舊版殘留的自訂鍵名
     const LEGACY_BODY_ID_MAP = {
       aqua: "slime_classic",
       mint: "slime_mint",
@@ -943,19 +942,21 @@
 
       localStorage.setItem(STORAGE_KEYS.transferCode, code);
 
-      // 合併已擁有的 body 皮膚清單，確保一開始免費獲得所選的 1 款（與既有的解鎖皮膚）
+      // 新建角色時只放選中的那 1 款，不自動塞入未選的預設皮膚；既有存檔則保留已擁有＋雲端解鎖
       const catalog = getBodyCatalog();
-      const rawPrevBody = Array.isArray(prevUnified.ownedCosmetics && prevUnified.ownedCosmetics.body)
-        ? prevUnified.ownedCosmetics.body
-        : [];
       const ownedBodyList = [];
 
-      rawPrevBody.forEach((item) => {
-        const nid = normalizeBodyId(item);
-        if (catalog[nid] && !ownedBodyList.includes(nid)) {
-          ownedBodyList.push(nid);
-        }
-      });
+      if (!nextData.isNewCharacter) {
+        const rawPrevBody = Array.isArray(prevUnified.ownedCosmetics && prevUnified.ownedCosmetics.body)
+          ? prevUnified.ownedCosmetics.body
+          : [];
+        rawPrevBody.forEach((item) => {
+          const nid = normalizeBodyId(item);
+          if (catalog[nid] && !ownedBodyList.includes(nid)) {
+            ownedBodyList.push(nid);
+          }
+        });
+      }
 
       if (Array.isArray(nextData.unlockedSkins)) {
         nextData.unlockedSkins.forEach((item) => {
@@ -967,11 +968,11 @@
         });
       }
 
-      if (!ownedBodyList.includes(bodyId)) {
+      if (nextData.isNewCharacter) {
+        ownedBodyList.length = 0;
         ownedBodyList.push(bodyId);
-      }
-      if (ownedBodyList.length === 0) {
-        ownedBodyList.push("slime_classic");
+      } else if (!ownedBodyList.includes(bodyId)) {
+        ownedBodyList.push(bodyId);
       }
 
       const nextHub = {
@@ -1019,7 +1020,7 @@
       };
 
       if (window.SLIME_CLOUD_SYNC && typeof window.SLIME_CLOUD_SYNC.saveUnifiedSave === "function") {
-        window.SLIME_CLOUD_SYNC.saveUnifiedSave(nextUnified, false);
+        window.SLIME_CLOUD_SYNC.saveUnifiedSave(nextUnified, false, Boolean(nextData.isNewCharacter));
       } else {
         localStorage.setItem(STORAGE_KEYS.unified, JSON.stringify(nextUnified));
       }
@@ -1142,7 +1143,7 @@
           submitBtn.textContent = "✨ 完成建立並寫入雲端";
         }
         if (helperEl) {
-          helperEl.textContent = "建立完成時可免費獲得所選史萊姆外觀，並自動產生專屬引繼碼同步至雲端。";
+          helperEl.textContent = "建立完成時只會免費獲得你所選的 1 款史萊姆外觀，並自動產生專屬引繼碼同步至雲端。";
         }
         return;
       }
@@ -1331,6 +1332,7 @@
         transferCode: code,
         nickname,
         bodyId: chosenBodyId,
+        isNewCharacter: true,
         coins: Math.max(0, Number(bubble.coins || 0)),
         score: bubble.score,
         bestStage: bubble.bestStage
