@@ -40,6 +40,7 @@
     .app-shell {
       width: 100%;
       max-width: 520px;
+      height: 100dvh;
       min-height: 100dvh;
       background:
         radial-gradient(circle at 50% 18%, rgba(56, 189, 248, 0.24) 0%, transparent 46%),
@@ -48,7 +49,7 @@
       display: flex;
       flex-direction: column;
       position: relative;
-      overflow-x: hidden;
+      overflow: hidden;
       box-shadow: 0 0 60px rgba(0, 0, 0, 0.85);
     }
 
@@ -138,9 +139,10 @@
     .stage-zone {
       position: relative;
       z-index: 2;
-      padding: 10px 12px 6px;
+      flex: 0 0 auto;
+      padding: 8px 12px 6px;
       display: grid;
-      grid-template-columns: 48px 1fr;
+      grid-template-columns: 48px minmax(0, 1fr);
       gap: 8px;
       align-items: stretch;
     }
@@ -185,7 +187,7 @@
 
     .stage-box {
       position: relative;
-      height: 214px;
+      height: 204px;
       border-radius: 18px;
       background:
         radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.24) 0%, rgba(168, 85, 247, 0.14) 50%, rgba(9, 13, 31, 0.9) 100%);
@@ -251,15 +253,17 @@
     .wardrobe-zone {
       position: relative;
       z-index: 2;
-      margin: 4px 12px 6px;
+      flex: 0 0 auto;
+      margin: 2px 12px 6px;
       background: var(--panel-glass);
       backdrop-filter: blur(12px);
       border: 1.5px solid var(--line-glow);
       border-radius: 18px;
-      padding: 8px 10px 10px;
+      padding: 8px 10px 8px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
+      min-width: 0;
     }
 
     .category-bar {
@@ -292,8 +296,10 @@
     .owned-strip {
       display: flex;
       gap: 7px;
+      height: 68px;
       overflow-x: auto;
-      padding-bottom: 2px;
+      overflow-y: hidden;
+      padding-bottom: 0;
       scrollbar-width: none;
     }
 
@@ -336,16 +342,19 @@
     .shop-zone {
       position: relative;
       z-index: 2;
-      flex: 1;
-      margin: 2px 12px 16px;
+      flex: 1 1 auto;
+      min-height: 162px;
+      margin: 2px 12px 12px;
       background: var(--panel-glass);
       backdrop-filter: blur(12px);
       border: 1.5px solid var(--line-glow);
       border-radius: 18px;
-      padding: 10px;
+      padding: 9px 10px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
+      min-width: 0;
+      overflow: hidden;
     }
 
     .shop-header-icons {
@@ -359,23 +368,37 @@
     }
 
     .shop-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      flex: 1 1 auto;
+      display: flex;
+      flex-wrap: nowrap;
       gap: 8px;
-      min-height: 136px;
-      align-content: start;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      align-items: stretch;
+      scrollbar-width: none;
+    }
+
+    .shop-grid::-webkit-scrollbar {
+      display: none;
     }
 
     .shop-card {
+      flex: 0 0 calc((100% - 16px) / 3);
+      min-width: calc((100% - 16px) / 3);
+      max-width: calc((100% - 16px) / 3);
+      scroll-snap-align: start;
       position: relative;
       border: 1.5px solid rgba(125, 211, 252, 0.26);
       border-radius: 15px;
-      padding: 7px;
+      padding: 6px;
       background: linear-gradient(165deg, rgba(25, 36, 82, 0.94) 0%, rgba(12, 18, 44, 0.96) 100%);
       display: flex;
       flex-direction: column;
+      justify-content: space-between;
       align-items: center;
       gap: 6px;
+      overflow: hidden;
     }
 
     .shop-card.previewing {
@@ -384,8 +407,10 @@
     }
 
     .shop-thumb {
+      position: relative;
       width: 100%;
-      height: 82px;
+      flex: 1 1 auto;
+      min-height: 76px;
       border-radius: 11px;
       background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.22) 0%, rgba(9, 13, 31, 0.9) 100%);
       border: 1px dashed rgba(125, 211, 252, 0.3);
@@ -438,8 +463,9 @@
     }
 
     .empty-icon {
-      grid-column: 1 / -1;
-      height: 128px;
+      width: 100%;
+      height: 100%;
+      min-height: 112px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -820,8 +846,12 @@
           window.renderSlimeStage(targetEl, previewState);
           const root = targetEl.querySelector(".slime-stage-root");
           if (root) {
-            root.style.transform = `scale(${scale})`;
+            root.style.position = "absolute";
+            root.style.left = "50%";
+            root.style.top = "50%";
+            root.style.transform = `translate(-50%, -50%) scale(${scale})`;
             root.style.transformOrigin = "center center";
+            root.style.pointerEvents = "none";
           }
         } else {
           const cat = CATEGORIES.find((c) => c.key === slot);
