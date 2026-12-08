@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>解壓因式泡泡｜一元二次五關試煉 - 史萊姆冒險基地</title>
+  <script src="./js/cloud-sync.js"></script>
   <style>
     :root {
       --bg-deep: #070b19;
@@ -217,6 +218,12 @@
     .player-info-text strong {
       color: #fff;
       font-size: 0.95rem;
+    }
+
+    .sync-status-line {
+      font-size: 0.76rem;
+      color: var(--teal-glow);
+      margin-top: 2px;
     }
 
     .stages-list {
@@ -702,6 +709,7 @@
           <div class="player-info-text">
             <div>冒險者：<strong id="playerNameDisplay">冒險者</strong></div>
             <div>最高通關：第 <strong id="bestStageDisplay">0</strong> / 5 關 ・ 點擊關卡開始戳泡泡！</div>
+            <div id="cloudSyncStatus" class="sync-status-line">☁️ 等待同步引繼碼</div>
           </div>
         </div>
       </div>
@@ -764,6 +772,7 @@
   </main>
 
   <script>
+    const GAME_ID = "game1";
     const UNIFIED_SAVE_KEY = "SLIME_GAME_SAVE_V1";
     const HUB_KEY = "slime_math_hub_v2";
     const GAME_KEY = "quadratic_bubble_v1";
@@ -808,6 +817,7 @@
     let hubState = { nickname: "冒險者", equippedSkin: "aqua", soundOn: true };
 
     let unifiedSave = {
+      transferCode: "",
       coins: 0,
       ownedCosmetics: { body: ["slime_classic"] },
       equipped: { body: "slime_classic" },
@@ -840,6 +850,52 @@
         stats.weeklyScore = 0;
         stats.weeklyCoinsEarned = 0;
         stats.weeklyClears = 0;
+      }
+    }
+
+    function setSyncStatusText(msg) {
+      const el = document.getElementById("cloudSyncStatus");
+      if (el) el.textContent = msg;
+    }
+
+    async function pullCloudPlayerIfAvailable() {
+      if (!window.SLIME_CLOUD_SYNC) return;
+      const code = window.SLIME_CLOUD_SYNC.getTransferCode();
+      if (code) unifiedSave.transferCode = code;
+      if (!code) {
+        setSyncStatusText("☁️ 尚未綁定引繼碼（先存本機）");
+        return;
+      }
+      setSyncStatusText(`☁️ 引繼碼：${code}（同步中...）`);
+      const cloudPlayer = await window.SLIME_CLOUD_SYNC.fetchPlayerFromSupabase(code);
+      if (cloudPlayer && !unifiedSave.pendingCloudSync) {
+        unifiedSave.coins = Number(cloudPlayer.coins ?? unifiedSave.coins ?? 0);
+        unifiedSave.playerStats.totalScore = Math.max(
+          Number(unifiedSave.playerStats.totalScore || 0),
+          Number(cloudPlayer.total_score || 0)
+        );
+        unifiedSave.playerStats.weeklyScore = Math.max(
+          Number(unifiedSave.playerStats.weeklyScore || 0),
+          Number(cloudPlayer.weekly_score || 0)
+        );
+        unifiedSave.playerStats.totalCoinsEarned = Math.max(
+          Number(unifiedSave.playerStats.totalCoinsEarned || 0),
+          Number(cloudPlayer.total_coins_earned || 0)
+        );
+        if (cloudPlayer.nickname) {
+          unifiedSave.nickname = cloudPlayer.nickname;
+          hubState.nickname = cloudPlayer.nickname;
+        }
+        if (cloudPlayer.equipped_title) unifiedSave.equippedTitle = cloudPlayer.equipped_title;
+        if (Array.isArray(cloudPlayer.unlocked_titles)) unifiedSave.ownedTitles = cloudPlayer.unlocked_titles;
+        unifiedSave.quadraticBubble.bestStage = Math.max(
+          Number(unifiedSave.quadraticBubble.bestStage || 0),
+          Number(cloudPlayer.best_stage || 0)
+        );
+        saveAllData(false);
+        setSyncStatusText(`☁️ 已連線雲端（引繼碼：${code}）`);
+      } else {
+        setSyncStatusText(`☁️ 引繼碼：${code}（本機已就緒）`);
       }
     }
 
@@ -885,6 +941,10 @@
             new Set([...(unifiedSave.quadraticBubble.clearedStages || []), ...oldCleared])
           );
         }
+        if (window.SLIME_CLOUD_SYNC) {
+          const code = window.SLIME_CLOUD_SYNC.getTransferCode();
+          if (code) unifiedSave.transferCode = code;
+        }
         syncWeeklyStats(unifiedSave.playerStats);
       } catch (e) {}
     }
@@ -904,6 +964,19 @@
         localStorage.setItem(COMPAT_KEY, compatPayload);
       } catch (e) {}
       updateHudUI();
+    }
+
+    async function syncSaveToCloudNow() {
+      if (!window.SLIME_CLOUD_SYNC) return;
+      const res = await window.SLIME_CLOUD_SYNC.syncToSupabase(unifiedSave, GAME_ID);
+      if (res && res.ok) {
+        unifiedSave.pendingCloudSync = false;
+        setSyncStatusText(`☁️ 已同步至雲端（${res.transferCode}）`);
+      } else if (res && res.reason === "NO_TRANSFER_CODE") {
+        setSyncStatusText("☁️ 尚未設定引繼碼（已存本機）");
+      } else {
+        setSyncStatusText("⚠️ 雲端暫時未同步（已存本機）");
+      }
     }
 
     function renderSlimeSVG(skinKey) {
@@ -1271,7 +1344,7 @@
       }
     }
 
-    function finishStage(isVictory, customMsg = "") {
+    async function finishStage(isVictory, customMsg = "") {
       stopTimersAndAnim();
       const config = STAGES_CONFIG.find(s => s.id === currentSession.stageId);
       const elapsedSec = Math.max(0.1, Number(((performance.now() - currentSession.startedAtMs) / 1000).toFixed(1)));
@@ -1279,8 +1352,9 @@
       const stageKey = config.stageKey;
 
       const prevRec = unifiedSave.stageRecords[stageKey] || {
-        stageId: stageKey, stageNumber: config.id, cleared: false, clearCount: 0,
-        bestClearTimeSec: null, anyClearTimeSec: null, bestMistakes: null,
+        stageId: stageKey, gameId: GAME_ID, stageNumber: config.id,
+        cleared: false, clearCount: 0, bestClearTimeSec: null,
+        anyClearTimeSec: null, bestMistakes: null, lastMistakes: 0,
         bestCombo: 0, bestScore: 0, totalCoinsEarned: 0, lastPlayedAt: null
       };
 
@@ -1302,6 +1376,8 @@
 
       if (currentSession.stageScore > (prevRec.bestScore || 0)) prevRec.bestScore = currentSession.stageScore;
       if (prevRec.bestMistakes === null || currentSession.mistakes < prevRec.bestMistakes) prevRec.bestMistakes = currentSession.mistakes;
+      prevRec.lastMistakes = currentSession.mistakes;
+      prevRec.gameId = GAME_ID;
       prevRec.lastPlayedAt = new Date().toISOString();
 
       let baseCoins = Math.floor(currentSession.stageScore * 0.2);
@@ -1369,6 +1445,7 @@
 
       renderStagesLobby();
       switchScreen("screenResult");
+      await syncSaveToCloudNow();
     }
 
     document.getElementById("btnSound").addEventListener("click", () => { hubState.soundOn = !hubState.soundOn; updateHudUI(); });
@@ -1384,6 +1461,7 @@
     loadAllData();
     updateHudUI();
     renderStagesLobby();
+    pullCloudPlayerIfAvailable();
   </script>
 </body>
 </html>
