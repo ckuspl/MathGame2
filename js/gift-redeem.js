@@ -8,7 +8,6 @@
     }
 
     const catalogCodes = window.GAME_CATALOG?.giftCodes || {};
-    // 支援大小寫不分或精準比對（若目錄 key 有中文或小寫也一併找得到）
     const matchedEntry = Object.entries(catalogCodes).find(
       ([k]) => k.toUpperCase() === code
     );
@@ -19,9 +18,10 @@
 
     const [, reward] = matchedEntry;
     const canonicalCode = reward.code || matchedEntry[0];
+    const isRepeatable = Boolean(reward.repeatable);
 
     saveData.redeemedCodes = Array.isArray(saveData.redeemedCodes) ? saveData.redeemedCodes : [];
-    if (saveData.redeemedCodes.includes(canonicalCode)) {
+    if (!isRepeatable && saveData.redeemedCodes.includes(canonicalCode)) {
       return { ok: false, message: `「${canonicalCode}」已經兌換過囉，不能重複領取。` };
     }
 
@@ -54,7 +54,9 @@
       });
     }
 
-    saveData.redeemedCodes.push(canonicalCode);
+    if (!isRepeatable && !saveData.redeemedCodes.includes(canonicalCode)) {
+      saveData.redeemedCodes.push(canonicalCode);
+    }
 
     const parts = [];
     if (gainedCoins > 0) parts.push(`+${gainedCoins} 🪙`);
