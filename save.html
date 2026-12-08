@@ -1537,7 +1537,76 @@
       } catch (_) {}
     }
 
+    const LEGACY_STORAGE_KEYS_TO_PURGE = [
+      STORAGE_KEYS.unified,
+      STORAGE_KEYS.transferCode,
+      STORAGE_KEYS.hub,
+      STORAGE_KEYS.bubble,
+      STORAGE_KEYS.bubbleLegacy
+    ];
+
+    function purgeLegacyBetaLocalDataIfNeeded() {
+      let hasLegacySave = false;
+      try {
+        const directCode = (localStorage.getItem(STORAGE_KEYS.transferCode) || "").trim().toUpperCase();
+        if (directCode && !isValidTransferCode(directCode)) {
+          hasLegacySave = true;
+        }
+      } catch (_) {}
+
+      try {
+        const rawUnified = localStorage.getItem(STORAGE_KEYS.unified);
+        if (rawUnified) {
+          const u = JSON.parse(rawUnified);
+          const uCode = u && u.transferCode ? String(u.transferCode).trim().toUpperCase() : "";
+          const hasOldProgress = Boolean(
+            uCode ||
+            (typeof u.coins === "number" && u.coins > 0) ||
+            (u.stageRecords && Object.keys(u.stageRecords).length > 0) ||
+            (u.playerStats && (
+              Number(u.playerStats.totalScore || 0) > 0 ||
+              Number(u.playerStats.totalCoinsEarned || 0) > 0 ||
+              Number(u.playerStats.totalCorrect || 0) > 0
+            ))
+          );
+          if ((uCode && !isValidTransferCode(uCode)) || hasOldProgress) {
+            hasLegacySave = true;
+          }
+        }
+      } catch (_) {}
+
+      try {
+        const rawHub = localStorage.getItem(STORAGE_KEYS.hub);
+        if (rawHub) {
+          const h = JSON.parse(rawHub);
+          const hCode = String((h && (h.transferCode || h.playerId)) || "").trim().toUpperCase();
+          const hasOldHubProgress = Boolean(
+            h && (
+              h.created ||
+              hCode ||
+              (typeof h.coins === "number" && h.coins > 0) ||
+              (typeof h.score === "number" && h.score > 0) ||
+              (typeof h.bestStage === "number" && h.bestStage > 1)
+            )
+          );
+          if ((hCode && !isValidTransferCode(hCode)) || hasOldHubProgress) {
+            hasLegacySave = true;
+          }
+        }
+      } catch (_) {}
+
+      if (!hasLegacySave) return false;
+
+      LEGACY_STORAGE_KEYS_TO_PURGE.forEach((key) => {
+        try {
+          localStorage.removeItem(key);
+        } catch (_) {}
+      });
+      return true;
+    }
+
     (function init() {
+      const purgedLegacy = purgeLegacyBetaLocalDataIfNeeded();
       renderStarterCardsFromCatalog();
 
       const badge = document.getElementById("cloudBadge");
@@ -1560,7 +1629,11 @@
 
       refreshPassport();
       refreshRenameUI();
-      hydrateFromCloudOnStart();
+      if (purgedLegacy) {
+        showStatus("createStatus", "ok", "已偵測到舊測試版本機紀錄並自動清除，請重新建立正式開服角色（將產生 <strong>LIVE-XXXXXX</strong> 引繼碼）。");
+      } else {
+        hydrateFromCloudOnStart();
+      }
     })();
   </script>
 </body>
