@@ -709,6 +709,7 @@
     </main>
   </div>
 
+  <script src="./js/catalog.js"></script>
   <script src="./js/cloud-sync.js"></script>
   <script>
     const SUPABASE_CONFIG = {
@@ -726,11 +727,48 @@
 
     const RENAME_COST = 200;
 
+    // 統一對齊大廳與商店使用的造型 ID 與外觀設定
     const SKINS = {
-      aqua: { id: "aqua", name: "晴空水滴", emoji: "🫧", bg: "linear-gradient(155deg, #bae6fd 0%, #38bdf8 55%, #0369a1 100%)" },
-      mint: { id: "mint", name: "薄荷果凍", emoji: "🍃", bg: "linear-gradient(155deg, #a7f3d0 0%, #10b981 55%, #047857 100%)" },
-      berry: { id: "berry", name: "葡萄星雲", emoji: "🍇", bg: "linear-gradient(155deg, #e9d5ff 0%, #a855f7 55%, #581c87 100%)" },
-      royal: { id: "royal", name: "黃金皇冠王", emoji: "👑", bg: "linear-gradient(155deg, #fef08a 0%, #f59e0b 55%, #b45309 100%)" }
+      aqua: {
+        id: "aqua",
+        cosmeticId: "slime_classic",
+        name: "晴空水滴",
+        emoji: "🫧",
+        bg: "linear-gradient(155deg, #bae6fd 0%, #38bdf8 55%, #0369a1 100%)"
+      },
+      mint: {
+        id: "mint",
+        cosmeticId: "slime_mint",
+        name: "薄荷果凍",
+        emoji: "🍃",
+        bg: "linear-gradient(155deg, #a7f3d0 0%, #10b981 55%, #047857 100%)"
+      },
+      berry: {
+        id: "berry",
+        cosmeticId: "slime_grape",
+        name: "葡萄星雲",
+        emoji: "🍇",
+        bg: "linear-gradient(155deg, #e9d5ff 0%, #a855f7 55%, #581c87 100%)"
+      },
+      royal: {
+        id: "royal",
+        cosmeticId: "slime_royal",
+        name: "黃金皇冠王",
+        emoji: "👑",
+        bg: "linear-gradient(155deg, #fef08a 0%, #f59e0b 55%, #b45309 100%)"
+      }
+    };
+
+    const COSMETIC_TO_SKIN_KEY = {
+      slime_classic: "aqua",
+      aqua: "aqua",
+      slime_mint: "mint",
+      mint: "mint",
+      slime_grape: "berry",
+      berry: "berry",
+      purple: "berry",
+      slime_royal: "royal",
+      royal: "royal"
     };
 
     const RANDOM_NAMES = [
@@ -741,6 +779,14 @@
     let selectedSkinId = "aqua";
     let sbClient = null;
     let paidRenameConfirmedStep = false;
+
+    function resolveSkinKey(raw) {
+      if (!raw) return "aqua";
+      const k = String(raw).trim();
+      if (SKINS[k]) return k;
+      if (COSMETIC_TO_SKIN_KEY[k]) return COSMETIC_TO_SKIN_KEY[k];
+      return "aqua";
+    }
 
     function getCurrentMonthKey(d = new Date()) {
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -791,6 +837,9 @@
     }
 
     function loadUnifiedSave() {
+      if (window.SLIME_CLOUD_SYNC && typeof window.SLIME_CLOUD_SYNC.loadUnifiedSave === "function") {
+        return window.SLIME_CLOUD_SYNC.loadUnifiedSave();
+      }
       try {
         const raw = localStorage.getItem(STORAGE_KEYS.unified);
         if (!raw) return null;
@@ -845,9 +894,21 @@
       const nowIso = new Date().toISOString();
       const prevUnified = loadUnifiedSave() || {};
       const prevHub = loadHubState() || {};
-      const code = String(nextData.transferCode || prevUnified.transferCode || prevHub.transferCode || prevHub.playerId || generateTransferCode()).trim().toUpperCase();
+      const code = String(
+        nextData.transferCode || prevUnified.transferCode || prevHub.transferCode || prevHub.playerId || generateTransferCode()
+      ).trim().toUpperCase();
       const nickname = String(nextData.nickname || prevUnified.nickname || prevHub.nickname || "冒險者").trim();
-      const skinId = nextData.skinId || prevUnified.skinId || prevHub.skinId || prevHub.equippedSkin || "aqua";
+      const skinKey = resolveSkinKey(
+        nextData.skinId ||
+        (prevUnified.equipped && prevUnified.equipped.body) ||
+        prevUnified.skinId ||
+        prevHub.skinId ||
+        prevHub.equippedSkin ||
+        "aqua"
+      );
+      const skinMeta = SKINS[skinKey] || SKINS.aqua;
+      const cosmeticId = nextData.cosmeticId || skinMeta.cosmeticId || "slime_classic";
+
       const coins = Math.max(0, Number(nextData.coins ?? prevUnified.coins ?? prevHub.coins ?? 0));
       const score = Math.max(0, Number(nextData.score ?? prevHub.score ?? 0));
       const bestStage = Math.max(1, Number(nextData.bestStage ?? prevHub.bestStage ?? 1));
@@ -855,8 +916,25 @@
 
       localStorage.setItem(STORAGE_KEYS.transferCode, code);
 
-      const unlockedSkins = Array.isArray(prevHub.unlockedSkins) ? [...prevHub.unlockedSkins] : [];
-      if (!unlockedSkins.includes(skinId)) unlockedSkins.push(skinId);
+      // 同時保留/合併已解鎖造型清單（包含 cosmeticId 與 skinKey，方便大廳與商店辨識）
+      const prevBodyList = Array.isArray(prevUnified.ownedCosmetics && prevUnified.ownedCosmetics.body)
+        ? [...prevUnified.ownedCosmetics.body]
+        : ["slime_classic"];
+      if (!prevBodyList.includes("slime_classic")) prevBodyList.unshift("slime_classic");
+      if (!prevBodyList.includes(cosmeticId)) prevBodyList.push(cosmeticId);
+
+      // 若外部傳入雲端 unlocked_skins 陣列，也合併進去
+      if (Array.isArray(nextData.unlockedSkins)) {
+        nextData.unlockedSkins.forEach((item) => {
+          if (item && item !== "none" && !prevBodyList.includes(item)) {
+            prevBodyList.push(item);
+          }
+        });
+      }
+
+      const unlockedSkinsHub = Array.isArray(prevHub.unlockedSkins) ? [...prevHub.unlockedSkins] : [];
+      if (!unlockedSkinsHub.includes(skinKey)) unlockedSkinsHub.push(skinKey);
+      if (!unlockedSkinsHub.includes(cosmeticId)) unlockedSkinsHub.push(cosmeticId);
 
       const nextHub = {
         ...prevHub,
@@ -864,9 +942,9 @@
         playerId: code,
         transferCode: code,
         nickname,
-        skinId,
-        equippedSkin: skinId,
-        unlockedSkins,
+        skinId: skinKey,
+        equippedSkin: cosmeticId,
+        unlockedSkins: unlockedSkinsHub,
         coins,
         score,
         bestStage,
@@ -880,18 +958,46 @@
         ...prevUnified,
         transferCode: code,
         nickname,
-        skinId,
+        skinId: skinKey,
+        ownedCosmetics: {
+          ...(prevUnified.ownedCosmetics || {}),
+          body: prevBodyList
+        },
+        equipped: {
+          ...(prevUnified.equipped || {}),
+          body: cosmeticId
+        },
         coins,
         lastRenameMonth,
         playerStats: {
           ...(prevUnified.playerStats || {}),
           totalScore: Math.max(Number((prevUnified.playerStats && prevUnified.playerStats.totalScore) || 0), score)
         },
+        quadraticBubble: {
+          ...(prevUnified.quadraticBubble || {}),
+          bestStage: Math.max(Number((prevUnified.quadraticBubble && prevUnified.quadraticBubble.bestStage) || 0), bestStage)
+        },
         updatedAt: nowIso
       };
-      localStorage.setItem(STORAGE_KEYS.unified, JSON.stringify(nextUnified));
 
-      return { code, nickname, skinId, coins, score, bestStage, lastRenameMonth, updatedAt: nowIso };
+      if (window.SLIME_CLOUD_SYNC && typeof window.SLIME_CLOUD_SYNC.saveUnifiedSave === "function") {
+        window.SLIME_CLOUD_SYNC.saveUnifiedSave(nextUnified, false);
+      } else {
+        localStorage.setItem(STORAGE_KEYS.unified, JSON.stringify(nextUnified));
+      }
+
+      return {
+        code,
+        nickname,
+        skinId: skinKey,
+        cosmeticId,
+        ownedBodyList: prevBodyList,
+        coins,
+        score,
+        bestStage,
+        lastRenameMonth,
+        updatedAt: nowIso
+      };
     }
 
     async function syncPlayerRowToCloud(recordObj) {
@@ -900,6 +1006,7 @@
           transferCode: recordObj.code,
           nickname: recordObj.nickname,
           skinId: recordObj.skinId,
+          cosmeticId: recordObj.cosmeticId,
           coins: recordObj.coins,
           score: recordObj.score,
           bestStage: recordObj.bestStage,
@@ -914,7 +1021,8 @@
       const payload = {
         transfer_code: recordObj.code,
         nickname: recordObj.nickname,
-        equipped_skin: recordObj.skinId,
+        equipped_skin: recordObj.cosmeticId || recordObj.skinId,
+        unlocked_skins: recordObj.ownedBodyList || [recordObj.cosmeticId || recordObj.skinId],
         coins: recordObj.coins,
         total_score: recordObj.score,
         best_stage: recordObj.bestStage,
@@ -938,15 +1046,17 @@
     }
 
     function selectInitialSkin(skinId) {
-      if (!SKINS[skinId]) return;
-      selectedSkinId = skinId;
+      const resolvedKey = resolveSkinKey(skinId);
+      const skinMeta = SKINS[resolvedKey] || SKINS.aqua;
+      selectedSkinId = resolvedKey;
+
       document.querySelectorAll(".skin-card").forEach((card) => {
-        card.classList.toggle("active", card.dataset.skin === skinId);
+        card.classList.toggle("active", card.dataset.skin === resolvedKey);
       });
       const bodyEl = document.getElementById("previewBody");
       const labelEl = document.getElementById("previewSkinLabel");
-      if (bodyEl) bodyEl.style.setProperty("--slime-bg", SKINS[skinId].bg);
-      if (labelEl) labelEl.textContent = `初始夥伴：${SKINS[skinId].name}`;
+      if (bodyEl) bodyEl.style.setProperty("--slime-bg", skinMeta.bg);
+      if (labelEl) labelEl.textContent = `初始夥伴：${skinMeta.name}`;
       refreshPassport();
     }
 
@@ -1122,7 +1232,7 @@
         const hub = loadHubState() || {};
         const score = Math.max(Number(hub.score || 0), Number((unified.playerStats && unified.playerStats.totalScore) || 0), bubble.score);
         const bestStage = Math.max(Number(hub.bestStage || 1), bubble.bestStage);
-        const skinId = (unified && unified.skinId) || (hub && (hub.skinId || hub.equippedSkin)) || selectedSkinId || "aqua";
+        const skinId = resolveSkinKey((unified && unified.equipped && unified.equipped.body) || (unified && unified.skinId) || (hub && (hub.skinId || hub.equippedSkin)) || selectedSkinId || "aqua");
         const nextCoins = currentCoins - RENAME_COST;
 
         const saved = persistAllLocalState({
@@ -1237,7 +1347,8 @@
           return;
         }
 
-        const skinId = SKINS[row.equipped_skin] ? row.equipped_skin : "aqua";
+        const skinId = resolveSkinKey(row.equipped_skin);
+        const cosmeticId = row.equipped_skin || (SKINS[skinId] && SKINS[skinId].cosmeticId) || "slime_classic";
         const localRenameMonth = getLastRenameMonth();
         const cloudRenameMonth = row.last_rename_month ? String(row.last_rename_month) : "";
         const mergedRenameMonth = compareMonthKey(localRenameMonth, cloudRenameMonth) >= 0 ? localRenameMonth : cloudRenameMonth;
@@ -1246,6 +1357,8 @@
           transferCode: code,
           nickname: row.nickname || "冒險者",
           skinId,
+          cosmeticId,
+          unlockedSkins: Array.isArray(row.unlocked_skins) ? row.unlocked_skins : [],
           coins: Number.isFinite(row.coins) ? row.coins : 0,
           score: Number.isFinite(row.total_score) ? row.total_score : 0,
           bestStage: Number.isFinite(row.best_stage) ? row.best_stage : 1,
@@ -1278,7 +1391,7 @@
       }
 
       const nickname = (unified.nickname || hub.nickname || document.getElementById("nickInput").value || "冒險者").trim();
-      const skinId = (unified.skinId || hub.skinId || hub.equippedSkin || selectedSkinId || "aqua");
+      const skinId = resolveSkinKey((unified.equipped && unified.equipped.body) || unified.skinId || hub.skinId || hub.equippedSkin || selectedSkinId || "aqua");
       const coins = getActiveCoins();
       const score = Math.max(Number(hub.score || 0), Number((unified.playerStats && unified.playerStats.totalScore) || 0), bubble.score);
       const bestStage = Math.max(Number(hub.bestStage || 1), bubble.bestStage);
@@ -1319,8 +1432,9 @@
       const bubble = readBubbleStats();
       const code = getActiveTransferCode();
       const nickname = unified.nickname || hub.nickname || "尚未設定";
-      const rawSkin = unified.skinId || hub.skinId || hub.equippedSkin || selectedSkinId;
-      const skinObj = SKINS[rawSkin] || SKINS.aqua;
+      const rawSkin = (unified.equipped && unified.equipped.body) || unified.skinId || hub.skinId || hub.equippedSkin || selectedSkinId;
+      const skinKey = resolveSkinKey(rawSkin);
+      const skinObj = SKINS[skinKey] || SKINS.aqua;
       const coins = getActiveCoins();
       const score = Math.max(Number(hub.score || 0), Number((unified.playerStats && unified.playerStats.totalScore) || 0), bubble.score);
       const bestStage = Math.max(Number(hub.bestStage || 1), bubble.bestStage);
@@ -1338,6 +1452,54 @@
       window.location.href = "./index.html";
     }
 
+    // 啟動時先嘗試從雲端拉最新 players 資料，與大廳／雲端保持一致
+    async function hydrateFromCloudOnStart() {
+      const code = getActiveTransferCode();
+      if (!code) return;
+      try {
+        let row = null;
+        if (window.SLIME_CLOUD_SYNC && typeof window.SLIME_CLOUD_SYNC.fetchPlayerFromSupabase === "function") {
+          row = await window.SLIME_CLOUD_SYNC.fetchPlayerFromSupabase(code);
+        }
+        if (!row) {
+          const client = getSupabaseClient();
+          if (client) {
+            const { data } = await client
+              .from("players")
+              .select("*")
+              .eq("transfer_code", code)
+              .maybeSingle();
+            row = data;
+          }
+        }
+        if (row) {
+          const skinKey = resolveSkinKey(row.equipped_skin);
+          const cosmeticId = row.equipped_skin || (SKINS[skinKey] && SKINS[skinKey].cosmeticId) || "slime_classic";
+          const mergedRenameMonth = compareMonthKey(getLastRenameMonth(), row.last_rename_month || "") >= 0
+            ? getLastRenameMonth()
+            : String(row.last_rename_month || "");
+
+          persistAllLocalState({
+            transferCode: code,
+            nickname: row.nickname || "冒險者",
+            skinId: skinKey,
+            cosmeticId,
+            unlockedSkins: Array.isArray(row.unlocked_skins) ? row.unlocked_skins : [],
+            coins: Number.isFinite(row.coins) ? row.coins : getActiveCoins(),
+            score: Number.isFinite(row.total_score) ? row.total_score : 0,
+            bestStage: Number.isFinite(row.best_stage) ? row.best_stage : 1,
+            lastRenameMonth: mergedRenameMonth
+          });
+
+          selectInitialSkin(skinKey);
+          const nickInput = document.getElementById("nickInput");
+          if (nickInput && row.nickname) nickInput.value = row.nickname;
+          refreshPassport();
+          refreshRenameUI();
+        }
+      } catch (_) {}
+    }
+
     (function init() {
       const badge = document.getElementById("cloudBadge");
       if (getSupabaseClient()) {
@@ -1349,8 +1511,8 @@
 
       const unified = loadUnifiedSave() || {};
       const hub = loadHubState() || {};
-      const rawSkin = unified.skinId || hub.skinId || hub.equippedSkin || "aqua";
-      const initSkin = SKINS[rawSkin] ? rawSkin : "aqua";
+      const rawSkin = (unified.equipped && unified.equipped.body) || unified.skinId || hub.skinId || hub.equippedSkin || "aqua";
+      const initSkin = resolveSkinKey(rawSkin);
       selectInitialSkin(initSkin);
 
       const nickInput = document.getElementById("nickInput");
@@ -1359,6 +1521,7 @@
 
       refreshPassport();
       refreshRenameUI();
+      hydrateFromCloudOnStart();
     })();
   </script>
 </body>
