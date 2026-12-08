@@ -362,6 +362,8 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
+      min-height: 136px;
+      align-content: start;
     }
 
     .shop-card {
@@ -437,12 +439,12 @@
 
     .empty-icon {
       grid-column: 1 / -1;
-      height: 76px;
+      height: 128px;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 24px;
-      color: rgba(165, 180, 252, 0.5);
+      color: rgba(165, 180, 252, 0.45);
     }
 
     /* 購買確認彈窗（防誤觸） */
@@ -572,6 +574,7 @@
       <div class="top-left">
         <a class="sq-icon-btn" href="./index.html" aria-label="大廳">🏠</a>
         <a class="sq-icon-btn" href="./save.html" aria-label="引繼">💾</a>
+        <button type="button" class="sq-icon-btn" id="btn-open-code" aria-label="兌換" style="border-color:rgba(251,191,36,0.5);color:#fde047;">🎟️</button>
       </div>
       <div class="top-right">
         <span class="pill-title" id="header-title">【泡泡初心者】</span>
@@ -584,7 +587,6 @@
       <div class="quick-slots" id="quick-slots"></div>
 
       <div class="stage-box" id="stage-box">
-        <button type="button" class="stage-float-btn stage-float-left" id="btn-open-code" aria-label="兌換">🎟️</button>
         <button type="button" class="stage-float-btn stage-float-right" id="btn-unequip-all" aria-label="卸下">🧹</button>
         <div class="alchemy-ring"></div>
         <div id="live-slime-stage"></div>
@@ -948,7 +950,7 @@
 
           const thumb = document.createElement("div");
           thumb.className = "shop-thumb";
-          renderMiniPreview(thumb, activeTab, item.id, 0.45);
+          renderMiniPreview(thumb, activeTab, item.id, 0.42);
           thumb.addEventListener("click", () => toggleTryOn(activeTab, item.id));
           card.appendChild(thumb);
 
