@@ -1,4 +1,4 @@
-// js/leaderboard.js - 榜單資料彙整、排序（含同分/同秒先到先贏）與公開檢視表串接（不暴露引繼碼）
+// js/leaderboard.js - 榜單資料彙整、排序與公開檢視表串接（不暴露引繼碼、同引繼碼唯一合併）
 (function () {
   const SUPABASE_URL = "https://sgzfaajsmwiximctqrlp.supabase.co";
   const SUPABASE_KEY = "sb_publishable_alp7dDot1atAi8ApEt6c5w_nSFNN5hw";
@@ -31,9 +31,9 @@
   }
 
   function toTimestamp(val) {
-    if (!val) return Number.MAX_SAFE_INTEGER;
+    if (!val) return 0;
     const t = Date.parse(val);
-    return Number.isNaN(t) ? Number.MAX_SAFE_INTEGER : t;
+    return Number.isNaN(t) ? 0 : t;
   }
 
   function computePublicId(code) {
@@ -79,20 +79,43 @@
         const parsed = JSON.parse(rawSave);
         if (parsed && parsed.transferCode) return String(parsed.transferCode).trim().toUpperCase();
       }
+      const rawHub = localStorage.getItem(HUB_KEY);
+      if (rawHub) {
+        const hub = JSON.parse(rawHub);
+        if (hub && (hub.transferCode || hub.playerId)) {
+          return String(hub.transferCode || hub.playerId).trim().toUpperCase();
+        }
+      }
     } catch (e) {}
     return "";
   }
 
   function getLocalNickname(saveData) {
-    if (saveData && saveData.nickname) return saveData.nickname;
+    if (saveData && typeof saveData.nickname === "string" && saveData.nickname.trim()) {
+      return saveData.nickname.trim();
+    }
     try {
       const rawHub = localStorage.getItem(HUB_KEY);
       if (rawHub) {
         const parsed = JSON.parse(rawHub);
-        if (parsed && parsed.nickname) return parsed.nickname;
+        if (parsed && typeof parsed.nickname === "string" && parsed.nickname.trim()) {
+          return parsed.nickname.trim();
+        }
       }
     } catch (e) {}
     return "冒險者";
+  }
+
+  function getLocalCoins(saveData) {
+    if (saveData && typeof saveData.coins === "number") return Number(saveData.coins);
+    try {
+      const rawHub = localStorage.getItem(HUB_KEY);
+      if (rawHub) {
+        const parsed = JSON.parse(rawHub);
+        if (parsed && typeof parsed.coins === "number") return Number(parsed.coins);
+      }
+    } catch (e) {}
+    return 0;
   }
 
   function countUnlockedCosmetics(ownedCosmetics) {
@@ -172,7 +195,7 @@
       }
 
       if (entryRec.achievedAt) {
-        if (!latestRecordAt || toTimestamp(entryRec.achievedAt) < toTimestamp(latestRecordAt)) {
+        if (!latestRecordAt || toTimestamp(entryRec.achievedAt) > toTimestamp(latestRecordAt)) {
           latestRecordAt = entryRec.achievedAt;
         }
         const mKey = String(entryRec.achievedAt).slice(0, 7);
@@ -202,8 +225,8 @@
       ownedTitles: unlockedTitles,
       ownedTitlesCount: unlockedTitles.length,
       ownedCosmeticsCount: countUnlockedCosmetics(saveData && saveData.ownedCosmetics),
-      coins: Number((saveData && saveData.coins) || 0),
-      totalCoinsEarned: Number(stats.totalCoinsEarned || (saveData && saveData.coins) || 0),
+      coins: getLocalCoins(saveData),
+      totalCoinsEarned: Number(stats.totalCoinsEarned || getLocalCoins(saveData) || 0),
       totalScore: totalScore,
       weeklyScore: weeklyScore,
       monthlyScore: effectiveMonthlyScore,
@@ -216,6 +239,7 @@
       weeklyClears: weeklyClears,
       streakDays: Number(stats.streakDays || 0),
       totalCorrect: Number(stats.totalCorrect || 0),
+      updatedAt: (saveData && saveData.updatedAt) || latestRecordAt || null,
       achievedAt: meta.achievedAt || latestRecordAt || (saveData && saveData.updatedAt) || null,
       stageRecords: stageRecordsMap
     };
@@ -234,10 +258,10 @@
       const curWeekKey = getCurrentWeekKey();
       const weeklyScore = p.week_key === curWeekKey ? Number(p.weekly_score || 0) : 0;
 
-      byPubId.set(pid, {
+      const incoming = {
         playerId: pid,
         publicId: pid,
-        displayName: p.nickname || "冒險者",
+        displayName: (p.nickname && String(p.nickname).trim()) || "冒險者",
         equippedTitle: p.equipped_title || "novice_bubble",
         ownedTitles: titles,
         ownedTitlesCount: titles.length,
@@ -256,9 +280,29 @@
         weeklyClears: 0,
         streakDays: Number(p.streak_days || 0),
         totalCorrect: 0,
+        updatedAt: p.updated_at || null,
         achievedAt: p.updated_at || null,
         stageRecords: {}
-      });
+      };
+
+      const prev = byPubId.get(pid);
+      if (!prev) {
+        byPubId.set(pid, incoming);
+      } else {
+        const prevIsNewer = toTimestamp(prev.updatedAt) > toTimestamp(incoming.updatedAt);
+        const newest = prevIsNewer ? prev : incoming;
+        const oldest = prevIsNewer ? incoming : prev;
+        byPubId.set(pid, {
+          ...oldest,
+          ...newest,
+          displayName: newest.displayName || oldest.displayName,
+          coins: newest.coins,
+          totalScore: Math.max(Number(prev.totalScore || 0), Number(incoming.totalScore || 0)),
+          weeklyScore: Math.max(Number(prev.weeklyScore || 0), Number(incoming.weeklyScore || 0)),
+          monthlyScore: Math.max(Number(prev.monthlyScore || 0), Number(incoming.monthlyScore || 0)),
+          totalCoinsEarned: Math.max(Number(prev.totalCoinsEarned || 0), Number(incoming.totalCoinsEarned || 0))
+        });
+      }
     });
 
     const curMonthKey = getCurrentMonthKey();
@@ -290,6 +334,7 @@
           weeklyClears: 0,
           streakDays: 0,
           totalCorrect: 0,
+          updatedAt: r.updated_at || r.score_achieved_at || null,
           achievedAt: r.updated_at || r.score_achieved_at || null,
           stageRecords: {}
         };
@@ -348,6 +393,92 @@
     });
 
     return Array.from(byPubId.values());
+  }
+
+  function mergeLocalAndCloudEntries(localSave, cloudEntries = [], myCode = "") {
+    const myPublicId = computePublicId(myCode);
+    const meSummary = buildPlayerSummary(localSave, {
+      publicId: myPublicId,
+      transferCode: myCode
+    });
+
+    const map = new Map();
+
+    (cloudEntries || []).forEach((item) => {
+      const pid = String(item.publicId || item.playerId || "").trim();
+      if (!pid) return;
+      const cleanItem = { ...item };
+      delete cleanItem.transferCode;
+      map.set(pid, {
+        ...cleanItem,
+        publicId: pid,
+        playerId: pid,
+        isMe: Boolean(myPublicId && pid === myPublicId)
+      });
+    });
+
+    const existingCloudMe = map.get(myPublicId);
+    const localUpdatedTs = toTimestamp(meSummary.updatedAt);
+    const cloudUpdatedTs = existingCloudMe ? toTimestamp(existingCloudMe.updatedAt) : 0;
+    const localIsNewer = localUpdatedTs >= cloudUpdatedTs;
+
+    if (existingCloudMe) {
+      const mergedStages = { ...(existingCloudMe.stageRecords || {}) };
+      Object.keys(meSummary.stageRecords || {}).forEach((k) => {
+        const lStg = meSummary.stageRecords[k];
+        const cStg = mergedStages[k];
+        if (!cStg) {
+          mergedStages[k] = lStg;
+        } else {
+          mergedStages[k] = {
+            ...cStg,
+            ...lStg,
+            bestScore: Math.max(Number(cStg.bestScore || 0), Number(lStg.bestScore || 0)),
+            bestCombo: Math.max(Number(cStg.bestCombo || 0), Number(lStg.bestCombo || 0)),
+            clearCount: Math.max(Number(cStg.clearCount || 0), Number(lStg.clearCount || 0)),
+            cleared: Boolean(cStg.cleared || lStg.cleared),
+            isPerfect: Boolean(cStg.isPerfect || lStg.isPerfect)
+          };
+        }
+      });
+
+      const resolvedName = localIsNewer
+        ? (meSummary.displayName || existingCloudMe.displayName)
+        : (existingCloudMe.displayName || meSummary.displayName);
+
+      const resolvedCoins = localIsNewer
+        ? Number(meSummary.coins || 0)
+        : Number(existingCloudMe.coins || meSummary.coins || 0);
+
+      map.set(myPublicId, {
+        ...existingCloudMe,
+        ...meSummary,
+        publicId: myPublicId,
+        playerId: myPublicId,
+        displayName: resolvedName,
+        coins: resolvedCoins,
+        totalScore: Math.max(Number(existingCloudMe.totalScore || 0), Number(meSummary.totalScore || 0)),
+        weeklyScore: Math.max(Number(existingCloudMe.weeklyScore || 0), Number(meSummary.weeklyScore || 0)),
+        monthlyScore: Math.max(Number(existingCloudMe.monthlyScore || 0), Number(meSummary.monthlyScore || 0)),
+        maxScore: Math.max(Number(existingCloudMe.maxScore || 0), Number(meSummary.maxScore || 0)),
+        maxCombo: Math.max(Number(existingCloudMe.maxCombo || 0), Number(meSummary.maxCombo || 0)),
+        totalCoinsEarned: Math.max(Number(existingCloudMe.totalCoinsEarned || 0), Number(meSummary.totalCoinsEarned || 0)),
+        stageRecords: mergedStages,
+        isMe: true
+      });
+    } else {
+      map.set(myPublicId, {
+        ...meSummary,
+        publicId: myPublicId,
+        playerId: myPublicId,
+        isMe: true
+      });
+    }
+
+    return {
+      entries: Array.from(map.values()),
+      me: map.get(myPublicId)
+    };
   }
 
   async function loadPublicLeaderboardEntries() {
@@ -457,8 +588,8 @@
         if (infoB.value !== infoA.value) return infoB.value - infoA.value;
       }
 
-      const timeA = toTimestamp(infoA.achievedAt);
-      const timeB = toTimestamp(infoB.achievedAt);
+      const timeA = toTimestamp(infoA.achievedAt) || Number.MAX_SAFE_INTEGER;
+      const timeB = toTimestamp(infoB.achievedAt) || Number.MAX_SAFE_INTEGER;
       if (timeA !== timeB) return timeA - timeB;
 
       return String(a.displayName || "").localeCompare(String(b.displayName || ""), "zh-Hant");
@@ -480,6 +611,7 @@
     loadLocalSave,
     buildPlayerSummary,
     mergePublicViewRows,
+    mergeLocalAndCloudEntries,
     loadPublicLeaderboardEntries,
     sortLeaderboardEntries
   };

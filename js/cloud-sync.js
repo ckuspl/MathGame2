@@ -25,6 +25,17 @@
     return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
   }
 
+  function getCurrentMonthKey(dateObj = new Date()) {
+    return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, "0")}`;
+  }
+
+  function compareMonthKey(a, b) {
+    if (!a && !b) return 0;
+    if (!a) return -1;
+    if (!b) return 1;
+    return String(a).localeCompare(String(b));
+  }
+
   function getTransferCode() {
     try {
       const direct = localStorage.getItem(TRANSFER_CODE_KEY);
@@ -60,6 +71,9 @@
   function loadUnifiedSave() {
     const fallback = {
       transferCode: getTransferCode(),
+      nickname: "",
+      skinId: "aqua",
+      lastRenameMonth: "",
       coins: 0,
       ownedCosmetics: { body: ["slime_classic"] },
       equipped: { body: "slime_classic" },
@@ -93,6 +107,7 @@
         ...fallback,
         ...parsed,
         transferCode: parsed.transferCode || fallback.transferCode,
+        lastRenameMonth: parsed.lastRenameMonth || "",
         ownedCosmetics: { ...fallback.ownedCosmetics, ...(parsed.ownedCosmetics || {}) },
         equipped: { ...fallback.equipped, ...(parsed.equipped || {}) },
         stageRecords: { ...(parsed.stageRecords || {}) },
@@ -105,9 +120,16 @@
   }
 
   function saveUnifiedSave(saveData, markPendingCloud = true) {
+    const prev = loadUnifiedSave();
+    const mergedMonth = compareMonthKey(prev.lastRenameMonth, saveData && saveData.lastRenameMonth) >= 0
+      ? (prev.lastRenameMonth || "")
+      : ((saveData && saveData.lastRenameMonth) || "");
+
     const normalized = {
+      ...prev,
       ...saveData,
-      transferCode: saveData.transferCode || getTransferCode(),
+      lastRenameMonth: mergedMonth,
+      transferCode: (saveData && saveData.transferCode) || prev.transferCode || getTransferCode(),
       pendingCloudSync: Boolean(markPendingCloud),
       updatedAt: new Date().toISOString()
     };
@@ -116,17 +138,30 @@
       if (normalized.transferCode) {
         localStorage.setItem(TRANSFER_CODE_KEY, normalized.transferCode);
       }
+      const rawHub = localStorage.getItem(HUB_KEY);
+      if (rawHub) {
+        const hub = JSON.parse(rawHub);
+        if (normalized.nickname) hub.nickname = normalized.nickname;
+        if (typeof normalized.coins === "number") hub.coins = normalized.coins;
+        if (mergedMonth) hub.lastRenameMonth = mergedMonth;
+        hub.updatedAt = normalized.updatedAt;
+        localStorage.setItem(HUB_KEY, JSON.stringify(hub));
+      }
     } catch (e) {}
     return normalized;
   }
 
   function getNickname(saveData) {
-    if (saveData && saveData.nickname) return saveData.nickname;
+    if (saveData && typeof saveData.nickname === "string" && saveData.nickname.trim()) {
+      return saveData.nickname.trim();
+    }
     try {
       const rawHub = localStorage.getItem(HUB_KEY);
       if (rawHub) {
         const parsed = JSON.parse(rawHub);
-        if (parsed && parsed.nickname) return parsed.nickname;
+        if (parsed && typeof parsed.nickname === "string" && parsed.nickname.trim()) {
+          return parsed.nickname.trim();
+        }
       }
     } catch (e) {}
     return "冒險者";
@@ -153,7 +188,7 @@
     return {
       transfer_code: code,
       nickname: getNickname(saveData),
-      equipped_skin: equipped.body || "slime_classic",
+      equipped_skin: equipped.body || saveData.skinId || "slime_classic",
       unlocked_skins: unlockedSkins,
       equipped_title: saveData.equippedTitle || "novice_bubble",
       unlocked_titles: Array.isArray(saveData.ownedTitles) ? saveData.ownedTitles : ["novice_bubble"],
@@ -164,6 +199,7 @@
       total_coins_earned: Number(stats.totalCoinsEarned || 0),
       best_stage: Number((saveData.quadraticBubble && saveData.quadraticBubble.bestStage) || 0),
       streak_days: Number(stats.streakDays || 0),
+      last_rename_month: saveData.lastRenameMonth || null,
       updated_at: new Date().toISOString()
     };
   }
@@ -206,6 +242,61 @@
     });
 
     return rows;
+  }
+
+  async function syncPlayerToSupabase(inputObj = {}) {
+    const current = loadUnifiedSave();
+    const mergedMonth = compareMonthKey(current.lastRenameMonth, inputObj.lastRenameMonth) >= 0
+      ? (current.lastRenameMonth || "")
+      : (inputObj.lastRenameMonth || "");
+
+    const merged = {
+      ...current,
+      transferCode: (inputObj.transferCode || current.transferCode || getTransferCode() || "").trim().toUpperCase(),
+      nickname: (inputObj.nickname || current.nickname || getNickname(current)).trim(),
+      skinId: inputObj.skinId || current.skinId || "aqua",
+      coins: typeof inputObj.coins === "number" ? Number(inputObj.coins) : Number(current.coins || 0),
+      lastRenameMonth: mergedMonth,
+      playerStats: {
+        ...(current.playerStats || {}),
+        totalScore: Math.max(
+          Number((current.playerStats && current.playerStats.totalScore) || 0),
+          Number(inputObj.score || 0)
+        )
+      },
+      quadraticBubble: {
+        ...(current.quadraticBubble || {}),
+        bestStage: Math.max(
+          Number((current.quadraticBubble && current.quadraticBubble.bestStage) || 0),
+          Number(inputObj.bestStage || 0)
+        )
+      }
+    };
+
+    if (!merged.transferCode) {
+      return { ok: false, reason: "NO_TRANSFER_CODE", message: "尚未設定引繼碼" };
+    }
+
+    const playerPayload = buildPlayerRowPayload(merged);
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/players?on_conflict=transfer_code`,
+      {
+        method: "POST",
+        headers: {
+          ...getHeaders(),
+          "Prefer": "resolution=merge-duplicates,return=representation"
+        },
+        body: JSON.stringify(playerPayload)
+      }
+    );
+
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(errText || "寫入 players 失敗");
+    }
+
+    saveUnifiedSave(merged, false);
+    return { ok: true, transferCode: merged.transferCode };
   }
 
   async function syncToSupabase(saveDataInput, gameId = "game1") {
@@ -272,7 +363,19 @@
       const res = await fetch(url, { headers: getHeaders() });
       if (!res.ok) return null;
       const rows = await res.json();
-      return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+      if (!Array.isArray(rows) || rows.length === 0) return null;
+      const row = rows[0];
+
+      const localSave = loadUnifiedSave();
+      const mergedMonth = compareMonthKey(localSave.lastRenameMonth, row.last_rename_month) >= 0
+        ? (localSave.lastRenameMonth || "")
+        : (row.last_rename_month || "");
+
+      if (mergedMonth) {
+        saveUnifiedSave({ ...localSave, lastRenameMonth: mergedMonth }, false);
+      }
+
+      return { ...row, last_rename_month: mergedMonth || row.last_rename_month || "" };
     } catch (e) {
       return null;
     }
@@ -302,12 +405,16 @@
     SUPABASE_KEY,
     UNIFIED_SAVE_KEY,
     TRANSFER_CODE_KEY,
+    getCurrentWeekKey,
+    getCurrentMonthKey,
+    compareMonthKey,
     getTransferCode,
     setTransferCode,
     loadUnifiedSave,
     saveUnifiedSave,
     buildPlayerRowPayload,
     buildStageRecordRows,
+    syncPlayerToSupabase,
     syncToSupabase,
     fetchPlayerFromSupabase,
     fetchLeaderboardFromSupabase
