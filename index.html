@@ -303,8 +303,8 @@
       position: absolute;
       left: 50%;
       top: 52%;
-      width: 132px;
-      height: 122px;
+      width: 156px;
+      height: 142px;
       transform: translate(-50%, -50%);
       z-index: 12;
       cursor: grab;
@@ -312,6 +312,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      overflow: visible;
     }
 
     .slime-actor.dragging {
@@ -325,12 +326,14 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      overflow: visible;
     }
 
     .slime-visual-mount .slime-stage-root {
-      width: 128px !important;
-      height: 118px !important;
+      transform: scale(0.76);
+      transform-origin: center center;
     }
+
     .slime-visual-mount .slime-body-layer {
       animation: none !important;
     }
@@ -856,6 +859,9 @@
   <script src="./js/draw-body.js"></script>
   <script src="./js/draw-wings.js"></script>
   <script src="./js/draw-halo.js"></script>
+  <script src="./js/draw-trail.js"></script>
+  <script src="./js/draw-headgear.js"></script>
+  <script src="./js/draw-effect.js"></script>
   <script src="./js/slime-stage.js"></script>
   <script src="./js/gift-redeem.js"></script>
 
