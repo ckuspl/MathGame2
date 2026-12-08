@@ -248,7 +248,7 @@
       width: 100%;
       height: 100%;
       border-radius: 50% 50% 38% 38% / 64% 64% 34% 34%;
-      background: var(--slime-bg, linear-gradient(155deg, #bae6fd 0%, #38bdf8 55%, #0369a1 100%));
+      background: var(--slime-bg, linear-gradient(155deg, #e0f2fe 0%, #38bdf8 55%, #0284c7 100%));
       box-shadow:
         inset 0 -8px 14px rgba(8, 15, 40, 0.34),
         inset 5px 7px 13px rgba(255, 255, 255, 0.88),
@@ -606,23 +606,24 @@
               </div>
             </div>
           </div>
-          <div class="preview-hint" id="previewSkinLabel">初始夥伴：晴空水滴</div>
+          <div class="preview-hint" id="previewSkinLabel">初始夥伴：經典史萊姆</div>
         </div>
 
-        <div class="skin-grid">
-          <div class="skin-card active" data-skin="aqua" onclick="selectInitialSkin('aqua')">
-            <div class="skin-dot" style="background: linear-gradient(155deg, #bae6fd 0%, #38bdf8 55%, #0369a1 100%);"></div>
-            <div class="skin-title">晴空水滴</div>
+        <!-- 從 catalog.js 的 cosmetics.body 挑選 3 款作為初始免費夥伴 -->
+        <div class="skin-grid" id="starterSkinGrid">
+          <div class="skin-card active" data-skin="slime_classic" onclick="selectInitialSkin('slime_classic')">
+            <div class="skin-dot" style="background: linear-gradient(155deg, #e0f2fe 0%, #38bdf8 55%, #0284c7 100%);"></div>
+            <div class="skin-title">經典史萊姆</div>
             <div class="skin-trait">冷靜思考型</div>
           </div>
-          <div class="skin-card" data-skin="mint" onclick="selectInitialSkin('mint')">
-            <div class="skin-dot" style="background: linear-gradient(155deg, #a7f3d0 0%, #10b981 55%, #047857 100%);"></div>
-            <div class="skin-title">薄荷果凍</div>
+          <div class="skin-card" data-skin="slime_mint" onclick="selectInitialSkin('slime_mint')">
+            <div class="skin-dot" style="background: linear-gradient(155deg, #d1fae5 0%, #34d399 55%, #059669 100%);"></div>
+            <div class="skin-title">薄荷史萊姆</div>
             <div class="skin-trait">敏銳直覺型</div>
           </div>
-          <div class="skin-card" data-skin="berry" onclick="selectInitialSkin('berry')">
-            <div class="skin-dot" style="background: linear-gradient(155deg, #e9d5ff 0%, #a855f7 55%, #581c87 100%);"></div>
-            <div class="skin-title">葡萄星雲</div>
+          <div class="skin-card" data-skin="slime_nebula" onclick="selectInitialSkin('slime_nebula')">
+            <div class="skin-dot" style="background: linear-gradient(155deg, #f3e8ff 0%, #c084fc 55%, #7e22ce 100%);"></div>
+            <div class="skin-title">星雲紫晶</div>
             <div class="skin-trait">神秘煉金型</div>
           </div>
         </div>
@@ -631,7 +632,7 @@
           <input type="text" class="field-input" id="nickInput" maxlength="16" placeholder="輸入座號＋暱稱（例：08號_小傑）" />
           <button type="button" class="dice-btn" id="diceNameBtn" onclick="rollRandomNickname()" title="隨機產生趣味代號">🎲</button>
         </div>
-        <div class="helper-text" id="createHelperText">建立完成後會自動產生專屬引繼碼，並同步至雲端資料庫。</div>
+        <div class="helper-text" id="createHelperText">建立完成時可免費獲得所選史萊姆外觀，並自動產生專屬引繼碼同步至雲端。</div>
 
         <button type="button" class="primary-cta" id="createSubmitBtn" onclick="createAndSyncCharacter()">✨ 完成建立並寫入雲端</button>
 
@@ -677,7 +678,7 @@
         </div>
 
         <div style="font-size:13px; color:#e2e8f0;">
-          暱稱：<strong id="passNick">尚未設定</strong>　｜　夥伴：<strong id="passSkin">晴空水滴</strong>
+          暱稱：<strong id="passNick">尚未設定</strong>　｜　夥伴：<strong id="passSkin">經典史萊姆</strong>
         </div>
 
         <div class="ticket-box">
@@ -727,48 +728,25 @@
 
     const RENAME_COST = 200;
 
-    // 統一對齊大廳與商店使用的造型 ID 與外觀設定
-    const SKINS = {
-      aqua: {
-        id: "aqua",
-        cosmeticId: "slime_classic",
-        name: "晴空水滴",
-        emoji: "🫧",
-        bg: "linear-gradient(155deg, #bae6fd 0%, #38bdf8 55%, #0369a1 100%)"
-      },
-      mint: {
-        id: "mint",
-        cosmeticId: "slime_mint",
-        name: "薄荷果凍",
-        emoji: "🍃",
-        bg: "linear-gradient(155deg, #a7f3d0 0%, #10b981 55%, #047857 100%)"
-      },
-      berry: {
-        id: "berry",
-        cosmeticId: "slime_grape",
-        name: "葡萄星雲",
-        emoji: "🍇",
-        bg: "linear-gradient(155deg, #e9d5ff 0%, #a855f7 55%, #581c87 100%)"
-      },
-      royal: {
-        id: "royal",
-        cosmeticId: "slime_royal",
-        name: "黃金皇冠王",
-        emoji: "👑",
-        bg: "linear-gradient(155deg, #fef08a 0%, #f59e0b 55%, #b45309 100%)"
-      }
+    // 創角的三個初始選項，直接對應 catalog.js -> GAME_CATALOG.cosmetics.body 的真實 ID
+    const STARTER_BODY_IDS = ["slime_classic", "slime_mint", "slime_nebula"];
+
+    const STARTER_TRAITS = {
+      slime_classic: { trait: "冷靜思考型", emoji: "🫧" },
+      slime_mint: { trait: "敏銳直覺型", emoji: "🍃" },
+      slime_nebula: { trait: "神秘煉金型", emoji: "🔮" },
+      slime_berry: { trait: "甜美活力型", emoji: "🍓" },
+      slime_lemon: { trait: "閃耀靈感型", emoji: "🍋" },
+      slime_caramel: { trait: "溫暖守護型", emoji: "🍮" }
     };
 
-    const COSMETIC_TO_SKIN_KEY = {
-      slime_classic: "aqua",
-      aqua: "aqua",
-      slime_mint: "mint",
-      mint: "mint",
-      slime_grape: "berry",
-      berry: "berry",
-      purple: "berry",
-      slime_royal: "royal",
-      royal: "royal"
+    // 相容舊版殘留的自訂鍵名
+    const LEGACY_BODY_ID_MAP = {
+      aqua: "slime_classic",
+      mint: "slime_mint",
+      berry: "slime_nebula",
+      slime_grape: "slime_nebula",
+      purple: "slime_nebula"
     };
 
     const RANDOM_NAMES = [
@@ -776,16 +754,65 @@
       "泡泡煉金術士", "根與係數達人", "黃金比例騎士", "星光數學家"
     ];
 
-    let selectedSkinId = "aqua";
+    let selectedBodyId = "slime_classic";
     let sbClient = null;
     let paidRenameConfirmedStep = false;
 
-    function resolveSkinKey(raw) {
-      if (!raw) return "aqua";
-      const k = String(raw).trim();
-      if (SKINS[k]) return k;
-      if (COSMETIC_TO_SKIN_KEY[k]) return COSMETIC_TO_SKIN_KEY[k];
-      return "aqua";
+    function getBodyCatalog() {
+      return (window.GAME_CATALOG && window.GAME_CATALOG.cosmetics && window.GAME_CATALOG.cosmetics.body) || {};
+    }
+
+    function normalizeBodyId(rawId) {
+      const catalog = getBodyCatalog();
+      if (!rawId) return "slime_classic";
+      const clean = String(rawId).trim();
+      if (catalog[clean]) return clean;
+      if (LEGACY_BODY_ID_MAP[clean] && catalog[LEGACY_BODY_ID_MAP[clean]]) {
+        return LEGACY_BODY_ID_MAP[clean];
+      }
+      return "slime_classic";
+    }
+
+    function getBodyVisualInfo(bodyId) {
+      const id = normalizeBodyId(bodyId);
+      const catalog = getBodyCatalog();
+      const item = catalog[id] || {
+        id: "slime_classic",
+        name: "經典史萊姆",
+        params: {
+          primaryColor: "#38bdf8",
+          secondaryColor: "#0284c7",
+          highlightColor: "#e0f2fe"
+        }
+      };
+      const p = item.params || {};
+      const hi = p.highlightColor || "#e0f2fe";
+      const pri = p.primaryColor || "#38bdf8";
+      const sec = p.secondaryColor || "#0284c7";
+      const meta = STARTER_TRAITS[id] || { trait: "冒險夥伴", emoji: "🫧" };
+
+      return {
+        id: item.id,
+        name: item.name,
+        emoji: meta.emoji,
+        trait: meta.trait,
+        bg: `linear-gradient(155deg, ${hi} 0%, ${pri} 55%, ${sec} 100%)`
+      };
+    }
+
+    function renderStarterCardsFromCatalog() {
+      const grid = document.getElementById("starterSkinGrid");
+      if (!grid) return;
+      grid.innerHTML = STARTER_BODY_IDS.map((bodyId) => {
+        const info = getBodyVisualInfo(bodyId);
+        return `
+          <div class="skin-card ${bodyId === selectedBodyId ? "active" : ""}" data-skin="${info.id}" onclick="selectInitialSkin('${info.id}')">
+            <div class="skin-dot" style="background: ${info.bg};"></div>
+            <div class="skin-title">${info.name}</div>
+            <div class="skin-trait">${info.trait}</div>
+          </div>
+        `;
+      }).join("");
     }
 
     function getCurrentMonthKey(d = new Date()) {
@@ -898,16 +925,16 @@
         nextData.transferCode || prevUnified.transferCode || prevHub.transferCode || prevHub.playerId || generateTransferCode()
       ).trim().toUpperCase();
       const nickname = String(nextData.nickname || prevUnified.nickname || prevHub.nickname || "冒險者").trim();
-      const skinKey = resolveSkinKey(
+
+      const bodyId = normalizeBodyId(
+        nextData.bodyId ||
         nextData.skinId ||
         (prevUnified.equipped && prevUnified.equipped.body) ||
         prevUnified.skinId ||
-        prevHub.skinId ||
         prevHub.equippedSkin ||
-        "aqua"
+        prevHub.skinId ||
+        "slime_classic"
       );
-      const skinMeta = SKINS[skinKey] || SKINS.aqua;
-      const cosmeticId = nextData.cosmeticId || skinMeta.cosmeticId || "slime_classic";
 
       const coins = Math.max(0, Number(nextData.coins ?? prevUnified.coins ?? prevHub.coins ?? 0));
       const score = Math.max(0, Number(nextData.score ?? prevHub.score ?? 0));
@@ -916,25 +943,36 @@
 
       localStorage.setItem(STORAGE_KEYS.transferCode, code);
 
-      // 同時保留/合併已解鎖造型清單（包含 cosmeticId 與 skinKey，方便大廳與商店辨識）
-      const prevBodyList = Array.isArray(prevUnified.ownedCosmetics && prevUnified.ownedCosmetics.body)
-        ? [...prevUnified.ownedCosmetics.body]
-        : ["slime_classic"];
-      if (!prevBodyList.includes("slime_classic")) prevBodyList.unshift("slime_classic");
-      if (!prevBodyList.includes(cosmeticId)) prevBodyList.push(cosmeticId);
+      // 合併已擁有的 body 皮膚清單，確保一開始免費獲得所選的 1 款（與既有的解鎖皮膚）
+      const catalog = getBodyCatalog();
+      const rawPrevBody = Array.isArray(prevUnified.ownedCosmetics && prevUnified.ownedCosmetics.body)
+        ? prevUnified.ownedCosmetics.body
+        : [];
+      const ownedBodyList = [];
 
-      // 若外部傳入雲端 unlocked_skins 陣列，也合併進去
+      rawPrevBody.forEach((item) => {
+        const nid = normalizeBodyId(item);
+        if (catalog[nid] && !ownedBodyList.includes(nid)) {
+          ownedBodyList.push(nid);
+        }
+      });
+
       if (Array.isArray(nextData.unlockedSkins)) {
         nextData.unlockedSkins.forEach((item) => {
-          if (item && item !== "none" && !prevBodyList.includes(item)) {
-            prevBodyList.push(item);
+          if (!item || item === "none") return;
+          const mapped = LEGACY_BODY_ID_MAP[item] || item;
+          if (catalog[mapped] && !ownedBodyList.includes(mapped)) {
+            ownedBodyList.push(mapped);
           }
         });
       }
 
-      const unlockedSkinsHub = Array.isArray(prevHub.unlockedSkins) ? [...prevHub.unlockedSkins] : [];
-      if (!unlockedSkinsHub.includes(skinKey)) unlockedSkinsHub.push(skinKey);
-      if (!unlockedSkinsHub.includes(cosmeticId)) unlockedSkinsHub.push(cosmeticId);
+      if (!ownedBodyList.includes(bodyId)) {
+        ownedBodyList.push(bodyId);
+      }
+      if (ownedBodyList.length === 0) {
+        ownedBodyList.push("slime_classic");
+      }
 
       const nextHub = {
         ...prevHub,
@@ -942,9 +980,9 @@
         playerId: code,
         transferCode: code,
         nickname,
-        skinId: skinKey,
-        equippedSkin: cosmeticId,
-        unlockedSkins: unlockedSkinsHub,
+        skinId: bodyId,
+        equippedSkin: bodyId,
+        unlockedSkins: [...ownedBodyList],
         coins,
         score,
         bestStage,
@@ -958,14 +996,14 @@
         ...prevUnified,
         transferCode: code,
         nickname,
-        skinId: skinKey,
+        skinId: bodyId,
         ownedCosmetics: {
           ...(prevUnified.ownedCosmetics || {}),
-          body: prevBodyList
+          body: ownedBodyList
         },
         equipped: {
           ...(prevUnified.equipped || {}),
-          body: cosmeticId
+          body: bodyId
         },
         coins,
         lastRenameMonth,
@@ -989,9 +1027,8 @@
       return {
         code,
         nickname,
-        skinId: skinKey,
-        cosmeticId,
-        ownedBodyList: prevBodyList,
+        bodyId,
+        ownedBodyList,
         coins,
         score,
         bestStage,
@@ -1005,8 +1042,8 @@
         const res = await window.SLIME_CLOUD_SYNC.syncPlayerToSupabase({
           transferCode: recordObj.code,
           nickname: recordObj.nickname,
-          skinId: recordObj.skinId,
-          cosmeticId: recordObj.cosmeticId,
+          bodyId: recordObj.bodyId,
+          skinId: recordObj.bodyId,
           coins: recordObj.coins,
           score: recordObj.score,
           bestStage: recordObj.bestStage,
@@ -1021,8 +1058,8 @@
       const payload = {
         transfer_code: recordObj.code,
         nickname: recordObj.nickname,
-        equipped_skin: recordObj.cosmeticId || recordObj.skinId,
-        unlocked_skins: recordObj.ownedBodyList || [recordObj.cosmeticId || recordObj.skinId],
+        equipped_skin: recordObj.bodyId,
+        unlocked_skins: recordObj.ownedBodyList || [recordObj.bodyId],
         coins: recordObj.coins,
         total_score: recordObj.score,
         best_stage: recordObj.bestStage,
@@ -1045,18 +1082,18 @@
       el.innerHTML = text;
     }
 
-    function selectInitialSkin(skinId) {
-      const resolvedKey = resolveSkinKey(skinId);
-      const skinMeta = SKINS[resolvedKey] || SKINS.aqua;
-      selectedSkinId = resolvedKey;
+    function selectInitialSkin(rawId) {
+      const bodyId = normalizeBodyId(rawId);
+      const info = getBodyVisualInfo(bodyId);
+      selectedBodyId = bodyId;
 
       document.querySelectorAll(".skin-card").forEach((card) => {
-        card.classList.toggle("active", card.dataset.skin === resolvedKey);
+        card.classList.toggle("active", card.dataset.skin === bodyId);
       });
       const bodyEl = document.getElementById("previewBody");
       const labelEl = document.getElementById("previewSkinLabel");
-      if (bodyEl) bodyEl.style.setProperty("--slime-bg", skinMeta.bg);
-      if (labelEl) labelEl.textContent = `初始夥伴：${skinMeta.name}`;
+      if (bodyEl) bodyEl.style.setProperty("--slime-bg", info.bg);
+      if (labelEl) labelEl.textContent = `初始夥伴：${info.name}`;
       refreshPassport();
     }
 
@@ -1105,7 +1142,7 @@
           submitBtn.textContent = "✨ 完成建立並寫入雲端";
         }
         if (helperEl) {
-          helperEl.textContent = "建立完成後會自動產生專屬引繼碼，並同步至雲端資料庫。";
+          helperEl.textContent = "建立完成時可免費獲得所選史萊姆外觀，並自動產生專屬引繼碼同步至雲端。";
         }
         return;
       }
@@ -1232,13 +1269,13 @@
         const hub = loadHubState() || {};
         const score = Math.max(Number(hub.score || 0), Number((unified.playerStats && unified.playerStats.totalScore) || 0), bubble.score);
         const bestStage = Math.max(Number(hub.bestStage || 1), bubble.bestStage);
-        const skinId = resolveSkinKey((unified && unified.equipped && unified.equipped.body) || (unified && unified.skinId) || (hub && (hub.skinId || hub.equippedSkin)) || selectedSkinId || "aqua");
+        const bodyId = normalizeBodyId((unified.equipped && unified.equipped.body) || unified.skinId || hub.equippedSkin || hub.skinId || selectedBodyId || "slime_classic");
         const nextCoins = currentCoins - RENAME_COST;
 
         const saved = persistAllLocalState({
           transferCode: existingCode,
           nickname: trimmedName,
-          skinId,
+          bodyId,
           coins: nextCoins,
           score,
           bestStage,
@@ -1287,10 +1324,13 @@
 
       const bubble = readBubbleStats();
       const code = generateTransferCode();
+      const chosenBodyId = normalizeBodyId(selectedBodyId);
+      const info = getBodyVisualInfo(chosenBodyId);
+
       const saved = persistAllLocalState({
         transferCode: code,
         nickname,
-        skinId: selectedSkinId,
+        bodyId: chosenBodyId,
         coins: Math.max(0, Number(bubble.coins || 0)),
         score: bubble.score,
         bestStage: bubble.bestStage
@@ -1300,7 +1340,7 @@
         await syncPlayerRowToCloud(saved);
         refreshPassport();
         refreshRenameUI();
-        showStatus("createStatus", "ok", `角色建立成功！引繼碼 <strong>${saved.code}</strong> 已同步至雲端資料庫。`);
+        showStatus("createStatus", "ok", `角色建立成功！已免費獲得「<strong>${info.name}</strong>」，引繼碼 <strong>${saved.code}</strong> 已同步至雲端資料庫。`);
       } catch (err) {
         refreshPassport();
         refreshRenameUI();
@@ -1347,8 +1387,7 @@
           return;
         }
 
-        const skinId = resolveSkinKey(row.equipped_skin);
-        const cosmeticId = row.equipped_skin || (SKINS[skinId] && SKINS[skinId].cosmeticId) || "slime_classic";
+        const bodyId = normalizeBodyId(row.equipped_skin);
         const localRenameMonth = getLastRenameMonth();
         const cloudRenameMonth = row.last_rename_month ? String(row.last_rename_month) : "";
         const mergedRenameMonth = compareMonthKey(localRenameMonth, cloudRenameMonth) >= 0 ? localRenameMonth : cloudRenameMonth;
@@ -1356,8 +1395,7 @@
         persistAllLocalState({
           transferCode: code,
           nickname: row.nickname || "冒險者",
-          skinId,
-          cosmeticId,
+          bodyId,
           unlockedSkins: Array.isArray(row.unlocked_skins) ? row.unlocked_skins : [],
           coins: Number.isFinite(row.coins) ? row.coins : 0,
           score: Number.isFinite(row.total_score) ? row.total_score : 0,
@@ -1365,7 +1403,7 @@
           lastRenameMonth: mergedRenameMonth
         });
 
-        selectInitialSkin(skinId);
+        selectInitialSkin(bodyId);
         const nickInput = document.getElementById("nickInput");
         if (nickInput) nickInput.value = row.nickname || "冒險者";
         refreshPassport();
@@ -1391,7 +1429,7 @@
       }
 
       const nickname = (unified.nickname || hub.nickname || document.getElementById("nickInput").value || "冒險者").trim();
-      const skinId = resolveSkinKey((unified.equipped && unified.equipped.body) || unified.skinId || hub.skinId || hub.equippedSkin || selectedSkinId || "aqua");
+      const bodyId = normalizeBodyId((unified.equipped && unified.equipped.body) || unified.skinId || hub.equippedSkin || hub.skinId || selectedBodyId || "slime_classic");
       const coins = getActiveCoins();
       const score = Math.max(Number(hub.score || 0), Number((unified.playerStats && unified.playerStats.totalScore) || 0), bubble.score);
       const bestStage = Math.max(Number(hub.bestStage || 1), bubble.bestStage);
@@ -1400,7 +1438,7 @@
       const saved = persistAllLocalState({
         transferCode: code,
         nickname,
-        skinId,
+        bodyId,
         coins,
         score,
         bestStage,
@@ -1432,15 +1470,15 @@
       const bubble = readBubbleStats();
       const code = getActiveTransferCode();
       const nickname = unified.nickname || hub.nickname || "尚未設定";
-      const rawSkin = (unified.equipped && unified.equipped.body) || unified.skinId || hub.skinId || hub.equippedSkin || selectedSkinId;
-      const skinKey = resolveSkinKey(rawSkin);
-      const skinObj = SKINS[skinKey] || SKINS.aqua;
+      const rawBody = (unified.equipped && unified.equipped.body) || unified.skinId || hub.equippedSkin || hub.skinId || selectedBodyId;
+      const bodyId = normalizeBodyId(rawBody);
+      const info = getBodyVisualInfo(bodyId);
       const coins = getActiveCoins();
       const score = Math.max(Number(hub.score || 0), Number((unified.playerStats && unified.playerStats.totalScore) || 0), bubble.score);
       const bestStage = Math.max(Number(hub.bestStage || 1), bubble.bestStage);
 
       document.getElementById("passNick").textContent = nickname;
-      document.getElementById("passSkin").textContent = `${skinObj.emoji} ${skinObj.name}`;
+      document.getElementById("passSkin").textContent = `${info.emoji} ${info.name}`;
       document.getElementById("passCode").textContent = code || "尚未產生";
       document.getElementById("passCoins").textContent = `🪙 ${coins}`;
       document.getElementById("passScore").textContent = `⭐ ${score}`;
@@ -1452,7 +1490,6 @@
       window.location.href = "./index.html";
     }
 
-    // 啟動時先嘗試從雲端拉最新 players 資料，與大廳／雲端保持一致
     async function hydrateFromCloudOnStart() {
       const code = getActiveTransferCode();
       if (!code) return;
@@ -1473,8 +1510,7 @@
           }
         }
         if (row) {
-          const skinKey = resolveSkinKey(row.equipped_skin);
-          const cosmeticId = row.equipped_skin || (SKINS[skinKey] && SKINS[skinKey].cosmeticId) || "slime_classic";
+          const bodyId = normalizeBodyId(row.equipped_skin);
           const mergedRenameMonth = compareMonthKey(getLastRenameMonth(), row.last_rename_month || "") >= 0
             ? getLastRenameMonth()
             : String(row.last_rename_month || "");
@@ -1482,8 +1518,7 @@
           persistAllLocalState({
             transferCode: code,
             nickname: row.nickname || "冒險者",
-            skinId: skinKey,
-            cosmeticId,
+            bodyId,
             unlockedSkins: Array.isArray(row.unlocked_skins) ? row.unlocked_skins : [],
             coins: Number.isFinite(row.coins) ? row.coins : getActiveCoins(),
             score: Number.isFinite(row.total_score) ? row.total_score : 0,
@@ -1491,7 +1526,7 @@
             lastRenameMonth: mergedRenameMonth
           });
 
-          selectInitialSkin(skinKey);
+          selectInitialSkin(bodyId);
           const nickInput = document.getElementById("nickInput");
           if (nickInput && row.nickname) nickInput.value = row.nickname;
           refreshPassport();
@@ -1501,6 +1536,8 @@
     }
 
     (function init() {
+      renderStarterCardsFromCatalog();
+
       const badge = document.getElementById("cloudBadge");
       if (getSupabaseClient()) {
         badge.textContent = "☁️ 雲端已就緒";
@@ -1511,9 +1548,9 @@
 
       const unified = loadUnifiedSave() || {};
       const hub = loadHubState() || {};
-      const rawSkin = (unified.equipped && unified.equipped.body) || unified.skinId || hub.skinId || hub.equippedSkin || "aqua";
-      const initSkin = resolveSkinKey(rawSkin);
-      selectInitialSkin(initSkin);
+      const rawBody = (unified.equipped && unified.equipped.body) || unified.skinId || hub.equippedSkin || hub.skinId || "slime_classic";
+      const initBodyId = normalizeBodyId(rawBody);
+      selectInitialSkin(initBodyId);
 
       const nickInput = document.getElementById("nickInput");
       const existingName = unified.nickname || hub.nickname || "";
