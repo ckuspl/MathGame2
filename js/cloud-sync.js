@@ -7,6 +7,14 @@
   const TRANSFER_CODE_KEY = "SLIME_TRANSFER_CODE";
   const HUB_KEY = "slime_math_hub_v2";
 
+  const GENESIS_TITLE = {
+    id: "genesis_pioneer",
+    name: "創世先鋒",
+    unlockType: "limited",
+    deadlineIso: "2027-01-31T23:59:59+08:00",
+    requirementText: "開服期間限定（2027/01/31 前建立角色自動獲得）"
+  };
+
   const LEGACY_BODY_MAP = {
     aqua: "slime_classic",
     mint: "slime_mint",
@@ -15,7 +23,29 @@
     purple: "slime_nebula"
   };
 
+  function ensureGenesisTitleInCatalog() {
+    window.GAME_CATALOG = window.GAME_CATALOG || {};
+    window.GAME_CATALOG.titles = window.GAME_CATALOG.titles || {};
+    if (!window.GAME_CATALOG.titles.genesis_pioneer) {
+      window.GAME_CATALOG.titles.genesis_pioneer = { ...GENESIS_TITLE };
+    }
+    if (!window.GAME_CATALOG.titles.novice_bubble) {
+      window.GAME_CATALOG.titles.novice_bubble = {
+        id: "novice_bubble",
+        name: "泡泡初心者",
+        unlockType: "starter",
+        requirementText: "初始稱號"
+      };
+    }
+  }
+
+  function isWithinGenesisPeriod(now = new Date()) {
+    const deadline = new Date(GENESIS_TITLE.deadlineIso);
+    return now.getTime() <= deadline.getTime();
+  }
+
   function normalizeBodyId(raw) {
+    ensureGenesisTitleInCatalog();
     if (!raw) return "slime_classic";
     const s = String(raw).trim();
     const mapped = LEGACY_BODY_MAP[s] || s;
@@ -87,7 +117,6 @@
     return clean;
   }
 
-  // 只保留真正擁有的 body ID，不再自動補入未選的預設皮膚
   function sanitizeBodyList(rawList, fallbackBodyId = "") {
     const bodyCatalog = window.GAME_CATALOG && window.GAME_CATALOG.cosmetics && window.GAME_CATALOG.cosmetics.body;
     const out = [];
@@ -106,7 +135,20 @@
     return out;
   }
 
+  function sanitizeTitlesList(rawTitles) {
+    const out = ["novice_bubble"];
+    if (Array.isArray(rawTitles)) {
+      rawTitles.forEach((t) => {
+        if (typeof t === "string" && t.trim() && !out.includes(t.trim())) {
+          out.push(t.trim());
+        }
+      });
+    }
+    return out;
+  }
+
   function loadUnifiedSave() {
+    ensureGenesisTitleInCatalog();
     const fallback = {
       transferCode: getTransferCode(),
       nickname: "",
@@ -148,6 +190,10 @@
         parsed.ownedCosmetics && parsed.ownedCosmetics.body,
         activeBody
       );
+      const cleanTitles = sanitizeTitlesList(parsed.ownedTitles);
+      const equippedTitle = parsed.equippedTitle && cleanTitles.includes(parsed.equippedTitle)
+        ? parsed.equippedTitle
+        : (cleanTitles.includes("genesis_pioneer") ? "genesis_pioneer" : "novice_bubble");
 
       return {
         ...fallback,
@@ -165,6 +211,8 @@
           ...(parsed.equipped || {}),
           body: activeBody
         },
+        ownedTitles: cleanTitles,
+        equippedTitle,
         stageRecords: { ...(parsed.stageRecords || {}) },
         playerStats: { ...fallback.playerStats, ...(parsed.playerStats || {}) },
         quadraticBubble: { ...fallback.quadraticBubble, ...(parsed.quadraticBubble || {}) }
@@ -175,6 +223,7 @@
   }
 
   function saveUnifiedSave(saveData, markPendingCloud = true, replaceBodyList = false) {
+    ensureGenesisTitleInCatalog();
     const prev = loadUnifiedSave();
     const mergedMonth = compareMonthKey(prev.lastRenameMonth, saveData && saveData.lastRenameMonth) >= 0
       ? (prev.lastRenameMonth || "")
@@ -201,6 +250,16 @@
           activeBody
         );
 
+    const mergedTitles = sanitizeTitlesList([
+      ...(prev.ownedTitles || []),
+      ...((saveData && saveData.ownedTitles) || [])
+    ]);
+
+    const equippedTitle = (saveData && saveData.equippedTitle) || prev.equippedTitle || "novice_bubble";
+    if (equippedTitle && !mergedTitles.includes(equippedTitle)) {
+      mergedTitles.push(equippedTitle);
+    }
+
     const normalized = {
       ...prev,
       ...saveData,
@@ -215,6 +274,8 @@
         ...((saveData && saveData.equipped) || {}),
         body: activeBody
       },
+      ownedTitles: mergedTitles,
+      equippedTitle,
       lastRenameMonth: mergedMonth,
       transferCode: (saveData && saveData.transferCode) || prev.transferCode || getTransferCode(),
       pendingCloudSync: Boolean(markPendingCloud),
@@ -233,6 +294,8 @@
         hub.skinId = activeBody;
         hub.equippedSkin = activeBody;
         hub.unlockedSkins = [...mergedBodyList];
+        hub.ownedTitles = [...mergedTitles];
+        hub.equippedTitleId = equippedTitle;
         if (mergedMonth) hub.lastRenameMonth = mergedMonth;
         hub.updatedAt = normalized.updatedAt;
         localStorage.setItem(HUB_KEY, JSON.stringify(hub));
@@ -274,6 +337,7 @@
     const equipped = saveData.equipped || {};
     const activeBody = normalizeBodyId(equipped.body || saveData.bodyId || saveData.skinId || "slime_classic");
     const unlockedSkins = flattenUnlockedSkins(saveData.ownedCosmetics, activeBody);
+    const unlockedTitles = sanitizeTitlesList(saveData.ownedTitles);
 
     return {
       transfer_code: code,
@@ -281,7 +345,7 @@
       equipped_skin: activeBody,
       unlocked_skins: unlockedSkins,
       equipped_title: saveData.equippedTitle || "novice_bubble",
-      unlocked_titles: Array.isArray(saveData.ownedTitles) ? saveData.ownedTitles : ["novice_bubble"],
+      unlocked_titles: unlockedTitles,
       total_score: Number(stats.totalScore || 0),
       weekly_score: Number(stats.weeklyScore || 0),
       week_key: stats.weekKey || getCurrentWeekKey(),
@@ -335,6 +399,7 @@
   }
 
   async function syncPlayerToSupabase(inputObj = {}) {
+    ensureGenesisTitleInCatalog();
     const current = loadUnifiedSave();
     const mergedMonth = compareMonthKey(current.lastRenameMonth, inputObj.lastRenameMonth) >= 0
       ? (current.lastRenameMonth || "")
@@ -347,6 +412,11 @@
       current.ownedCosmetics && current.ownedCosmetics.body,
       bodyId
     );
+    const mergedTitles = sanitizeTitlesList([
+      ...(current.ownedTitles || []),
+      ...(inputObj.ownedTitles || [])
+    ]);
+    const equippedTitle = inputObj.equippedTitle || current.equippedTitle || "novice_bubble";
 
     const merged = {
       ...current,
@@ -361,6 +431,8 @@
         ...(current.equipped || {}),
         body: bodyId
       },
+      ownedTitles: mergedTitles,
+      equippedTitle,
       coins: typeof inputObj.coins === "number" ? Number(inputObj.coins) : Number(current.coins || 0),
       lastRenameMonth: mergedMonth,
       playerStats: {
@@ -461,6 +533,7 @@
   }
 
   async function fetchPlayerFromSupabase(transferCode) {
+    ensureGenesisTitleInCatalog();
     const code = String(transferCode || getTransferCode() || "").trim().toUpperCase();
     if (!code) return null;
 
@@ -484,6 +557,14 @@
           : ((localSave.ownedCosmetics && localSave.ownedCosmetics.body) || []),
         cloudBodyId
       );
+      const mergedTitles = sanitizeTitlesList([
+        ...(localSave.ownedTitles || []),
+        ...(Array.isArray(row.unlocked_titles) ? row.unlocked_titles : [])
+      ]);
+      const equippedTitle = row.equipped_title || localSave.equippedTitle || "novice_bubble";
+      if (equippedTitle && !mergedTitles.includes(equippedTitle)) {
+        mergedTitles.push(equippedTitle);
+      }
 
       saveUnifiedSave({
         ...localSave,
@@ -493,10 +574,18 @@
         coins: typeof row.coins === "number" ? Number(row.coins) : Number(localSave.coins || 0),
         ownedCosmetics: { ...(localSave.ownedCosmetics || {}), body: mergedBodyList },
         equipped: { ...(localSave.equipped || {}), body: cloudBodyId },
+        ownedTitles: mergedTitles,
+        equippedTitle,
         lastRenameMonth: mergedMonth
       }, false, true);
 
-      return { ...row, equipped_skin: cloudBodyId, last_rename_month: mergedMonth || row.last_rename_month || "" };
+      return {
+        ...row,
+        equipped_skin: cloudBodyId,
+        owned_titles: mergedTitles,
+        equipped_title: equippedTitle,
+        last_rename_month: mergedMonth || row.last_rename_month || ""
+      };
     } catch (e) {
       return null;
     }
@@ -526,6 +615,9 @@
     SUPABASE_KEY,
     UNIFIED_SAVE_KEY,
     TRANSFER_CODE_KEY,
+    GENESIS_TITLE,
+    ensureGenesisTitleInCatalog,
+    isWithinGenesisPeriod,
     getCurrentWeekKey,
     getCurrentMonthKey,
     compareMonthKey,

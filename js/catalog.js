@@ -497,6 +497,13 @@ window.GAME_CATALOG = {
       unlockType: "starter",
       requirementText: "初始稱號"
     },
+    genesis_pioneer: {
+      id: "genesis_pioneer",
+      name: "創世先鋒",
+      unlockType: "limited",
+      deadlineIso: "2027-01-31T23:59:59+08:00",
+      requirementText: "開服期間限定（2027/01/31 前建立角色自動獲得）"
+    },
     unit_master_demo: {
       id: "unit_master_demo",
       name: "單元開拓者",
