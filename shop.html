@@ -188,6 +188,8 @@
     .stage-box {
       position: relative;
       height: 204px;
+      min-width: 0;
+      max-width: 100%;
       border-radius: 18px;
       background:
         radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.24) 0%, rgba(168, 85, 247, 0.14) 50%, rgba(9, 13, 31, 0.9) 100%);
@@ -312,6 +314,8 @@
       overflow-y: hidden;
       padding-bottom: 0;
       scrollbar-width: none;
+      touch-action: pan-x;
+      -webkit-overflow-scrolling: touch;
     }
 
     .owned-strip::-webkit-scrollbar {
@@ -385,9 +389,10 @@
       gap: 8px;
       overflow-x: auto;
       overflow-y: hidden;
-      scroll-snap-type: x mandatory;
       align-items: stretch;
       scrollbar-width: none;
+      touch-action: pan-x;
+      -webkit-overflow-scrolling: touch;
     }
 
     .shop-grid::-webkit-scrollbar {
@@ -1046,7 +1051,7 @@
         const ownedItems = allItems.filter((item) => isOwnedCosmetic(activeTab, item.id));
         const unownedItems = allItems.filter((item) => !isOwnedCosmetic(activeTab, item.id) && item.id !== "none");
 
-        ownedItems.forEach((item) => {
+        function buildOwnedChip(item) {
           const equipped = !tryOnOverride[activeTab] && saveData.equipped[activeTab] === item.id;
           const chip = document.createElement("button");
           chip.type = "button";
@@ -1059,8 +1064,15 @@
             chip.appendChild(mark);
           }
           chip.addEventListener("click", () => equipCosmetic(activeTab, item.id));
-          ownedStrip.appendChild(chip);
+          return chip;
+        }
+
+        const useOwnedLoop = ownedItems.length >= 4;
+        const ownedRenderList = useOwnedLoop ? [...ownedItems, ...ownedItems] : ownedItems;
+        ownedRenderList.forEach((item) => {
+          ownedStrip.appendChild(buildOwnedChip(item));
         });
+        ownedStrip.dataset.loop = useOwnedLoop ? "1" : "0";
 
         document.getElementById("shop-count-badge").textContent = `${unownedItems.length}`;
         if (!unownedItems.length) {
@@ -1068,7 +1080,7 @@
           return;
         }
 
-        unownedItems.forEach((item) => {
+        function buildShopCard(item) {
           const isTrying = tryOnOverride[activeTab] === item.id;
           const card = document.createElement("div");
           card.className = "shop-card" + (isTrying ? " previewing" : "");
@@ -1097,8 +1109,15 @@
           btnRow.appendChild(tryBtn);
           btnRow.appendChild(buyBtn);
           card.appendChild(btnRow);
-          shopGrid.appendChild(card);
+          return card;
+        }
+
+        const useShopLoop = unownedItems.length >= 4;
+        const shopRenderList = useShopLoop ? [...unownedItems, ...unownedItems] : unownedItems;
+        shopRenderList.forEach((item) => {
+          shopGrid.appendChild(buildShopCard(item));
         });
+        shopGrid.dataset.loop = useShopLoop ? "1" : "0";
       }
 
       function renderAll() {
@@ -1174,18 +1193,48 @@
         }
       });
 
-      function enableMouseDragScroll(el) {
+      function enableLoopAndSmoothScroll(el) {
         if (!el) return;
         let isDown = false;
         let startX = 0;
         let startScrollLeft = 0;
         let moved = false;
+        let lastX = 0;
+        let velocity = 0;
+        let momentumId = null;
+
+        function stopMomentum() {
+          if (momentumId) {
+            cancelAnimationFrame(momentumId);
+            momentumId = null;
+          }
+        }
+
+        function wrapLoopScroll() {
+          if (el.dataset.loop !== "1") return;
+          const half = el.scrollWidth / 2;
+          if (!half || half <= el.clientWidth) return;
+          if (el.scrollLeft >= half) {
+            el.scrollLeft -= half;
+          } else if (el.scrollLeft <= 0) {
+            el.scrollLeft += half;
+          }
+        }
+
+        el.addEventListener("scroll", () => {
+          if (!isDown && !momentumId) {
+            wrapLoopScroll();
+          }
+        }, { passive: true });
 
         el.addEventListener("mousedown", (e) => {
           if (e.button !== 0) return;
+          stopMomentum();
           isDown = true;
           moved = false;
           startX = e.pageX - el.offsetLeft;
+          lastX = e.pageX;
+          velocity = 0;
           startScrollLeft = el.scrollLeft;
         });
 
@@ -1198,6 +1247,19 @@
               item.dataset.dragged = "1";
               setTimeout(() => { item.dataset.dragged = "0"; }, 60);
             });
+            let v = -velocity * 1.45;
+            const step = () => {
+              if (Math.abs(v) < 0.35) {
+                momentumId = null;
+                wrapLoopScroll();
+                return;
+              }
+              el.scrollLeft += v;
+              wrapLoopScroll();
+              v *= 0.91;
+              momentumId = requestAnimationFrame(step);
+            };
+            momentumId = requestAnimationFrame(step);
           }
         });
 
@@ -1205,10 +1267,13 @@
           if (!isDown) return;
           const x = e.pageX - el.offsetLeft;
           const walk = x - startX;
-          if (Math.abs(walk) > 6) {
+          velocity = e.pageX - lastX;
+          lastX = e.pageX;
+          if (Math.abs(walk) > 5) {
             moved = true;
             e.preventDefault();
-            el.scrollLeft = startScrollLeft - walk * 1.2;
+            el.scrollLeft = startScrollLeft - walk * 1.55;
+            wrapLoopScroll();
           }
         });
 
@@ -1222,8 +1287,8 @@
         }, true);
       }
 
-      enableMouseDragScroll(document.getElementById("owned-strip"));
-      enableMouseDragScroll(document.getElementById("shop-grid"));
+      enableLoopAndSmoothScroll(document.getElementById("owned-strip"));
+      enableLoopAndSmoothScroll(document.getElementById("shop-grid"));
 
       renderAll();
       updateUndoButtonState();
