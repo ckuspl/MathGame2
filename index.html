@@ -182,6 +182,124 @@
       background: rgba(15, 23, 48, 0.82);
     }
 
+    .mini-icon-btn.panel-open {
+      border-color: #38bdf8;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+    }
+
+    .bgm-popover {
+      position: absolute;
+      top: 52px;
+      right: 12px;
+      width: 248px;
+      background: rgba(14, 21, 52, 0.96);
+      backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(56, 189, 248, 0.52);
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: 0 16px 36px rgba(2, 6, 23, 0.85);
+      z-index: 65;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bgm-popover.open {
+      display: flex;
+    }
+
+    .bgm-pop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .bgm-pop-title {
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #e0f2fe;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .bgm-switch-btn {
+      border: 1px solid rgba(52, 211, 153, 0.6);
+      background: rgba(16, 185, 129, 0.24);
+      color: #6ee7b7;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .bgm-switch-btn.off {
+      border-color: rgba(148, 163, 184, 0.45);
+      background: rgba(51, 65, 85, 0.45);
+      color: #cbd5e1;
+    }
+
+    .bgm-track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .bgm-track-btn {
+      width: 100%;
+      border: 1px solid rgba(125, 211, 252, 0.26);
+      background: rgba(25, 36, 78, 0.72);
+      color: #cbd5e1;
+      border-radius: 11px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .bgm-track-btn.active {
+      border-color: #38bdf8;
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.28), rgba(168, 85, 247, 0.24));
+      color: #ffffff;
+    }
+
+    .bgm-vol-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-top: 4px;
+      border-top: 1px solid rgba(125, 211, 252, 0.2);
+    }
+
+    .bgm-vol-icon {
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .bgm-vol-slider {
+      flex: 1;
+      accent-color: #38bdf8;
+      height: 5px;
+      cursor: pointer;
+    }
+
+    .bgm-vol-pct {
+      font-size: 11px;
+      font-weight: 900;
+      color: #7dd3fc;
+      width: 34px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
     .viewport {
       flex: 1;
       min-height: 0;
@@ -788,7 +906,23 @@
       </div>
     </header>
 
+    <div class="bgm-popover" id="bgmPopover" role="dialog" aria-label="大廳背景音樂設定">
+      <div class="bgm-pop-head">
+        <span class="bgm-pop-title">🎶 大廳背景音樂</span>
+        <button class="bgm-switch-btn" id="bgmPowerBtn" type="button">開啟中</button>
+      </div>
+      <div class="bgm-track-list" id="bgmTrackList"></div>
+      <div class="bgm-vol-row">
+        <span class="bgm-vol-icon" id="bgmVolIcon">🔉</span>
+        <input class="bgm-vol-slider" id="bgmVolSlider" type="range" min="0" max="100" step="1" value="35" aria-label="背景音樂音量" />
+        <span class="bgm-vol-pct" id="bgmVolPct">35%</span>
+      </div>
+    </div>
+
     <main class="viewport">
+      <!-- 背景音樂（首尾相接循環播放） -->
+      <audio id="bgm" src="./assets/audio/bgm-slime.mp3" loop preload="auto"></audio>
+
       <section class="tab-panel active" id="panelHub">
         <div class="hub-scene">
           <div class="slime-arena" id="slimeArena">
@@ -960,6 +1094,27 @@
             <path d="M19 41 H45 L47 46 Q48 50 43 50 H21 Q16 50 17 46 Z" fill="#c084fc"/>
             <circle cx="30" cy="35" r="2.5" fill="#fde047"/><circle cx="36" cy="29" r="2" fill="#7dd3fc"/>
           </svg>`
+        }
+      ];
+
+      const BGM_TRACKS = [
+        {
+          id: "slime_bubble",
+          title: "🫧 彈彈泡泡浴",
+          file: "bgm-slime.mp3",
+          src: "./assets/audio/bgm-slime.mp3"
+        },
+        {
+          id: "slime_starlight",
+          title: "🌙 星光軟糖夜",
+          file: "bgm-slime-starlight.mp3",
+          src: "./assets/audio/bgm-slime-starlight.mp3"
+        },
+        {
+          id: "slime_breeze",
+          title: "🍃 微風果凍島",
+          file: "bgm-slime-breeze.mp3",
+          src: "./assets/audio/bgm-slime-breeze.mp3"
         }
       ];
 
@@ -1278,10 +1433,82 @@
         }
       }
 
+      const bgmEl = document.getElementById("bgm");
+      let bgmUnlocked = false;
+
       function getCurrentTrack() {
-        const list = window.SlimeBgmManager?.tracks || [];
-        return list.find(t => t.id === hub.bgmTrackId) || list[0] || { id: "slime_bubble", title: "🫧 彈彈泡泡浴" };
+        return BGM_TRACKS.find(t => t.id === hub.bgmTrackId) || BGM_TRACKS[0];
       }
+
+      function syncBgmPlayback() {
+        if (!bgmEl) return;
+        const track = getCurrentTrack();
+        const targetAttr = track.src;
+        if (bgmEl.getAttribute("src") !== targetAttr) {
+          bgmEl.setAttribute("src", targetAttr);
+          bgmEl.load();
+        }
+        const vol = Math.max(0, Math.min(1, typeof hub.bgmVolume === "number" ? hub.bgmVolume : 0.35));
+        bgmEl.volume = vol;
+
+        if (!hub.bgmOn || vol === 0 || document.hidden) {
+          bgmEl.pause();
+          return;
+        }
+        if (bgmUnlocked) {
+          bgmEl.play().catch(() => {});
+        }
+      }
+
+      function renderBgmControls() {
+        const trackListEl = document.getElementById("bgmTrackList");
+        const powerBtn = document.getElementById("bgmPowerBtn");
+        const volSlider = document.getElementById("bgmVolSlider");
+        const volPct = document.getElementById("bgmVolPct");
+        const volIcon = document.getElementById("bgmVolIcon");
+        const pct = Math.round((typeof hub.bgmVolume === "number" ? hub.bgmVolume : 0.35) * 100);
+
+        if (powerBtn) {
+          powerBtn.textContent = hub.bgmOn ? "開啟中" : "已關閉";
+          powerBtn.classList.toggle("off", !hub.bgmOn);
+        }
+        if (volSlider) volSlider.value = String(pct);
+        if (volPct) volPct.textContent = `${pct}%`;
+        if (volIcon) volIcon.textContent = (!hub.bgmOn || pct === 0) ? "🔇" : (pct < 45 ? "🔉" : "🔊");
+
+        if (trackListEl) {
+          trackListEl.innerHTML = "";
+          BGM_TRACKS.forEach(track => {
+            const isSel = track.id === hub.bgmTrackId;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "bgm-track-btn" + (isSel ? " active" : "");
+            btn.innerHTML = `<span>${track.title}</span><span>${isSel ? (hub.bgmOn ? "🎶" : "⏸️") : ""}</span>`;
+            btn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              bgmUnlocked = true;
+              hub.bgmTrackId = track.id;
+              hub.bgmOn = true;
+              saveHub();
+              renderHUD();
+              renderBgmControls();
+              syncBgmPlayback();
+              showToast(`切換音樂：${track.title}`);
+            });
+            trackListEl.appendChild(btn);
+          });
+        }
+      }
+
+      function unlockBgmOnGesture() {
+        if (bgmUnlocked) return;
+        bgmUnlocked = true;
+        syncBgmPlayback();
+      }
+
+      document.addEventListener("pointerdown", unlockBgmOnGesture, { passive: true });
+      document.addEventListener("keydown", unlockBgmOnGesture);
+      document.addEventListener("visibilitychange", syncBgmPlayback);
 
       function applySlimeTransform() {
         slimeActor.style.transform = `translate(calc(-50% + ${posX.toFixed(1)}px), calc(-50% + ${posY.toFixed(1)}px))`;
@@ -1629,28 +1856,70 @@
 
       function refreshAll() {
         hub = loadHubState();
-        if (window.SlimeBgmManager && window.SlimeBgmManager.initialized) {
-          const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.hub) || "{}");
-          if (typeof saved.bgmOn === "boolean") window.SlimeBgmManager.bgmOn = saved.bgmOn;
-          if (typeof saved.bgmVolume === "number") window.SlimeBgmManager.bgmVolume = saved.bgmVolume;
-          if (window.SlimeBgmManager.isLobby && saved.bgmTrackId) {
-            window.SlimeBgmManager.currentTrackId = saved.bgmTrackId;
-            hub.bgmTrackId = saved.bgmTrackId;
-          }
-          window.SlimeBgmManager.syncToggleButtonUI();
-          window.SlimeBgmManager.renderPopoverUI();
-          window.SlimeBgmManager.syncAudio();
-        }
         renderHUD();
+        renderBgmControls();
         renderSharedSlime();
         updateSelectedHUD();
         renderOrbitPositions();
+        syncBgmPlayback();
+      }
+
+      const bgmPopover = document.getElementById("bgmPopover");
+      const bgmToggleBtn = document.getElementById("bgmToggle");
+
+      function setBgmPopoverOpen(open) {
+        if (!bgmPopover || !bgmToggleBtn) return;
+        bgmPopover.classList.toggle("open", open);
+        bgmToggleBtn.classList.toggle("panel-open", open);
       }
 
       document.getElementById("launchBtn").addEventListener("click", launchSelectedGame);
 
+      bgmToggleBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        bgmUnlocked = true;
+        const nextOpen = !bgmPopover.classList.contains("open");
+        if (nextOpen) renderBgmControls();
+        setBgmPopoverOpen(nextOpen);
+        syncBgmPlayback();
+      });
+
+      document.getElementById("bgmPowerBtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        bgmUnlocked = true;
+        hub.bgmOn = !hub.bgmOn;
+        saveHub();
+        renderHUD();
+        renderBgmControls();
+        syncBgmPlayback();
+        showToast(hub.bgmOn ? `🎵 已開啟：${getCurrentTrack().title}` : "🎵 背景音樂已關閉");
+      });
+
+      document.getElementById("bgmVolSlider").addEventListener("input", (e) => {
+        e.stopPropagation();
+        bgmUnlocked = true;
+        const pct = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+        hub.bgmVolume = pct / 100;
+        if (pct > 0 && !hub.bgmOn) {
+          hub.bgmOn = true;
+        }
+        saveHub();
+        renderHUD();
+        renderBgmControls();
+        syncBgmPlayback();
+      });
+
+      bgmPopover.addEventListener("click", (e) => {
+        e.stopPropagation();
+      });
+
+      document.addEventListener("click", () => {
+        setBgmPopoverOpen(false);
+      });
+
       document.getElementById("soundToggle").addEventListener("click", (e) => {
         e.stopPropagation();
+        bgmUnlocked = true;
         hub.soundOn = !hub.soundOn;
         saveHub();
         renderHUD();
@@ -1668,33 +1937,7 @@
 
       buildOrbitNodes();
       refreshAll();
-      if (window.SlimeBgmManager && typeof window.SlimeBgmManager.init === "function") {
-        window.SlimeBgmManager.init({
-          defaultTrackId: "lobby",
-          toggleSelector: "#bgmToggle",
-          onToast: showToast
-        });
-      }
       requestAnimationFrame(tickLoop);
-    })();
-  </script>
-  <script src="./js/bgm-manager.js"></script>
-  <script>
-    (function () {
-      if (window.SlimeBgmManager && !window.SlimeBgmManager.initialized) {
-        window.SlimeBgmManager.init({
-          defaultTrackId: "lobby",
-          toggleSelector: "#bgmToggle",
-          onToast: function (msg) {
-            const el = document.getElementById("toastBanner");
-            if (!el) return;
-            el.textContent = msg;
-            el.classList.add("show");
-            clearTimeout(el._t);
-            el._t = setTimeout(() => el.classList.remove("show"), 1900);
-          }
-        });
-      }
     })();
   </script>
 </body>
