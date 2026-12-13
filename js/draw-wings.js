@@ -1,11 +1,11 @@
-// draw-wings.js - 翅膀底圖去黑邊 + 偽3D立體扇動 + 多款式獨立檔名自動對應
+// draw-wings.js - 精準對應 catalog.js 翅膀 ID + 去黑邊 + 偽3D立體扇動
 
 (function () {
   if (!document.getElementById("slime-wings-img-style")) {
     const style = document.createElement("style");
     style.id = "slime-wings-img-style";
     style.textContent = `
-      /* 左翅：結合 perspective + rotateY（前後轉折）+ rotateZ（上下拍動）的偽 3D 彈性扇動 */
+      /* 左翅：perspective + rotateY（前後轉折）+ rotateZ（上下拍動）偽 3D 彈性扇動 */
       @keyframes wingImgFlapLeft3D {
         0%, 100% {
           transform: perspective(420px) rotateY(0deg) rotateZ(0deg) scaleX(1) scaleY(1);
@@ -21,7 +21,7 @@
         }
       }
 
-      /* 右翅：鏡像對稱的偽 3D 彈性扇動 */
+      /* 右翅：鏡像對稱偽 3D 彈性扇動 */
       @keyframes wingImgFlapRight3D {
         0%, 100% {
           transform: perspective(420px) rotateY(0deg) rotateZ(0deg) scaleX(1) scaleY(1);
@@ -55,55 +55,64 @@
     document.head.appendChild(style);
   }
 
-  // 預設各款式獨立圖片路徑表（所有檔案統一放在 ./assets/wings/）
-  const DEFAULT_WING_IMAGES = {
-    angel: "./assets/wings/wing-angel.png",
-    flame: "./assets/wings/wing-flame.png",
-    bat: "./assets/wings/wing-bat.png",
-    crystal: "./assets/wings/wing-crystal.png",
-    cyber: "./assets/wings/wing-cyber.png",
-    fairy: "./assets/wings/wing-fairy.png",
-    star: "./assets/wings/wing-star.png",
-    dragon: "./assets/wings/wing-dragon.png"
+  // 直接對應 catalog.js 裡各款翅膀 ID 的候選圖片清單（依序嘗試載入）
+  const WING_ID_CANDIDATES = {
+    demon_wings_black: [
+      "./assets/wings/wing-demon-black.png",
+      "./assets/wings/wing-bat.png"
+    ],
+    demon_wings_crimson: [
+      "./assets/wings/wing-demon-crimson.png",
+      "./assets/wings/wing-bat.png"
+    ],
+    angel_wings_sky: [
+      "./assets/wings/wing-angel-sky.png",
+      "./assets/wings/wing-angel.png",
+      "./assets/wings/wing-angle.png"
+    ],
+    fairy_wings_emerald: [
+      "./assets/wings/wing-fairy-emerald.png",
+      "./assets/wings/wing-fairy.png"
+    ],
+    solar_wings_gold: [
+      "./assets/wings/wing-flame.png",
+      "./assets/wings/wing-solar-gold.png",
+      "./assets/wings/wing-flame.jpg"
+    ]
   };
 
-  // 若 catalog 傳入編號（如 wing_1 ~ wing_8）時的自動輪替順序
-  const ORDERED_KEYS = ["angel", "flame", "bat", "crystal", "cyber", "fairy", "star", "dragon"];
+  function getCandidates(params) {
+    const direct = params.imageSrc || params.imageUrl || params.img || params.src;
+    if (direct) return [direct];
 
-  function resolveWingKey(params) {
-    const raw = [
-      params.style,
-      params.wingType,
-      params.type,
-      params.id,
-      params.name
-    ]
+    const id = String(params.id || "").toLowerCase();
+    if (WING_ID_CANDIDATES[id]) {
+      return WING_ID_CANDIDATES[id];
+    }
+
+    const combined = [params.style, params.wingType, params.type, params.id, params.name]
       .filter(Boolean)
       .join(" ")
       .toLowerCase();
 
-    if (raw.includes("flame") || raw.includes("fire") || raw.includes("phoenix") || raw.includes("焰") || raw.includes("火") || raw.includes("鳳")) return "flame";
-    if (raw.includes("bat") || raw.includes("demon") || raw.includes("devil") || raw.includes("蝠") || raw.includes("魔") || raw.includes("闇") || raw.includes("暗")) return "bat";
-    if (raw.includes("crystal") || raw.includes("ice") || raw.includes("diamond") || raw.includes("晶") || raw.includes("冰") || raw.includes("鑽")) return "crystal";
-    if (raw.includes("cyber") || raw.includes("mech") || raw.includes("tech") || raw.includes("機") || raw.includes("電") || raw.includes("賽博")) return "cyber";
-    if (raw.includes("fairy") || raw.includes("butterfly") || raw.includes("elf") || raw.includes("蝶") || raw.includes("精靈") || raw.includes("花")) return "fairy";
-    if (raw.includes("star") || raw.includes("galaxy") || raw.includes("cosmic") || raw.includes("星") || raw.includes("月") || raw.includes("銀河")) return "star";
-    if (raw.includes("dragon") || raw.includes("holy") || raw.includes("light") || raw.includes("龍") || raw.includes("神") || raw.includes("聖")) return "dragon";
-    if (raw.includes("angel") || raw.includes("feather") || raw.includes("天使") || raw.includes("羽")) return "angel";
-
-    // 若 ID 帶有數字編號（例如 wing_2、wings_03），依序對應不同檔名，避免全部撞成同一張
-    const numMatch = raw.match(/(?:wing|wings)[_-]?0?([1-8])/);
-    if (numMatch) {
-      const idx = parseInt(numMatch[1], 10) - 1;
-      if (ORDERED_KEYS[idx]) return ORDERED_KEYS[idx];
+    if (combined.includes("crimson") || combined.includes("緋紅") || combined.includes("魔晶")) {
+      return WING_ID_CANDIDATES.demon_wings_crimson;
     }
-
-    return "angel";
+    if (combined.includes("demon") || combined.includes("black") || combined.includes("星夜") || combined.includes("魔")) {
+      return WING_ID_CANDIDATES.demon_wings_black;
+    }
+    if (combined.includes("fairy") || combined.includes("emerald") || combined.includes("翡翠") || combined.includes("精靈")) {
+      return WING_ID_CANDIDATES.fairy_wings_emerald;
+    }
+    if (combined.includes("solar") || combined.includes("flame") || combined.includes("fire") || combined.includes("熾陽") || combined.includes("焰") || combined.includes("火")) {
+      return WING_ID_CANDIDATES.solar_wings_gold;
+    }
+    return WING_ID_CANDIDATES.angel_wings_sky;
   }
 
   window.drawSlimeWings = function drawSlimeWings(params = {}) {
-    const primaryColor = params.primaryColor || params.color1 || "#6366f1";
-    const accentColor = params.accentColor || params.color2 || "#f472b6";
+    const primaryColor = params.primaryColor || params.color1 || params.glowColor || "#6366f1";
+    const accentColor = params.accentColor || params.color2 || params.glowColor || "#f472b6";
     const scale = params.scale ?? 1;
     const flapSpeedSec = params.flapSpeedSec || params.speed || 1.45;
 
@@ -111,16 +120,15 @@
       ? Boolean(params.animated)
       : (params.animate !== undefined ? Boolean(params.animate) : !params.isStatic);
 
-    const wingKey = resolveWingKey(params);
-    const imgSrc = params.imageSrc || params.imageUrl || params.img || params.src || DEFAULT_WING_IMAGES[wingKey];
+    const candidates = getCandidates(params);
     const glow = params.glow ?? 1;
     const sparkle = params.sparkle ?? true;
     const width = params.width || 226;
     const height = params.height || 114;
 
-    // 依款式微調偽 3D 折角與上下拍動幅度
-    const flapDeg = params.flapDeg || (wingKey === "bat" ? 18 : wingKey === "cyber" ? 12 : 15);
-    const flapY = params.flapY || (wingKey === "bat" ? 38 : wingKey === "cyber" ? 26 : 34);
+    const idStr = String(params.id || "").toLowerCase();
+    const flapDeg = params.flapDeg || (idStr.includes("demon") ? 18 : idStr.includes("fairy") ? 17 : 15);
+    const flapY = params.flapY || (idStr.includes("demon") ? 38 : idStr.includes("fairy") ? 36 : 34);
 
     const wrap = document.createElement("div");
     wrap.className = "slime-layer slime-wings-layer";
@@ -137,7 +145,6 @@
       --flap-y: ${flapY}deg;
     `;
 
-    // 柔變光暈層
     const auraStyle = glow > 0
       ? `
         position: absolute;
@@ -163,7 +170,6 @@
       ? `filter: drop-shadow(0 0 ${Math.round(5 * glow)}px ${accentColor}aa);`
       : "";
 
-    // 利用 screen 混色去掉深色底圖的黑邊，並用放射遮罩柔化圖片四週邊緣
     const cleanImgCss = `
       width: 100%;
       height: 100%;
@@ -183,11 +189,13 @@
       `
       : "";
 
+    const initialSrc = candidates[0] || "";
+    const fallbackAttr = `data-candidates='${JSON.stringify(candidates)}' data-idx="0"`;
+
     wrap.innerHTML = `
       <div style="position:relative; width:100%; height:100%; transform-style:preserve-3d; ${floatAnim}">
         <div style="${auraStyle}"></div>
 
-        <!-- 左翅（偽 3D 轉折拍動） -->
         <div class="wing-half-left" style="
           position:absolute;
           inset:0;
@@ -198,14 +206,14 @@
           ${shadowFilter}
         ">
           <img
-            src="${imgSrc}"
-            alt="${wingKey}"
+            class="wing-img-el"
+            src="${initialSrc}"
+            alt="${idStr || "wing"}"
+            ${fallbackAttr}
             style="${cleanImgCss}"
-            onerror="this.style.display='none';"
           />
         </div>
 
-        <!-- 右翅（偽 3D 轉折拍動） -->
         <div class="wing-half-right" style="
           position:absolute;
           inset:0;
@@ -216,16 +224,31 @@
           ${shadowFilter}
         ">
           <img
-            src="${imgSrc}"
-            alt="${wingKey}"
+            class="wing-img-el"
+            src="${initialSrc}"
+            alt="${idStr || "wing"}"
+            ${fallbackAttr}
             style="${cleanImgCss}"
-            onerror="this.style.display='none';"
           />
         </div>
 
         ${particlesHtml}
       </div>
     `;
+
+    // 依序嘗試候選圖片路徑；若全部找不到則隱藏破圖，保留光暈與特效
+    wrap.querySelectorAll(".wing-img-el").forEach((imgEl) => {
+      imgEl.addEventListener("error", () => {
+        const list = JSON.parse(imgEl.dataset.candidates || "[]");
+        const nextIdx = Number(imgEl.dataset.idx || "0") + 1;
+        if (nextIdx < list.length) {
+          imgEl.dataset.idx = String(nextIdx);
+          imgEl.src = list[nextIdx];
+        } else {
+          imgEl.style.display = "none";
+        }
+      });
+    });
 
     return wrap;
   };
