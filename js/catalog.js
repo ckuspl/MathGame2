@@ -92,84 +92,84 @@ window.GAME_CATALOG = {
         price: 0,
         params: null
       },
-      angel_wings: {
-        id: "angel_wings",
-        name: "聖光天使翼",
+      demon_wings_black: {
+        id: "demon_wings_black",
+        name: "星夜魔翼",
+        slot: "wings",
+        source: "shop",
+        price: 120,
+        params: {
+          style: "arcane_wing",
+          primaryColor: "#312e81",
+          secondaryColor: "#1e1b4b",
+          accentColor: "#c084fc",
+          glowColor: "#818cf8",
+          scale: 1,
+          flapSpeedSec: 2.2
+        }
+      },
+      demon_wings_crimson: {
+        id: "demon_wings_crimson",
+        name: "緋紅魔晶翼",
         slot: "wings",
         source: "shop",
         price: 150,
         params: {
-          style: "angel_wing",
-          primaryColor: "#e0f2fe",
-          secondaryColor: "#38bdf8",
-          accentColor: "#fef08a",
-          glowColor: "#7dd3fc",
-          scale: 1.05,
-          flapSpeedSec: 2.3
-        }
-      },
-      flame_wings: {
-        id: "flame_wings",
-        name: "烈焰鳳凰翼",
-        slot: "wings",
-        source: "shop",
-        price: 180,
-        params: {
-          style: "flame_wing",
-          primaryColor: "#fb923c",
-          secondaryColor: "#dc2626",
-          accentColor: "#fde047",
-          glowColor: "#f97316",
-          scale: 1.06,
+          style: "arcane_wing",
+          primaryColor: "#9d174d",
+          secondaryColor: "#4c0519",
+          accentColor: "#fda4af",
+          glowColor: "#f472b6",
+          scale: 1.04,
           flapSpeedSec: 1.9
         }
       },
-      demon_wings: {
-        id: "demon_wings",
-        name: "深淵魔翼",
+      angel_wings_sky: {
+        id: "angel_wings_sky",
+        name: "蒼穹天使翼",
         slot: "wings",
         source: "shop",
         price: 160,
         params: {
-          style: "demon_wing",
-          primaryColor: "#6d28d9",
-          secondaryColor: "#312e81",
-          accentColor: "#f43f5e",
-          glowColor: "#a855f7",
-          scale: 1.04,
-          flapSpeedSec: 2.0
-        }
-      },
-      ice_wings: {
-        id: "ice_wings",
-        name: "霜晶冰翼",
-        slot: "wings",
-        source: "shop",
-        price: 170,
-        params: {
-          style: "ice_wing",
-          primaryColor: "#67e8f9",
-          secondaryColor: "#0284c7",
-          accentColor: "#e0f2fe",
-          glowColor: "#22d3ee",
-          scale: 1.03,
-          flapSpeedSec: 2.2
-        }
-      },
-      cyber_wings: {
-        id: "cyber_wings",
-        name: "賽博機械翼",
-        slot: "wings",
-        source: "shop",
-        price: 210,
-        params: {
-          style: "cyber_wing",
-          primaryColor: "#94a3b8",
-          secondaryColor: "#334155",
-          accentColor: "#22d3ee",
+          style: "arcane_wing",
+          primaryColor: "#0284c7",
+          secondaryColor: "#1e3a8a",
+          accentColor: "#bae6fd",
           glowColor: "#38bdf8",
           scale: 1.05,
-          flapSpeedSec: 1.75
+          flapSpeedSec: 2.4
+        }
+      },
+      fairy_wings_emerald: {
+        id: "fairy_wings_emerald",
+        name: "翡翠精靈翼",
+        slot: "wings",
+        source: "shop",
+        price: 140,
+        params: {
+          style: "arcane_wing",
+          primaryColor: "#047857",
+          secondaryColor: "#064e3b",
+          accentColor: "#6ee7b7",
+          glowColor: "#34d399",
+          scale: 0.98,
+          flapSpeedSec: 1.7
+        }
+      },
+      solar_wings_gold: {
+        id: "solar_wings_gold",
+        name: "熾陽金羽翼",
+        slot: "wings",
+        source: "shop",
+        price: 200,
+        params: {
+          style: "arcane_wing",
+          primaryColor: "#b45309",
+          secondaryColor: "#78350f",
+          accentColor: "#fde047",
+          glowColor: "#fbbf24",
+          scale: 1.08,
+          flapSpeedSec: 2.0
         }
       }
     },
@@ -556,10 +556,10 @@ window.GAME_CATALOG = {
     },
     "DEMON翅禮包": {
       code: "DEMON翅禮包",
-      label: "特別獎勵：深淵魔翼＋120 金幣",
+      label: "特別獎勵：星夜魔翼＋120 金幣",
       coins: 120,
       cosmetics: [
-        { slot: "wings", id: "demon_wings" }
+        { slot: "wings", id: "demon_wings_black" }
       ],
       titles: []
     },
@@ -580,11 +580,9 @@ window.GAME_CATALOG = {
         { slot: "body", id: "slime_berry" },
         { slot: "body", id: "slime_mint" },
         { slot: "body", id: "slime_lemon" },
-        { slot: "wings", id: "angel_wings" },
-        { slot: "wings", id: "flame_wings" },
-        { slot: "wings", id: "demon_wings" },
-        { slot: "wings", id: "ice_wings" },
-        { slot: "wings", id: "cyber_wings" },
+        { slot: "wings", id: "demon_wings_black" },
+        { slot: "wings", id: "demon_wings_crimson" },
+        { slot: "wings", id: "angel_wings_sky" },
         { slot: "halo", id: "star_halo_gold" },
         { slot: "halo", id: "moon_halo_cyan" },
         { slot: "halo", id: "rose_halo_pink" },
