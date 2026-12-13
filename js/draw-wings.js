@@ -1,4 +1,4 @@
-// draw-wings.js - 精準對應 catalog.js 翅膀 ID + 去黑邊 + 偽3D立體扇動
+// draw-wings.js - 完整保留原始 5 款翅膀 ID + 對應新主題圖片 + 去黑邊 + 偽3D立體扇動
 
 (function () {
   if (!document.getElementById("slime-wings-img-style")) {
@@ -55,80 +55,66 @@
     document.head.appendChild(style);
   }
 
-  // 五款固定檔名對照表（放入 ./assets/wings/ 後自動依序嘗試載入）
+  // 五款翅膀對應的候選圖片（找不到對應圖檔時隱藏圖片，不會退回抓成天使翼）
   const WING_ID_CANDIDATES = {
-    angel_wings: [
-      "./assets/wings/wing-angel.png",
-      "./assets/wings/wing-angel-sky.png",
-      "./assets/wings/wing-angle.png"
-    ],
-    flame_wings: [
-      "./assets/wings/wing-flame.png",
-      "./assets/wings/wing-flame.jpg"
-    ],
-    demon_wings: [
-      "./assets/wings/wing-demon.png",
-      "./assets/wings/wing-demon-black.png",
-      "./assets/wings/wing-demon-crimson.png",
-      "./assets/wings/wing-bat.png"
-    ],
-    ice_wings: [
-      "./assets/wings/wing-ice.png",
-      "./assets/wings/wing-frost.png"
-    ],
-    cyber_wings: [
-      "./assets/wings/wing-cyber.png",
-      "./assets/wings/wing-mech.png"
-    ],
-    // 相容舊版 ID
+    // 1. 聖光天使翼
     angel_wings_sky: [
       "./assets/wings/wing-angel.png",
       "./assets/wings/wing-angel-sky.png",
       "./assets/wings/wing-angle.png"
     ],
+    // 2. 烈焰鳳凰翼
     solar_wings_gold: [
       "./assets/wings/wing-flame.png",
       "./assets/wings/wing-flame.jpg"
     ],
+    // 3. 深淵魔翼
     demon_wings_black: [
       "./assets/wings/wing-demon.png",
       "./assets/wings/wing-demon-black.png",
       "./assets/wings/wing-bat.png"
     ],
+    // 4. 霜晶冰翼
+    fairy_wings_emerald: [
+      "./assets/wings/wing-ice.png",
+      "./assets/wings/wing-frost.png"
+    ],
+    // 5. 賽博機械翼
     demon_wings_crimson: [
-      "./assets/wings/wing-demon.png",
-      "./assets/wings/wing-demon-crimson.png",
-      "./assets/wings/wing-bat.png"
+      "./assets/wings/wing-cyber.png",
+      "./assets/wings/wing-mech.png"
     ]
   };
 
-  function getCandidates(params) {
-    const direct = params.imageSrc || params.imageUrl || params.img || params.src;
-    if (direct) return [direct];
-
+  function resolveWingKey(params = {}) {
     const id = String(params.id || "").toLowerCase();
-    if (WING_ID_CANDIDATES[id]) {
-      return WING_ID_CANDIDATES[id];
-    }
+    if (WING_ID_CANDIDATES[id]) return id;
 
     const combined = [params.style, params.wingType, params.type, params.id, params.name]
       .filter(Boolean)
       .join(" ")
       .toLowerCase();
 
-    if (combined.includes("cyber") || combined.includes("mech") || combined.includes("機械") || combined.includes("賽博")) {
-      return WING_ID_CANDIDATES.cyber_wings;
+    if (combined.includes("crimson") || combined.includes("cyber") || combined.includes("賽博") || combined.includes("機械")) {
+      return "demon_wings_crimson";
     }
-    if (combined.includes("ice") || combined.includes("frost") || combined.includes("snow") || combined.includes("冰") || combined.includes("霜")) {
-      return WING_ID_CANDIDATES.ice_wings;
+    if (combined.includes("fairy") || combined.includes("emerald") || combined.includes("ice") || combined.includes("霜晶") || combined.includes("冰")) {
+      return "fairy_wings_emerald";
     }
-    if (combined.includes("demon") || combined.includes("bat") || combined.includes("惡魔") || combined.includes("魔")) {
-      return WING_ID_CANDIDATES.demon_wings;
+    if (combined.includes("demon") || combined.includes("black") || combined.includes("深淵") || combined.includes("魔")) {
+      return "demon_wings_black";
     }
-    if (combined.includes("flame") || combined.includes("fire") || combined.includes("solar") || combined.includes("焰") || combined.includes("火") || combined.includes("鳳凰")) {
-      return WING_ID_CANDIDATES.flame_wings;
+    if (combined.includes("solar") || combined.includes("flame") || combined.includes("fire") || combined.includes("烈焰") || combined.includes("鳳凰")) {
+      return "solar_wings_gold";
     }
-    return WING_ID_CANDIDATES.angel_wings;
+    return "angel_wings_sky";
+  }
+
+  function getCandidates(params) {
+    const direct = params.imageSrc || params.imageUrl || params.img || params.src;
+    if (direct) return [direct];
+    const key = resolveWingKey(params);
+    return WING_ID_CANDIDATES[key] || [];
   }
 
   window.drawSlimeWings = function drawSlimeWings(params = {}) {
@@ -147,9 +133,9 @@
     const width = params.width || 226;
     const height = params.height || 114;
 
-    const idStr = String(params.id || "").toLowerCase();
-    const flapDeg = params.flapDeg || (idStr.includes("demon") ? 18 : idStr.includes("cyber") ? 14 : idStr.includes("ice") ? 16 : 15);
-    const flapY = params.flapY || (idStr.includes("demon") ? 38 : idStr.includes("cyber") ? 30 : idStr.includes("ice") ? 34 : 34);
+    const wingKey = resolveWingKey(params);
+    const flapDeg = params.flapDeg || (wingKey === "demon_wings_black" ? 18 : wingKey === "demon_wings_crimson" ? 14 : wingKey === "fairy_wings_emerald" ? 16 : 15);
+    const flapY = params.flapY || (wingKey === "demon_wings_black" ? 38 : wingKey === "demon_wings_crimson" ? 30 : wingKey === "fairy_wings_emerald" ? 34 : 34);
 
     const wrap = document.createElement("div");
     wrap.className = "slime-layer slime-wings-layer";
@@ -229,7 +215,7 @@
           <img
             class="wing-img-el"
             src="${initialSrc}"
-            alt="${idStr || "wing"}"
+            alt="${wingKey}"
             ${fallbackAttr}
             style="${cleanImgCss}"
           />
@@ -247,7 +233,7 @@
           <img
             class="wing-img-el"
             src="${initialSrc}"
-            alt="${idStr || "wing"}"
+            alt="${wingKey}"
             ${fallbackAttr}
             style="${cleanImgCss}"
           />
