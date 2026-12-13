@@ -906,21 +906,8 @@
       </div>
     </header>
 
-    <div class="bgm-popover" id="bgmPopover" role="dialog" aria-label="大廳背景音樂設定">
-      <div class="bgm-pop-head">
-        <span class="bgm-pop-title">🎶 大廳背景音樂</span>
-        <button class="bgm-switch-btn" id="bgmPowerBtn" type="button">開啟中</button>
-      </div>
-      <div class="bgm-track-list" id="bgmTrackList"></div>
-      <div class="bgm-vol-row">
-        <span class="bgm-vol-icon" id="bgmVolIcon">🔉</span>
-        <input class="bgm-vol-slider" id="bgmVolSlider" type="range" min="0" max="100" step="1" value="35" aria-label="背景音樂音量" />
-        <span class="bgm-vol-pct" id="bgmVolPct">35%</span>
-      </div>
-    </div>
-
     <main class="viewport">
-      <!-- 背景音樂（首尾相接循環播放） -->
+      <!-- 背景音樂（首尾相接循環播放，由 ./js/bgm-manager.js 統一接管） -->
       <audio id="bgm" src="./assets/audio/bgm-slime.mp3" loop preload="auto"></audio>
 
       <section class="tab-panel active" id="panelHub">
@@ -1003,6 +990,7 @@
   <script src="./js/draw-effect.js"></script>
   <script src="./js/slime-stage.js"></script>
   <script src="./js/gift-redeem.js"></script>
+  <script src="./js/bgm-manager.js"></script>
 
   <script>
     (function () {
@@ -1097,27 +1085,6 @@
         }
       ];
 
-      const BGM_TRACKS = [
-        {
-          id: "slime_bubble",
-          title: "🫧 彈彈泡泡浴",
-          file: "bgm-slime.mp3",
-          src: "./assets/audio/bgm-slime.mp3"
-        },
-        {
-          id: "slime_starlight",
-          title: "🌙 星光軟糖夜",
-          file: "bgm-slime-starlight.mp3",
-          src: "./assets/audio/bgm-slime-starlight.mp3"
-        },
-        {
-          id: "slime_breeze",
-          title: "🍃 微風果凍島",
-          file: "bgm-slime-breeze.mp3",
-          src: "./assets/audio/bgm-slime-breeze.mp3"
-        }
-      ];
-
       const EMOTES = ["✨ 出發囉！", "📐 看準符號！", "⚡ 連擊！", "💫 好癢～", "🔮 煉金成功！"];
 
       function generatePlayerId() {
@@ -1193,7 +1160,7 @@
             equippedTitleId: titleId,
             soundOn: typeof p.soundOn === "boolean" ? p.soundOn : true,
             bgmOn: typeof p.bgmOn === "boolean" ? p.bgmOn : true,
-            bgmTrackId: BGM_TRACKS.some(t => t.id === p.bgmTrackId) ? p.bgmTrackId : "slime_bubble",
+            bgmTrackId: (typeof p.bgmTrackId === "string" && p.bgmTrackId) ? p.bgmTrackId : "slime_bubble",
             bgmVolume: (typeof p.bgmVolume === "number" && p.bgmVolume >= 0 && p.bgmVolume <= 1) ? p.bgmVolume : 0.35
           };
         } catch (_) {
@@ -1433,82 +1400,28 @@
         }
       }
 
-      const bgmEl = document.getElementById("bgm");
-      let bgmUnlocked = false;
-
       function getCurrentTrack() {
-        return BGM_TRACKS.find(t => t.id === hub.bgmTrackId) || BGM_TRACKS[0];
+        const tracks = window.SlimeBgmManager?.tracks || [];
+        return tracks.find(t => t.id === hub.bgmTrackId) || tracks[0] || { id: "slime_bubble", title: "🫧 彈彈泡泡浴" };
       }
 
       function syncBgmPlayback() {
-        if (!bgmEl) return;
-        const track = getCurrentTrack();
-        const targetAttr = track.src;
-        if (bgmEl.getAttribute("src") !== targetAttr) {
-          bgmEl.setAttribute("src", targetAttr);
-          bgmEl.load();
+        if (!window.SlimeBgmManager || !window.SlimeBgmManager.initialized) return;
+        window.SlimeBgmManager.bgmOn = hub.bgmOn;
+        window.SlimeBgmManager.bgmVolume = typeof hub.bgmVolume === "number" ? hub.bgmVolume : 0.35;
+        if (window.SlimeBgmManager.isLobby && hub.bgmTrackId) {
+          window.SlimeBgmManager.currentTrackId = hub.bgmTrackId;
         }
-        const vol = Math.max(0, Math.min(1, typeof hub.bgmVolume === "number" ? hub.bgmVolume : 0.35));
-        bgmEl.volume = vol;
-
-        if (!hub.bgmOn || vol === 0 || document.hidden) {
-          bgmEl.pause();
-          return;
-        }
-        if (bgmUnlocked) {
-          bgmEl.play().catch(() => {});
-        }
+        window.SlimeBgmManager.syncToggleButtonUI();
+        window.SlimeBgmManager.renderPopoverUI();
+        window.SlimeBgmManager.syncAudio();
       }
 
       function renderBgmControls() {
-        const trackListEl = document.getElementById("bgmTrackList");
-        const powerBtn = document.getElementById("bgmPowerBtn");
-        const volSlider = document.getElementById("bgmVolSlider");
-        const volPct = document.getElementById("bgmVolPct");
-        const volIcon = document.getElementById("bgmVolIcon");
-        const pct = Math.round((typeof hub.bgmVolume === "number" ? hub.bgmVolume : 0.35) * 100);
-
-        if (powerBtn) {
-          powerBtn.textContent = hub.bgmOn ? "開啟中" : "已關閉";
-          powerBtn.classList.toggle("off", !hub.bgmOn);
-        }
-        if (volSlider) volSlider.value = String(pct);
-        if (volPct) volPct.textContent = `${pct}%`;
-        if (volIcon) volIcon.textContent = (!hub.bgmOn || pct === 0) ? "🔇" : (pct < 45 ? "🔉" : "🔊");
-
-        if (trackListEl) {
-          trackListEl.innerHTML = "";
-          BGM_TRACKS.forEach(track => {
-            const isSel = track.id === hub.bgmTrackId;
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "bgm-track-btn" + (isSel ? " active" : "");
-            btn.innerHTML = `<span>${track.title}</span><span>${isSel ? (hub.bgmOn ? "🎶" : "⏸️") : ""}</span>`;
-            btn.addEventListener("click", (e) => {
-              e.stopPropagation();
-              bgmUnlocked = true;
-              hub.bgmTrackId = track.id;
-              hub.bgmOn = true;
-              saveHub();
-              renderHUD();
-              renderBgmControls();
-              syncBgmPlayback();
-              showToast(`切換音樂：${track.title}`);
-            });
-            trackListEl.appendChild(btn);
-          });
+        if (window.SlimeBgmManager && window.SlimeBgmManager.initialized) {
+          window.SlimeBgmManager.renderPopoverUI();
         }
       }
-
-      function unlockBgmOnGesture() {
-        if (bgmUnlocked) return;
-        bgmUnlocked = true;
-        syncBgmPlayback();
-      }
-
-      document.addEventListener("pointerdown", unlockBgmOnGesture, { passive: true });
-      document.addEventListener("keydown", unlockBgmOnGesture);
-      document.addEventListener("visibilitychange", syncBgmPlayback);
 
       function applySlimeTransform() {
         slimeActor.style.transform = `translate(calc(-50% + ${posX.toFixed(1)}px), calc(-50% + ${posY.toFixed(1)}px))`;
@@ -1864,62 +1777,10 @@
         syncBgmPlayback();
       }
 
-      const bgmPopover = document.getElementById("bgmPopover");
-      const bgmToggleBtn = document.getElementById("bgmToggle");
-
-      function setBgmPopoverOpen(open) {
-        if (!bgmPopover || !bgmToggleBtn) return;
-        bgmPopover.classList.toggle("open", open);
-        bgmToggleBtn.classList.toggle("panel-open", open);
-      }
-
       document.getElementById("launchBtn").addEventListener("click", launchSelectedGame);
-
-      bgmToggleBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        bgmUnlocked = true;
-        const nextOpen = !bgmPopover.classList.contains("open");
-        if (nextOpen) renderBgmControls();
-        setBgmPopoverOpen(nextOpen);
-        syncBgmPlayback();
-      });
-
-      document.getElementById("bgmPowerBtn").addEventListener("click", (e) => {
-        e.stopPropagation();
-        bgmUnlocked = true;
-        hub.bgmOn = !hub.bgmOn;
-        saveHub();
-        renderHUD();
-        renderBgmControls();
-        syncBgmPlayback();
-        showToast(hub.bgmOn ? `🎵 已開啟：${getCurrentTrack().title}` : "🎵 背景音樂已關閉");
-      });
-
-      document.getElementById("bgmVolSlider").addEventListener("input", (e) => {
-        e.stopPropagation();
-        bgmUnlocked = true;
-        const pct = Math.max(0, Math.min(100, Number(e.target.value) || 0));
-        hub.bgmVolume = pct / 100;
-        if (pct > 0 && !hub.bgmOn) {
-          hub.bgmOn = true;
-        }
-        saveHub();
-        renderHUD();
-        renderBgmControls();
-        syncBgmPlayback();
-      });
-
-      bgmPopover.addEventListener("click", (e) => {
-        e.stopPropagation();
-      });
-
-      document.addEventListener("click", () => {
-        setBgmPopoverOpen(false);
-      });
 
       document.getElementById("soundToggle").addEventListener("click", (e) => {
         e.stopPropagation();
-        bgmUnlocked = true;
         hub.soundOn = !hub.soundOn;
         saveHub();
         renderHUD();
@@ -1934,6 +1795,15 @@
       window.addEventListener("storage", () => {
         refreshAll();
       });
+
+      if (window.SlimeBgmManager && typeof window.SlimeBgmManager.init === "function") {
+        window.SlimeBgmManager.init({
+          defaultTrackId: "lobby",
+          toggleSelector: "#bgmToggle",
+          audioSelector: "#bgm",
+          onToast: showToast
+        });
+      }
 
       buildOrbitNodes();
       refreshAll();
