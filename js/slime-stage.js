@@ -83,22 +83,43 @@
     `;
 
     if (trailItem && trailItem.id !== "none" && typeof window.drawSlimeTrail === "function") {
-      const trailLayer = window.drawSlimeTrail(trailItem.params, trailItem);
+      const trailParams = {
+        ...(trailItem.params || {}),
+        id: trailItem.id,
+        name: trailItem.name
+      };
+      const trailLayer = window.drawSlimeTrail(trailParams, trailItem);
       if (trailLayer) stage.appendChild(trailLayer);
     }
 
     if (wingsItem && wingsItem.id !== "none" && typeof window.drawSlimeWings === "function") {
-      const wingsLayer = window.drawSlimeWings(wingsItem.params, wingsItem);
+      const wingsParams = {
+        ...(wingsItem.params || {}),
+        id: wingsItem.id,
+        name: wingsItem.name,
+        slot: wingsItem.slot
+      };
+      const wingsLayer = window.drawSlimeWings(wingsParams, wingsItem);
       if (wingsLayer) stage.appendChild(wingsLayer);
     }
 
     if (bodyItem && typeof window.drawSlimeBody === "function") {
-      const bodyLayer = window.drawSlimeBody(bodyItem.params, bodyItem);
+      const bodyParams = {
+        ...(bodyItem.params || {}),
+        id: bodyItem.id,
+        name: bodyItem.name
+      };
+      const bodyLayer = window.drawSlimeBody(bodyParams, bodyItem);
       if (bodyLayer) stage.appendChild(bodyLayer);
     }
 
     if (haloItem && haloItem.id !== "none" && typeof window.drawSlimeHalo === "function") {
-      const haloLayer = window.drawSlimeHalo(haloItem.params, haloItem);
+      const haloParams = {
+        ...(haloItem.params || {}),
+        id: haloItem.id,
+        name: haloItem.name
+      };
+      const haloLayer = window.drawSlimeHalo(haloParams, haloItem);
       if (haloLayer) {
         haloLayer.style.zIndex = "3";
         haloLayer.style.opacity = "0.78";
@@ -109,12 +130,22 @@
     }
 
     if (headgearItem && headgearItem.id !== "none" && typeof window.drawSlimeHeadgear === "function") {
-      const headgearLayer = window.drawSlimeHeadgear(headgearItem.params, headgearItem);
+      const headgearParams = {
+        ...(headgearItem.params || {}),
+        id: headgearItem.id,
+        name: headgearItem.name
+      };
+      const headgearLayer = window.drawSlimeHeadgear(headgearParams, headgearItem);
       if (headgearLayer) stage.appendChild(headgearLayer);
     }
 
     if (effectItem && effectItem.id !== "none" && typeof window.drawSlimeEffect === "function") {
-      const effectLayer = window.drawSlimeEffect(effectItem.params, effectItem);
+      const effectParams = {
+        ...(effectItem.params || {}),
+        id: effectItem.id,
+        name: effectItem.name
+      };
+      const effectLayer = window.drawSlimeEffect(effectParams, effectItem);
       if (effectLayer) stage.appendChild(effectLayer);
     }
 
