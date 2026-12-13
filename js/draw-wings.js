@@ -55,29 +55,50 @@
     document.head.appendChild(style);
   }
 
-  // 直接對應 catalog.js 裡各款翅膀 ID 的候選圖片清單（依序嘗試載入）
+  // 五款固定檔名對照表（放入 ./assets/wings/ 後自動依序嘗試載入）
   const WING_ID_CANDIDATES = {
+    angel_wings: [
+      "./assets/wings/wing-angel.png",
+      "./assets/wings/wing-angel-sky.png",
+      "./assets/wings/wing-angle.png"
+    ],
+    flame_wings: [
+      "./assets/wings/wing-flame.png",
+      "./assets/wings/wing-flame.jpg"
+    ],
+    demon_wings: [
+      "./assets/wings/wing-demon.png",
+      "./assets/wings/wing-demon-black.png",
+      "./assets/wings/wing-demon-crimson.png",
+      "./assets/wings/wing-bat.png"
+    ],
+    ice_wings: [
+      "./assets/wings/wing-ice.png",
+      "./assets/wings/wing-frost.png"
+    ],
+    cyber_wings: [
+      "./assets/wings/wing-cyber.png",
+      "./assets/wings/wing-mech.png"
+    ],
+    // 相容舊版 ID
+    angel_wings_sky: [
+      "./assets/wings/wing-angel.png",
+      "./assets/wings/wing-angel-sky.png",
+      "./assets/wings/wing-angle.png"
+    ],
+    solar_wings_gold: [
+      "./assets/wings/wing-flame.png",
+      "./assets/wings/wing-flame.jpg"
+    ],
     demon_wings_black: [
+      "./assets/wings/wing-demon.png",
       "./assets/wings/wing-demon-black.png",
       "./assets/wings/wing-bat.png"
     ],
     demon_wings_crimson: [
+      "./assets/wings/wing-demon.png",
       "./assets/wings/wing-demon-crimson.png",
       "./assets/wings/wing-bat.png"
-    ],
-    angel_wings_sky: [
-      "./assets/wings/wing-angel-sky.png",
-      "./assets/wings/wing-angel.png",
-      "./assets/wings/wing-angle.png"
-    ],
-    fairy_wings_emerald: [
-      "./assets/wings/wing-fairy-emerald.png",
-      "./assets/wings/wing-fairy.png"
-    ],
-    solar_wings_gold: [
-      "./assets/wings/wing-flame.png",
-      "./assets/wings/wing-solar-gold.png",
-      "./assets/wings/wing-flame.jpg"
     ]
   };
 
@@ -95,19 +116,19 @@
       .join(" ")
       .toLowerCase();
 
-    if (combined.includes("crimson") || combined.includes("緋紅") || combined.includes("魔晶")) {
-      return WING_ID_CANDIDATES.demon_wings_crimson;
+    if (combined.includes("cyber") || combined.includes("mech") || combined.includes("機械") || combined.includes("賽博")) {
+      return WING_ID_CANDIDATES.cyber_wings;
     }
-    if (combined.includes("demon") || combined.includes("black") || combined.includes("星夜") || combined.includes("魔")) {
-      return WING_ID_CANDIDATES.demon_wings_black;
+    if (combined.includes("ice") || combined.includes("frost") || combined.includes("snow") || combined.includes("冰") || combined.includes("霜")) {
+      return WING_ID_CANDIDATES.ice_wings;
     }
-    if (combined.includes("fairy") || combined.includes("emerald") || combined.includes("翡翠") || combined.includes("精靈")) {
-      return WING_ID_CANDIDATES.fairy_wings_emerald;
+    if (combined.includes("demon") || combined.includes("bat") || combined.includes("惡魔") || combined.includes("魔")) {
+      return WING_ID_CANDIDATES.demon_wings;
     }
-    if (combined.includes("solar") || combined.includes("flame") || combined.includes("fire") || combined.includes("熾陽") || combined.includes("焰") || combined.includes("火")) {
-      return WING_ID_CANDIDATES.solar_wings_gold;
+    if (combined.includes("flame") || combined.includes("fire") || combined.includes("solar") || combined.includes("焰") || combined.includes("火") || combined.includes("鳳凰")) {
+      return WING_ID_CANDIDATES.flame_wings;
     }
-    return WING_ID_CANDIDATES.angel_wings_sky;
+    return WING_ID_CANDIDATES.angel_wings;
   }
 
   window.drawSlimeWings = function drawSlimeWings(params = {}) {
@@ -127,8 +148,8 @@
     const height = params.height || 114;
 
     const idStr = String(params.id || "").toLowerCase();
-    const flapDeg = params.flapDeg || (idStr.includes("demon") ? 18 : idStr.includes("fairy") ? 17 : 15);
-    const flapY = params.flapY || (idStr.includes("demon") ? 38 : idStr.includes("fairy") ? 36 : 34);
+    const flapDeg = params.flapDeg || (idStr.includes("demon") ? 18 : idStr.includes("cyber") ? 14 : idStr.includes("ice") ? 16 : 15);
+    const flapY = params.flapY || (idStr.includes("demon") ? 38 : idStr.includes("cyber") ? 30 : idStr.includes("ice") ? 34 : 34);
 
     const wrap = document.createElement("div");
     wrap.className = "slime-layer slime-wings-layer";
