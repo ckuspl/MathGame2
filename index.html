@@ -781,15 +781,17 @@
     </header>
 
     <main class="viewport">
-      <section class="tab-panel active" id="panel-hub">
+      <!-- 背景音樂（首尾相接循環播放） -->
+      <audio id="bgm" src="./assets/audio/bgm-slime.mp3" loop preload="auto"></audio>
+
+      <section class="tab-panel active" id="panelHub">
         <div class="hub-scene">
           <div class="slime-arena" id="slimeArena">
             <div class="alchemy-circle"></div>
             <div class="altar-disc"></div>
             <div id="arenaPropsLayer"></div>
-
             <div class="slime-actor" id="slimeActor">
-              <div class="mini-emote" id="miniEmote">✨ 準備出發！</div>
+              <div class="mini-emote" id="miniEmote">✨ 出發囉！</div>
               <div class="slime-visual-mount" id="slimeVisualMount"></div>
               <div class="slime-shadow" id="slimeShadow"></div>
             </div>
@@ -799,18 +801,17 @@
             <div class="sel-meta">
               <div class="sel-title-row">
                 <span class="sel-cat-badge" id="selCatBadge">📐 代數</span>
-                <span class="sel-name" id="selName">解壓因式泡泡｜一元二次五關試煉</span>
+                <div class="sel-name" id="selName">解壓因式泡泡｜一元二次五關試煉</div>
               </div>
               <div class="sel-desc" id="selDesc">戳泡泡解一元二次方程式，首次通關與破紀錄拿金幣</div>
             </div>
-            <button type="button" class="launch-btn" id="launchBtn">▶ 開始</button>
+            <button class="launch-btn" id="launchBtn" type="button">▶ 開始</button>
           </div>
 
           <div class="orbit-deck" id="orbitDeck">
             <div class="orbit-hill"></div>
-            <svg class="orbit-ring-svg" viewBox="0 0 400 170" preserveAspectRatio="none" aria-hidden="true">
-              <ellipse cx="200" cy="86" rx="164" ry="48" fill="none" stroke="rgba(125,211,252,0.34)" stroke-width="1.6" stroke-dasharray="6 6" />
-              <ellipse cx="200" cy="86" rx="122" ry="34" fill="none" stroke="rgba(192,132,252,0.28)" stroke-width="1.2" />
+            <svg class="orbit-ring-svg" viewBox="0 0 360 170" preserveAspectRatio="none">
+              <ellipse cx="180" cy="88" rx="146" ry="38" fill="none" stroke="rgba(125,211,252,0.25)" stroke-width="1.5" stroke-dasharray="5 5" />
             </svg>
             <div class="focus-pedestal"></div>
             <div class="orbit-stage" id="orbitStage"></div>
@@ -819,37 +820,36 @@
       </section>
     </main>
 
-    <div class="modal-mask" id="nickModal" onclick="if(event.target===this) closeNickModal()">
+    <div class="modal-mask" id="nickModal" onclick="if(event.target===this)closeNickModal()">
       <div class="modal-box">
-        <h3 class="sec-title" style="margin-bottom:6px;">🪪 設定冒險者代號</h3>
-        <p style="margin:0 0 10px; font-size:12px; color:#a5b4fc;">建議輸入「座號＋暱稱」（例：08號_小傑）</p>
-        <input class="field-input" id="modalNickInput" maxlength="16" placeholder="08號_小傑" />
-        <div class="btn-row" style="margin-top:12px;">
-          <button class="sec-btn" type="button" onclick="closeNickModal()">稍後再說</button>
-          <button class="pri-btn" type="button" onclick="confirmNickModal()">✓ 確認</button>
+        <h3 class="sec-title">設定冒險者暱稱</h3>
+        <input class="field-input" id="modalNickInput" type="text" maxlength="16" placeholder="例如：07 史萊姆王" />
+        <div class="btn-row">
+          <button class="sec-btn" type="button" onclick="closeNickModal()">取消</button>
+          <button class="pri-btn" type="button" onclick="confirmNickModal()">儲存</button>
         </div>
       </div>
     </div>
 
     <div class="warp-overlay" id="warpOverlay">
-      <div style="font-size:48px;">✨</div>
-      <div id="warpText" style="font-size:17px; font-weight:900; color:#ffffff;">傳送中...</div>
+      <div style="font-size: 38px;">🌀</div>
+      <div id="warpText" style="font-size: 15px; font-weight: 900; color: #ffffff;">傳送中...</div>
     </div>
 
     <div class="toast-banner" id="toastBanner"></div>
 
-    <nav class="bottom-nav" aria-label="大廳主導覽">
-      <button class="nav-tab active" data-tab="hub" onclick="switchTab('hub')">
-        <span class="ico">🔮</span>
-        <span>大廳</span>
+    <nav class="bottom-nav" aria-label="主導覽列">
+      <button class="nav-tab active" type="button" data-tab="hub" onclick="switchTab('hub')">
+        <span class="ico">🏠</span>
+        <span>闖關大廳</span>
       </button>
-      <button class="nav-tab" data-tab="shop" onclick="goPage('shop')">
-        <span class="ico">✨</span>
-        <span>造型</span>
+      <button class="nav-tab" type="button" data-tab="shop" onclick="goPage('shop')">
+        <span class="ico">🛍️</span>
+        <span>造型商店</span>
       </button>
-      <button class="nav-tab" data-tab="leaderboard" onclick="goPage('leaderboard')">
+      <button class="nav-tab" type="button" data-tab="leaderboard" onclick="goPage('leaderboard')">
         <span class="ico">🏆</span>
-        <span>排行</span>
+        <span>排行榜</span>
       </button>
     </nav>
   </div>
@@ -1267,6 +1267,31 @@
         }
       }
 
+      const bgmEl = document.getElementById("bgm");
+      let bgmUnlocked = false;
+
+      function syncBgmPlayback() {
+        if (!bgmEl) return;
+        bgmEl.volume = 0.32;
+        if (!hub.soundOn || document.hidden) {
+          bgmEl.pause();
+          return;
+        }
+        if (bgmUnlocked) {
+          bgmEl.play().catch(() => {});
+        }
+      }
+
+      function unlockBgmOnGesture() {
+        if (bgmUnlocked) return;
+        bgmUnlocked = true;
+        syncBgmPlayback();
+      }
+
+      document.addEventListener("pointerdown", unlockBgmOnGesture, { passive: true });
+      document.addEventListener("keydown", unlockBgmOnGesture);
+      document.addEventListener("visibilitychange", syncBgmPlayback);
+
       function applySlimeTransform() {
         slimeActor.style.transform = `translate(calc(-50% + ${posX.toFixed(1)}px), calc(-50% + ${posY.toFixed(1)}px))`;
         const mount = document.getElementById("slimeVisualMount");
@@ -1605,14 +1630,18 @@
         renderSharedSlime();
         updateSelectedHUD();
         renderOrbitPositions();
+        syncBgmPlayback();
       }
 
       document.getElementById("launchBtn").addEventListener("click", launchSelectedGame);
-      document.getElementById("soundToggle").addEventListener("click", () => {
+      document.getElementById("soundToggle").addEventListener("click", (e) => {
+        e.stopPropagation();
+        bgmUnlocked = true;
         hub.soundOn = !hub.soundOn;
         saveHub();
         renderHUD();
-        showToast(hub.soundOn ? "音效已開啟" : "音效已靜音");
+        syncBgmPlayback();
+        showToast(hub.soundOn ? "音效與背景音樂已開啟" : "音效與背景音樂已靜音");
       });
 
       window.addEventListener("resize", () => {
