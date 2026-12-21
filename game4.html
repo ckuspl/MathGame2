@@ -2,793 +2,1708 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>離子 Q彈任務合成｜酸鹼濃度微調版 v15.2</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>離子 Q彈任務合成｜析出防連點完整版 v15.1</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
   <style>
-    :root {
-      --bg-top: #0b1324;
-      --bg-bottom: #12213b;
-      --panel: rgba(15, 27, 48, 0.86);
-      --panel-border: rgba(148, 197, 255, 0.22);
-      --text: #eef6ff;
-      --muted: #9eb8d6;
-      --accent: #38bdf8;
-      --accent-2: #34d399;
-      --warn: #fbbf24;
-      --danger: #fb7185;
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
-      margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
-      background: radial-gradient(circle at 50% 0%, #193056 0%, var(--bg-top) 45%, var(--bg-bottom) 100%);
-      color: var(--text); font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+      margin: 0;
+      padding: 0;
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, #1e3a5f 0%, #0f172a 58%, #020617 100%);
+      color: #f8fafc;
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
     }
-    .app {
-      display: flex; flex-direction: column; width: 100%; height: 100dvh;
-      padding: env(safe-area-inset-top, 6px) 8px env(safe-area-inset-bottom, 6px) 8px; gap: 6px;
+    .glass-bar {
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.25);
     }
-    .hud {
-      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px;
-      background: var(--panel); border: 1px solid var(--panel-border); border-radius: 12px;
-      padding: 6px 8px; backdrop-filter: blur(8px); flex-shrink: 0;
-    }
-    .stat { text-align: center; }
-    .stat .k { font-size: 10px; color: var(--muted); line-height: 1.1; }
-    .stat .v { font-size: 14px; font-weight: 800; color: var(--text); line-height: 1.25; }
-    .stat .v.crystal { color: #e2e8f0; }
-    .stat .v.combo { color: var(--warn); }
-
     .mission-card {
-      background: linear-gradient(135deg, rgba(20, 41, 74, 0.94), rgba(13, 25, 46, 0.94));
-      border: 1px solid rgba(125, 211, 252, 0.35); border-radius: 14px;
-      padding: 8px 12px; flex-shrink: 0; position: relative; overflow: hidden;
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.94) 0%, rgba(15, 23, 42, 0.98) 100%);
+      border: 1.5px solid rgba(251, 191, 36, 0.48);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
-    .mission-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .mission-common { font-size: 19px; font-weight: 900; color: #ffffff; letter-spacing: 0.5px; line-height: 1.15; }
-    .mission-badge {
-      font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
-      background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4);
-      white-space: nowrap;
+    .mission-flash {
+      animation: cardPop 0.48s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
-    .mission-sub { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 2px; }
-    .mission-chem { font-size: 13px; font-weight: 700; color: #bae6fd; }
-    .mission-formula {
-      font-size: 14px; font-weight: 800; color: #fde68a; transition: opacity 0.35s ease;
+    @keyframes cardPop {
+      0% { transform: scale(0.92); filter: brightness(1.45); border-color: #34d399; }
+      55% { transform: scale(1.05); filter: brightness(1.25); border-color: #6ee7b7; }
+      100% { transform: scale(1); filter: brightness(1); }
     }
-    .mission-formula.blink { animation: formulaBlink 0.65s ease-in-out infinite; }
-    .mission-formula.hidden-formula { opacity: 0; }
     @keyframes formulaBlink {
       0%, 100% { opacity: 1; }
-      50% { opacity: 0.25; }
+      50% { opacity: 0.22; }
     }
-
-    .progress-wrap {
-      background: var(--panel); border: 1px solid var(--panel-border); border-radius: 11px;
-      padding: 5px 10px; flex-shrink: 0;
+    .formula-blink {
+      animation: formulaBlink 0.72s ease-in-out infinite;
     }
-    .progress-labels {
-      display: flex; justify-content: space-between; font-size: 11px; color: var(--muted);
-      margin-bottom: 4px; font-weight: 700;
+    .formula-fadeout {
+      opacity: 0;
+      transition: opacity 0.45s ease;
     }
-    .progress-labels strong { color: #e0f2fe; }
-    .progress-bar {
-      width: 100%; height: 8px; border-radius: 999px; background: rgba(255,255,255,0.1); overflow: hidden;
-    }
-    .progress-fill {
-      height: 100%; width: 0%; border-radius: 999px;
-      background: linear-gradient(90deg, #38bdf8, #34d399); transition: width 0.25s ease;
-    }
-
-    .stage-wrap {
-      position: relative; flex: 1; min-height: 0; border-radius: 18px; overflow: hidden;
-      border: 1.5px solid rgba(148, 197, 255, 0.32);
-      background: linear-gradient(180deg, rgba(16, 33, 60, 0.55) 0%, rgba(11, 24, 46, 0.85) 100%);
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
       touch-action: none;
+      cursor: crosshair;
     }
-    canvas { display: block; width: 100%; height: 100%; }
-
-    .toast {
-      position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
-      background: rgba(10, 18, 34, 0.9); border: 1px solid rgba(251, 191, 36, 0.65);
-      color: #fef08a; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;
-      pointer-events: none; opacity: 0; transition: opacity 0.2s ease; white-space: nowrap; z-index: 5;
+    #toastBanner {
+      transition: opacity 0.25s ease, transform 0.25s ease;
     }
-    .toast.show { opacity: 1; }
-
-    .controls {
-      display: flex; gap: 6px; flex-shrink: 0;
+    #toastBanner.hidden-toast {
+      opacity: 0;
+      transform: translate(-50%, -8px);
+      pointer-events: none;
     }
-    button {
-      flex: 1; padding: 9px 8px; border-radius: 11px; border: 1px solid rgba(148, 197, 255, 0.28);
-      background: rgba(23, 43, 76, 0.92); color: var(--text); font-size: 12px; font-weight: 800;
-      cursor: pointer;
+    #progressFill {
+      transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    button.active { background: rgba(14, 116, 144, 0.9); border-color: #38bdf8; }
-    button.danger { border-color: rgba(251, 113, 133, 0.5); color: #fecdd3; }
-
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(4, 10, 22, 0.78);
-      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 20;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      width: 100%; max-width: 400px; background: #10203a; border: 1px solid rgba(125, 211, 252, 0.35);
-      border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
-    }
-    .modal h3 { margin: 0; font-size: 17px; }
-    .stage-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-    .stage-item {
-      text-align: left; padding: 10px; border-radius: 12px;
-      background: rgba(25, 48, 84, 0.85); border: 1px solid rgba(148, 197, 255, 0.25);
-    }
-    .stage-item.locked { opacity: 0.45; }
-    .toggle-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
   </style>
 </head>
-<body>
-  <div class="app">
-    <div class="hud">
-      <div class="stat"><div class="k">關卡</div><div class="v" id="hudStage">1 / 4</div></div>
-      <div class="stat"><div class="k">分數</div><div class="v" id="hudScore">0</div></div>
-      <div class="stat"><div class="k">連擊</div><div class="v combo" id="hudCombo">0</div></div>
-      <div class="stat"><div class="k">結晶</div><div class="v crystal" id="hudCrystal">0</div></div>
-      <div class="stat"><div class="k">電荷比</div><div class="v" id="hudCharge">+0/-0</div></div>
-    </div>
-
-    <div class="mission-card">
-      <div class="mission-top">
-        <div class="mission-common" id="missionCommon">食鹽</div>
-        <div class="mission-badge" id="missionBadge">第 1 關・化學式常駐</div>
+<body class="flex flex-col items-center justify-center p-1.5 sm:p-2">
+  <!-- Mobile-first 100dvh full-screen container -->
+  <div class="w-full max-w-[460px] h-full flex flex-col gap-1.5 min-h-0">
+    <!-- Slim Top Bar -->
+    <header class="glass-bar rounded-2xl px-2.5 h-10 flex items-center justify-between gap-2 shrink-0 shadow-lg">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span id="stageBadge" class="px-2 py-0.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-black whitespace-nowrap">
+          第1關
+        </span>
+        <div class="flex items-baseline gap-0.5">
+          <span class="text-[10px] font-bold text-slate-400">分</span>
+          <span id="scoreVal" class="text-sm font-black text-sky-300 leading-none">0</span>
+        </div>
+        <span id="comboBadge" class="hidden px-1.5 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-black">
+          x2
+        </span>
+        <span id="crystalHudBadge" title="防連點結晶（580ms/44px 連點觸發，不參與反應、不被水波溶解）"
+          class="px-1.5 py-0.5 rounded-lg bg-slate-800/95 border border-slate-500/60 text-slate-200 text-[10px] font-extrabold whitespace-nowrap">
+          結晶 0
+        </span>
       </div>
-      <div class="mission-sub">
-        <div class="mission-chem" id="missionChem">氯化鈉</div>
-        <div class="mission-formula" id="missionFormula">NaCl</div>
+
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="stageMenuBtn" type="button"
+          class="px-2.5 py-1 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-100 text-xs font-black active:scale-95 transition">
+          選關
+        </button>
+        <button id="resetBtn" type="button"
+          class="px-2.5 py-1 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600/70 text-slate-100 text-xs font-bold active:scale-95 transition">
+          重開
+        </button>
       </div>
-    </div>
+    </header>
 
-    <div class="progress-wrap">
-      <div class="progress-labels">
-        <span id="progressText">過關進度：0 / 5 項（還需 5 項）</span>
-        <span id="distinctText">種類：0 / 3</span>
+    <!-- Dedicated High-Visibility Stage Progress Bar -->
+    <section class="glass-bar rounded-xl px-2.5 py-1.5 shrink-0 flex flex-col gap-1 shadow">
+      <div class="flex items-center justify-between text-[11px] font-bold leading-none">
+        <span id="progressText" class="text-amber-200">過關進度：0 / 5 項（還需 5 項）</span>
+        <span id="distinctText" class="text-[10px] text-sky-300 font-bold">種類 0/3</span>
       </div>
-      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
-    </div>
+      <div class="w-full h-2 rounded-full bg-slate-800/90 overflow-hidden border border-slate-700/70">
+        <div id="progressFill" class="h-full w-0 rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-400"></div>
+      </div>
+    </section>
 
-    <div class="stage-wrap" id="stageWrap">
-      <canvas id="canvas"></canvas>
-      <div class="toast" id="toast"></div>
-    </div>
+    <!-- 3 Large Non-Truncated Mission Cards (Common Name -> Chinese Name -> Formula) -->
+    <section id="missionBar" class="grid grid-cols-3 gap-1.5 shrink-0"></section>
 
-    <div class="controls">
-      <button id="btnStages">選關</button>
-      <button id="btnHint">提示</button>
-      <button id="btnReset" class="danger">重開</button>
-    </div>
+    <!-- Maximized Translucent Glass Beaker Canvas -->
+    <main class="relative flex-1 min-h-0 w-full flex items-center justify-center rounded-2xl overflow-hidden bg-slate-900/55 border border-slate-700/60 shadow-2xl">
+      <canvas id="gameCanvas" width="420" height="600"></canvas>
+
+      <!-- Auto-fading Toast Banner -->
+      <div id="toastBanner" class="hidden-toast absolute top-2 left-1/2 -translate-x-1/2 max-w-[94%] z-10 px-3 py-1 rounded-full bg-slate-950/92 border border-slate-500/70 shadow-lg backdrop-blur-md">
+        <span id="toastText" class="text-[11px] sm:text-xs font-bold text-amber-200 whitespace-nowrap block truncate"></span>
+      </div>
+
+      <!-- Stage Clear Overlay -->
+      <div id="stageClearOverlay" class="hidden absolute inset-0 bg-slate-950/88 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-20">
+        <div class="text-5xl mb-2">🎉</div>
+        <h2 id="clearTitle" class="text-2xl font-black text-amber-300 mb-1">過關！解鎖下一關</h2>
+        <p id="clearDesc" class="text-sm text-slate-200 mb-5"></p>
+        <div class="flex items-center gap-2.5">
+          <button id="nextStageBtn" type="button"
+            class="px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-sm shadow-lg active:scale-95 transition">
+            前往下一關
+          </button>
+          <button id="replayStageBtn" type="button"
+            class="px-4 py-3 rounded-2xl bg-slate-800 border border-slate-600 text-slate-100 font-bold text-sm active:scale-95 transition">
+            再玩這關
+          </button>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="gameOverOverlay" class="hidden absolute inset-0 bg-slate-950/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-20">
+        <div class="text-5xl mb-2">⚗️</div>
+        <h2 class="text-2xl font-black text-white mb-1">超過警戒線！</h2>
+        <p class="text-sm text-slate-300 mb-5">
+          本局分數 <span id="finalScore" class="font-black text-sky-300">0</span> 分・進度
+          <span id="finalProgress" class="font-black text-amber-300">0/5</span>
+        </p>
+        <button id="overlayResetBtn" type="button"
+          class="px-6 py-3 rounded-2xl bg-gradient-to-r from-sky-400 to-indigo-500 text-white font-black text-sm shadow-lg active:scale-95 transition">
+          再玩一次
+        </button>
+      </div>
+    </main>
   </div>
 
-  <div class="modal-backdrop" id="stageModal">
-    <div class="modal">
-      <h3>選擇關卡</h3>
-      <div class="toggle-row">
-        <span>自由選關 / 全解鎖</span>
-        <input type="checkbox" id="freeUnlockToggle" />
+  <!-- Stage Selection Modal with Free-Unlock Toggle -->
+  <div id="stageModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-30 flex items-center justify-center p-4">
+    <div class="w-full max-w-[380px] rounded-3xl bg-slate-900 border border-slate-700 shadow-2xl p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-black text-white">選擇關卡</h3>
+        <button id="closeModalBtn" type="button" class="px-2.5 py-1 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">✕</button>
       </div>
-      <div class="stage-grid" id="stageGrid"></div>
-      <button id="btnCloseModal">關閉</button>
+
+      <div id="stageList" class="flex flex-col gap-2"></div>
+
+      <div class="pt-2 border-t border-slate-800 flex items-center justify-between">
+        <div class="flex flex-col">
+          <span class="text-xs font-bold text-slate-200">自由選關 / 全解鎖</span>
+          <span class="text-[10px] text-slate-400">開啟後可自由切換全部 4 關</span>
+        </div>
+        <button id="unlockAllToggle" type="button"
+          class="relative w-12 h-6 rounded-full bg-slate-700 transition-colors p-0.5">
+          <span id="unlockAllKnob" class="block w-5 h-5 rounded-full bg-white shadow transform transition-transform translate-x-0"></span>
+        </button>
+      </div>
     </div>
   </div>
 
   <script>
-  (() => {
-    // 1. 嚴謹雙向白名單（31 種化合物 + H2O）
-    const COMPOUNDS = [
-      { formula: "H2O", name: "水", common: "純水", ions: ["H+", "OH-"], soluble: true },
-      { formula: "NaCl", name: "氯化鈉", common: "食鹽", ions: ["Na+", "Cl-"], soluble: true },
-      { formula: "KCl", name: "氯化鉀", common: "無鈉鹽", ions: ["K+", "Cl-"], soluble: true },
-      { formula: "NaOH", name: "氫氧化鈉", common: "燒鹼", ions: ["Na+", "OH-"], soluble: true },
-      { formula: "KOH", name: "氫氧化鉀", common: "苛性鉀", ions: ["K+", "OH-"], soluble: true },
-      { formula: "NaHCO3", name: "碳酸氫鈉", common: "小蘇打", ions: ["Na+", "HCO3-"], soluble: true },
-      { formula: "Na2CO3", name: "碳酸鈉", common: "純鹼／蘇打", ions: ["Na+", "Na+", "CO3-2"], soluble: true },
-      { formula: "K2CO3", name: "碳酸鉀", common: "草木灰鹼", ions: ["K+", "K+", "CO3-2"], soluble: true },
-      { formula: "CaCl2", name: "氯化鈣", common: "融雪劑", ions: ["Ca+2", "Cl-", "Cl-"], soluble: true },
-      { formula: "MgCl2", name: "氯化鎂", common: "鹽滷", ions: ["Mg+2", "Cl-", "Cl-"], soluble: true },
-      { formula: "NaNO3", name: "硝酸鈉", common: "智利硝石", ions: ["Na+", "NO3-"], soluble: true },
-      { formula: "KNO3", name: "硝酸鉀", common: "火硝", ions: ["K+", "NO3-"], soluble: true },
-      { formula: "NH4Cl", name: "氯化銨", common: "礵砂", ions: ["NH4+", "Cl-"], soluble: true },
-      { formula: "(NH4)2SO4", name: "硫酸銨", common: "肥田粉", ions: ["NH4+", "NH4+", "SO4-2"], soluble: true },
-      { formula: "Na2SO4", name: "硫酸鈉", common: "芒硝", ions: ["Na+", "Na+", "SO4-2"], soluble: true },
-      { formula: "K2SO4", name: "硫酸鉀", common: "硫酸鉀肥", ions: ["K+", "K+", "SO4-2"], soluble: true },
-      { formula: "CuSO4", name: "硫酸銅", common: "藍礬／膽礬", ions: ["Cu+2", "SO4-2"], soluble: true },
-      { formula: "FeSO4", name: "硫酸亞鐵", common: "綠礬", ions: ["Fe+2", "SO4-2"], soluble: true },
-      { formula: "ZnSO4", name: "硫酸鋅", common: "皓礬", ions: ["Zn+2", "SO4-2"], soluble: true },
-      { formula: "CH3COONa", name: "乙酸鈉", common: "醋酸鈉", ions: ["Na+", "CH3COO-"], soluble: true },
-      { formula: "Na3PO4", name: "磷酸鈉", common: "磷酸三鈉", ions: ["Na+", "Na+", "Na+", "PO4-3"], soluble: true },
-      { formula: "Al2(SO4)3", name: "硫酸鋁", common: "明礬原料", ions: ["Al+3", "Al+3", "SO4-2", "SO4-2", "SO4-2"], soluble: true },
-      { formula: "AgNO3", name: "硝酸銀", common: "銀養", ions: ["Ag+", "NO3-"], soluble: true },
-      { formula: "BaCl2", name: "氯化鋇", common: "鋇鹽試劑", ions: ["Ba+2", "Cl-", "Cl-"], soluble: true },
-      { formula: "AgCl", name: "氯化銀", common: "鹵銀沉澱", ions: ["Ag+", "Cl-"], soluble: false },
-      { formula: "BaSO4", name: "硫酸鋇", common: "鋇餐", ions: ["Ba+2", "SO4-2"], soluble: false },
-      { formula: "CaCO3", name: "碳酸鈣", common: "石灰石", ions: ["Ca+2", "CO3-2"], soluble: false },
-      { formula: "MgCO3", name: "碳酸鎂", common: "苦土粉", ions: ["Mg+2", "CO3-2"], soluble: false },
-      { formula: "Mg(OH)2", name: "氫氧化鎂", common: "制酸乳", ions: ["Mg+2", "OH-", "OH-"], soluble: false },
-      { formula: "Fe(OH)3", name: "氫氧化鐵", common: "鐵鏽膠體", ions: ["Fe+3", "OH-", "OH-", "OH-"], soluble: false },
-      { formula: "Ca3(PO4)2", name: "磷酸鈣", common: "骨粉主成分", ions: ["Ca+2", "Ca+2", "Ca+2", "PO4-3", "PO4-3"], soluble: false }
+    /* ============================================================
+       1. CONSTANTS & GENTLE PHYSICS PARAMETERS (v15 Preserved)
+       ============================================================ */
+    const W = 420;
+    const H = 600;
+    const LEFT_WALL = 16;
+    const RIGHT_WALL = 404;
+    const FLOOR_Y = 576;
+    const TOP_CLAMP = 26;
+    const DANGER_Y = 128;
+    const SUB_STEPS = 4;
+
+    const GRAVITY_PER_SUBSTEP = 0.068;
+    const MAX_VEL = 9.0;
+    const RESTITUTION_VERTICAL = 0.54;
+    const RESTITUTION_HORIZONTAL = 0.34;
+    const SQUASH_THRESHOLD = 2.1;
+    const SCALE_MIN = 0.88;
+    const SCALE_MAX = 1.12;
+
+    // Anti-spam stubborn precipitate rules (580ms window, 44px radius)
+    const SPAM_WINDOW_MS = 580;
+    const SPAM_RADIUS_PX = 44;
+    const SPAM_TRIGGER_COUNT = 2;
+    const PENALTY_COOLDOWN_SEC = 0.14;
+
+    // Advanced stage mission formula visibility duration (ms)
+    const FORMULA_VISIBLE_MS = 5000;
+
+    function clamp(val, min, max) {
+      return val < min ? min : val > max ? max : val;
+    }
+
+    function applySquash(ball, sx, sy) {
+      ball.scaleX = clamp(sx, SCALE_MIN, SCALE_MAX);
+      ball.scaleY = clamp(sy, SCALE_MIN, SCALE_MAX);
+    }
+
+    /* ============================================================
+       2. 3-TIER TRANSLUCENT GLASS BUBBLE PALETTE
+       ============================================================ */
+    function getChargeStyle(q, isImpurity = false, isWater = false) {
+      if (isImpurity) {
+        return {
+          core: 'rgba(203, 213, 225, 0.88)',
+          edge: 'rgba(100, 116, 139, 0.97)',
+          rim: 'rgba(241, 245, 249, 0.99)',
+          text: '#0f172a',
+          stroke: 'rgba(255, 255, 255, 0.72)'
+        };
+      }
+      if (isWater) {
+        return {
+          core: 'rgba(125, 211, 252, 0.88)',
+          edge: 'rgba(14, 165, 233, 0.92)',
+          rim: 'rgba(224, 242, 254, 0.99)',
+          text: '#0c4a6e',
+          stroke: 'rgba(255, 255, 255, 0.78)'
+        };
+      }
+      if (q >= 3) {
+        return {
+          core: 'rgba(190, 18, 60, 0.86)',
+          edge: 'rgba(136, 19, 55, 0.94)',
+          rim: 'rgba(253, 164, 175, 0.90)',
+          text: '#ffffff',
+          stroke: 'rgba(15, 23, 42, 0.55)'
+        };
+      }
+      if (q === 2) {
+        return {
+          core: 'rgba(239, 68, 68, 0.82)',
+          edge: 'rgba(185, 28, 28, 0.90)',
+          rim: 'rgba(254, 202, 202, 0.92)',
+          text: '#ffffff',
+          stroke: 'rgba(15, 23, 42, 0.52)'
+        };
+      }
+      if (q === 1) {
+        return {
+          core: 'rgba(251, 113, 133, 0.78)',
+          edge: 'rgba(244, 63, 94, 0.86)',
+          rim: 'rgba(255, 228, 230, 0.95)',
+          text: '#0f172a',
+          stroke: 'rgba(255, 255, 255, 0.72)'
+        };
+      }
+      if (q === -1) {
+        return {
+          core: 'rgba(56, 189, 248, 0.78)',
+          edge: 'rgba(14, 165, 233, 0.86)',
+          rim: 'rgba(224, 242, 254, 0.95)',
+          text: '#0f172a',
+          stroke: 'rgba(255, 255, 255, 0.72)'
+        };
+      }
+      if (q === -2) {
+        return {
+          core: 'rgba(79, 70, 229, 0.82)',
+          edge: 'rgba(55, 48, 163, 0.90)',
+          rim: 'rgba(199, 210, 254, 0.92)',
+          text: '#ffffff',
+          stroke: 'rgba(15, 23, 42, 0.55)'
+        };
+      }
+      if (q <= -3) {
+        return {
+          core: 'rgba(67, 56, 202, 0.86)',
+          edge: 'rgba(30, 27, 75, 0.95)',
+          rim: 'rgba(165, 180, 252, 0.90)',
+          text: '#ffffff',
+          stroke: 'rgba(15, 23, 42, 0.58)'
+        };
+      }
+      return {
+        core: 'rgba(248, 250, 252, 0.94)',
+        edge: 'rgba(203, 213, 225, 0.96)',
+        rim: 'rgba(255, 255, 255, 0.99)',
+        text: '#0f172a',
+        stroke: 'rgba(255, 255, 255, 0.80)'
+      };
+    }
+
+    /* ============================================================
+       3. STRICT 31-COMPOUND + H₂O BIDIRECTIONAL WHITELIST
+       ============================================================ */
+    const ION_DEFS = {
+      'H+':      { id: 'H+',      sym: 'H⁺',      base: 'H',      sup: '+',  q: 1  },
+      'Na+':     { id: 'Na+',     sym: 'Na⁺',     base: 'Na',     sup: '+',  q: 1  },
+      'K+':      { id: 'K+',      sym: 'K⁺',      base: 'K',      sup: '+',  q: 1  },
+      'NH4+':    { id: 'NH4+',    sym: 'NH₄⁺',    base: 'NH₄',    sup: '+',  q: 1  },
+      'Ag+':     { id: 'Ag+',     sym: 'Ag⁺',     base: 'Ag',     sup: '+',  q: 1  },
+      'Cl-':     { id: 'Cl-',     sym: 'Cl⁻',     base: 'Cl',     sup: '−',  q: -1 },
+      'OH-':     { id: 'OH-',     sym: 'OH⁻',     base: 'OH',     sup: '−',  q: -1 },
+      'HCO3-':   { id: 'HCO3-',   sym: 'HCO₃⁻',   base: 'HCO₃',   sup: '−',  q: -1 },
+      'NO3-':    { id: 'NO3-',    sym: 'NO₃⁻',    base: 'NO₃',    sup: '−',  q: -1 },
+      'CH3COO-': { id: 'CH3COO-', sym: 'CH₃COO⁻', base: 'CH₃COO', sup: '−',  q: -1 },
+      'Ca2+':    { id: 'Ca2+',    sym: 'Ca²⁺',    base: 'Ca',     sup: '2+', q: 2  },
+      'Mg2+':    { id: 'Mg2+',    sym: 'Mg²⁺',    base: 'Mg',     sup: '2+', q: 2  },
+      'Cu2+':    { id: 'Cu2+',    sym: 'Cu²⁺',    base: 'Cu',     sup: '2+', q: 2  },
+      'Ba2+':    { id: 'Ba2+',    sym: 'Ba²⁺',    base: 'Ba',     sup: '2+', q: 2  },
+      'CO32-':   { id: 'CO32-',   sym: 'CO₃²⁻',   base: 'CO₃',    sup: '2−', q: -2 },
+      'SO42-':   { id: 'SO42-',   sym: 'SO₄²⁻',   base: 'SO₄',    sup: '2−', q: -2 },
+      'Al3+':    { id: 'Al3+',    sym: 'Al³⁺',    base: 'Al',     sup: '3+', q: 3  },
+      'Fe3+':    { id: 'Fe3+',    sym: 'Fe³⁺',    base: 'Fe',     sup: '3+', q: 3  },
+      'PO43-':   { id: 'PO43-',   sym: 'PO₄³⁻',   base: 'PO₄',    sup: '3−', q: -3 }
+    };
+
+    const COMPOUNDS = {
+      'H₂O':         { formula: 'H₂O',         common: '水',           name: '氧化氫',     recipe: 'H⁺ + OH⁻',        soluble: true },
+      'HCl':         { formula: 'HCl',         common: '鹽酸',         name: '氯化氫',     recipe: 'H⁺ + Cl⁻',        soluble: true },
+      'NaCl':        { formula: 'NaCl',        common: '食鹽',         name: '氯化鈉',     recipe: 'Na⁺ + Cl⁻',       soluble: true },
+      'KCl':         { formula: 'KCl',         common: '',             name: '氯化鉀',     recipe: 'K⁺ + Cl⁻',        soluble: true },
+      'NH₄Cl':       { formula: 'NH₄Cl',       common: '礵砂',         name: '氯化銨',     recipe: 'NH₄⁺ + Cl⁻',      soluble: true },
+      '(NH₄)₂SO₄':   { formula: '(NH₄)₂SO₄',   common: '硫銨',         name: '硫酸銨',     recipe: '2NH₄⁺ + SO₄²⁻',   soluble: true },
+      'AgCl':        { formula: 'AgCl',        common: '',             name: '氯化銀',     recipe: 'Ag⁺ + Cl⁻',       soluble: false },
+      'CaCl₂':       { formula: 'CaCl₂',       common: '',             name: '氯化鈣',     recipe: 'Ca²⁺ + 2Cl⁻',     soluble: true },
+      'MgCl₂':       { formula: 'MgCl₂',       common: '',             name: '氯化鎂',     recipe: 'Mg²⁺ + 2Cl⁻',     soluble: true },
+      'AlCl₃':       { formula: 'AlCl₃',       common: '',             name: '氯化鋁',     recipe: 'Al³⁺ + 3Cl⁻',     soluble: true },
+      'NaOH':        { formula: 'NaOH',        common: '燒鹼',         name: '氫氧化鈉',   recipe: 'Na⁺ + OH⁻',       soluble: true },
+      'KOH':         { formula: 'KOH',         common: '苛性鉀',       name: '氫氧化鉀',   recipe: 'K⁺ + OH⁻',        soluble: true },
+      'Ca(OH)₂':     { formula: 'Ca(OH)₂',     common: '熟石灰',       name: '氫氧化鈣',   recipe: 'Ca²⁺ + 2OH⁻',     soluble: true },
+      'Mg(OH)₂':     { formula: 'Mg(OH)₂',     common: '',             name: '氫氧化鎂',   recipe: 'Mg²⁺ + 2OH⁻',     soluble: false },
+      'Fe(OH)₃':     { formula: 'Fe(OH)₃',     common: '',             name: '氫氧化鐵',   recipe: 'Fe³⁺ + 3OH⁻',     soluble: false },
+      'Na₂CO₃':      { formula: 'Na₂CO₃',      common: '純鹼',         name: '碳酸鈉',     recipe: '2Na⁺ + CO₃²⁻',    soluble: true },
+      'CaCO₃':       { formula: 'CaCO₃',       common: '石灰石',       name: '碳酸鈣',     recipe: 'Ca²⁺ + CO₃²⁻',    soluble: false },
+      'MgCO₃':       { formula: 'MgCO₃',       common: '',             name: '碳酸鎂',     recipe: 'Mg²⁺ + CO₃²⁻',    soluble: false },
+      'NaHCO₃':      { formula: 'NaHCO₃',      common: '小蘇打',       name: '碳酸氫鈉',   recipe: 'Na⁺ + HCO₃⁻',     soluble: true },
+      'Na₂SO₄':      { formula: 'Na₂SO₄',      common: '芒硝',         name: '硫酸鈉',     recipe: '2Na⁺ + SO₄²⁻',    soluble: true },
+      'CaSO₄':       { formula: 'CaSO₄',       common: '石膏',         name: '硫酸鈣',     recipe: 'Ca²⁺ + SO₄²⁻',    soluble: false },
+      'MgSO₄':       { formula: 'MgSO₄',       common: '瀉鹽',         name: '硫酸鎂',     recipe: 'Mg²⁺ + SO₄²⁻',    soluble: true },
+      'CuSO₄':       { formula: 'CuSO₄',       common: '膽礬',         name: '硫酸銅',     recipe: 'Cu²⁺ + SO₄²⁻',    soluble: true },
+      'BaSO₄':       { formula: 'BaSO₄',       common: '重晶石',       name: '硫酸鋇',     recipe: 'Ba²⁺ + SO₄²⁻',    soluble: false },
+      'Al₂(SO₄)₃':   { formula: 'Al₂(SO₄)₃',   common: '',             name: '硫酸鋁',     recipe: '2Al³⁺ + 3SO₄²⁻',  soluble: true },
+      'NaNO₃':       { formula: 'NaNO₃',       common: '智利硝石',     name: '硝酸鈉',     recipe: 'Na⁺ + NO₃⁻',      soluble: true },
+      'KNO₃':        { formula: 'KNO₃',        common: '硝石',         name: '硝酸鉀',     recipe: 'K⁺ + NO₃⁻',       soluble: true },
+      'AgNO₃':       { formula: 'AgNO₃',       common: '',             name: '硝酸銀',     recipe: 'Ag⁺ + NO₃⁻',      soluble: true },
+      'HNO₃':        { formula: 'HNO₃',        common: '硝酸',         name: '硝酸',       recipe: 'H⁺ + NO₃⁻',       soluble: true },
+      'CH₃COONa':    { formula: 'CH₃COONa',    common: '',             name: '醋酸鈉',     recipe: 'Na⁺ + CH₃COO⁻',   soluble: true },
+      'CH₃COOH':     { formula: 'CH₃COOH',     common: '醋酸／乙酸',   name: '乙酸',       recipe: 'H⁺ + CH₃COO⁻',    soluble: true },
+      'Na₃PO₄':      { formula: 'Na₃PO₄',      common: '',             name: '磷酸鈉',     recipe: '3Na⁺ + PO₄³⁻',    soluble: true },
+      'Ca₃(PO₄)₂':   { formula: 'Ca₃(PO₄)₂',   common: '',             name: '磷酸鈣',     recipe: '3Ca²⁺ + 2PO₄³⁻',  soluble: false }
+    };
+
+    const RECIPES = [
+      { compound: 'H₂O',        counts: { 'H+': 1, 'OH-': 1 } },
+      { compound: 'HCl',        counts: { 'H+': 1, 'Cl-': 1 } },
+      { compound: 'NaCl',       counts: { 'Na+': 1, 'Cl-': 1 } },
+      { compound: 'KCl',        counts: { 'K+': 1, 'Cl-': 1 } },
+      { compound: 'NH₄Cl',      counts: { 'NH4+': 1, 'Cl-': 1 } },
+      { compound: '(NH₄)₂SO₄',  counts: { 'NH4+': 2, 'SO42-': 1 } },
+      { compound: 'AgCl',       counts: { 'Ag+': 1, 'Cl-': 1 } },
+      { compound: 'CaCl₂',      counts: { 'Ca2+': 1, 'Cl-': 2 } },
+      { compound: 'MgCl₂',      counts: { 'Mg2+': 1, 'Cl-': 2 } },
+      { compound: 'AlCl₃',      counts: { 'Al3+': 1, 'Cl-': 3 } },
+      { compound: 'NaOH',       counts: { 'Na+': 1, 'OH-': 1 } },
+      { compound: 'KOH',        counts: { 'K+': 1, 'OH-': 1 } },
+      { compound: 'Ca(OH)₂',    counts: { 'Ca2+': 1, 'OH-': 2 } },
+      { compound: 'Mg(OH)₂',    counts: { 'Mg2+': 1, 'OH-': 2 } },
+      { compound: 'Fe(OH)₃',    counts: { 'Fe3+': 1, 'OH-': 3 } },
+      { compound: 'Na₂CO₃',     counts: { 'Na+': 2, 'CO32-': 1 } },
+      { compound: 'CaCO₃',      counts: { 'Ca2+': 1, 'CO32-': 1 } },
+      { compound: 'MgCO₃',      counts: { 'Mg2+': 1, 'CO32-': 1 } },
+      { compound: 'NaHCO₃',     counts: { 'Na+': 1, 'HCO3-': 1 } },
+      { compound: 'Na₂SO₄',     counts: { 'Na+': 2, 'SO42-': 1 } },
+      { compound: 'CaSO₄',      counts: { 'Ca2+': 1, 'SO42-': 1 } },
+      { compound: 'MgSO₄',      counts: { 'Mg2+': 1, 'SO42-': 1 } },
+      { compound: 'CuSO₄',      counts: { 'Cu2+': 1, 'SO42-': 1 } },
+      { compound: 'BaSO₄',      counts: { 'Ba2+': 1, 'SO42-': 1 } },
+      { compound: 'Al₂(SO₄)₃',  counts: { 'Al3+': 2, 'SO42-': 3 } },
+      { compound: 'NaNO₃',      counts: { 'Na+': 1, 'NO3-': 1 } },
+      { compound: 'KNO₃',       counts: { 'K+': 1, 'NO3-': 1 } },
+      { compound: 'AgNO₃',      counts: { 'Ag+': 1, 'NO3-': 1 } },
+      { compound: 'HNO₃',       counts: { 'H+': 1, 'NO3-': 1 } },
+      { compound: 'CH₃COONa',   counts: { 'Na+': 1, 'CH3COO-': 1 } },
+      { compound: 'CH₃COOH',    counts: { 'H+': 1, 'CH3COO-': 1 } },
+      { compound: 'Na₃PO₄',     counts: { 'Na+': 3, 'PO43-': 1 } },
+      { compound: 'Ca₃(PO₄)₂',  counts: { 'Ca2+': 3, 'PO43-': 2 } }
     ];
 
-    const ION_META = {
-      "H+": { charge: 1, label: "H", sup: "+" },
-      "Na+": { charge: 1, label: "Na", sup: "+" },
-      "K+": { charge: 1, label: "K", sup: "+" },
-      "NH4+": { charge: 1, label: "NH₄", sup: "+" },
-      "Ag+": { charge: 1, label: "Ag", sup: "+" },
-      "Ca+2": { charge: 2, label: "Ca", sup: "2+" },
-      "Mg+2": { charge: 2, label: "Mg", sup: "2+" },
-      "Ba+2": { charge: 2, label: "Ba", sup: "2+" },
-      "Cu+2": { charge: 2, label: "Cu", sup: "2+" },
-      "Fe+2": { charge: 2, label: "Fe", sup: "2+" },
-      "Zn+2": { charge: 2, label: "Zn", sup: "2+" },
-      "Al+3": { charge: 3, label: "Al", sup: "3+" },
-      "Fe+3": { charge: 3, label: "Fe", sup: "3+" },
-      "OH-": { charge: -1, label: "OH", sup: "−" },
-      "Cl-": { charge: -1, label: "Cl", sup: "−" },
-      "NO3-": { charge: -1, label: "NO₃", sup: "−" },
-      "HCO3-": { charge: -1, label: "HCO₃", sup: "−" },
-      "CH3COO-": { charge: -1, label: "CH₃COO", sup: "−" },
-      "CO3-2": { charge: -2, label: "CO₃", sup: "2−" },
-      "SO4-2": { charge: -2, label: "SO₄", sup: "2−" },
-      "PO4-3": { charge: -3, label: "PO₄", sup: "3−" }
-    };
+    const BIDIRECTIONAL_PAIRS = new Set();
+    for (const rec of RECIPES) {
+      const keys = Object.keys(rec.counts);
+      for (let i = 0; i < keys.length; i++) {
+        for (let j = i + 1; j < keys.length; j++) {
+          const a = keys[i], b = keys[j];
+          if (ION_DEFS[a].q * ION_DEFS[b].q >= 0) continue;
+          BIDIRECTIONAL_PAIRS.add(`${a}<->${b}`);
+          BIDIRECTIONAL_PAIRS.add(`${b}<->${a}`);
+        }
+      }
+    }
 
-    // v15.2：稍微提高 H+ 與 OH- 出現權重（其餘預設 1.0）
-    const ION_SPAWN_WEIGHTS = {
-      "H+": 1.45,
-      "OH-": 1.45
-    };
+    function canReactBidirectional(idA, idB) {
+      if (!ION_DEFS[idA] || !ION_DEFS[idB]) return false;
+      if (ION_DEFS[idA].q * ION_DEFS[idB].q >= 0) return false;
+      return BIDIRECTIONAL_PAIRS.has(`${idA}<->${idB}`);
+    }
 
     const STAGES = [
-      { id: 1, goalCount: 5, requiredDistinct: 3, pool: ["NaCl", "H2O", "KCl", "NaOH", "CaCO3", "NaHCO3"] },
-      { id: 2, goalCount: 6, requiredDistinct: 3, pool: ["NaHCO3", "Na2CO3", "CaCl2", "H2O", "CuSO4", "AgCl"] },
-      { id: 3, goalCount: 6, requiredDistinct: 4, pool: ["BaSO4", "Mg(OH)2", "KNO3", "(NH4)2SO4", "CH3COONa", "H2O"] },
-      { id: 4, goalCount: 7, requiredDistinct: 4, pool: ["Al2(SO4)3", "Ca3(PO4)2", "Fe(OH)3", "Na3PO4", "ZnSO4", "H2O"] }
+      {
+        num: 1,
+        name: '1:1 基礎中和',
+        goalCount: 5,
+        requiredDistinct: 3,
+        ions: ['H+', 'Na+', 'K+', 'Cl-', 'OH-'],
+        missions: ['H₂O', 'KCl', 'NaCl', 'HCl', 'KOH', 'NaOH'],
+        desc: '需完成 5 項且含 3 種不同化合物（化學式常駐）'
+      },
+      {
+        num: 2,
+        name: '二價與小蘇打',
+        goalCount: 6,
+        requiredDistinct: 4,
+        ions: ['H+', 'Na+', 'Ca2+', 'Mg2+', 'Cl-', 'OH-', 'CO32-', 'HCO3-', 'SO42-'],
+        missions: ['NaHCO₃', 'Na₂CO₃', 'CaCO₃', 'MgCO₃', 'CaCl₂', 'MgCl₂', 'Ca(OH)₂', 'Mg(OH)₂', 'Na₂SO₄', 'CaSO₄', 'MgSO₄', 'H₂O'],
+        desc: '化學式 5 秒後隱藏｜需 6 項且含 4 種目標'
+      },
+      {
+        num: 3,
+        name: '原子團家族',
+        goalCount: 6,
+        requiredDistinct: 4,
+        ions: ['H+', 'Na+', 'K+', 'Cl-', 'OH-', 'SO42-', 'NH4+', 'NO3-', 'CH3COO-', 'Ag+'],
+        missions: ['NH₄Cl', '(NH₄)₂SO₄', 'AgCl', 'NaNO₃', 'KNO₃', 'AgNO₃', 'HNO₃', 'CH₃COONa', 'CH₃COOH', 'H₂O'],
+        desc: '化學式 5 秒後隱藏｜需 6 項且含 4 種目標'
+      },
+      {
+        num: 4,
+        name: '三價與磷酸根',
+        goalCount: 7,
+        requiredDistinct: 4,
+        ions: ['H+', 'Na+', 'Ca2+', 'Cl-', 'OH-', 'SO42-', 'Cu2+', 'Ba2+', 'Al3+', 'Fe3+', 'PO43-'],
+        missions: ['AlCl₃', 'Fe(OH)₃', 'Al₂(SO₄)₃', 'CuSO₄', 'BaSO₄', 'Na₃PO₄', 'Ca₃(PO₄)₂', 'H₂O'],
+        desc: '化學式 5 秒後隱藏｜需 7 項且含 4 種目標'
+      }
     ];
 
-    const PHYSICS = {
-      gravity: 560,
-      restitution: 0.56,
-      friction: 0.985,
-      magneticRadius: 112,
-      magneticForce: 290,
-      crystalWindowMs: 580,
-      crystalRadiusPx: 44,
-      crystalCooldownMs: 140
+    /* ============================================================
+       4. WEB AUDIO CHIMES
+       ============================================================ */
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, dur = 0.11, type = 'sine', vol = 0.07, delay = 0) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      try {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+        g.gain.setValueAtTime(0.001, ctx.currentTime + delay);
+        g.gain.linearRampToValueAtTime(vol, ctx.currentTime + delay + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + dur);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(ctx.currentTime + delay);
+        osc.stop(ctx.currentTime + delay + dur + 0.02);
+      } catch (e) {}
+    }
+
+    const sfxDrop = () => playTone(260, 0.07, 'sine', 0.045);
+    const sfxBounce = (s) => playTone(125 + Math.min(75, s * 6), 0.035, 'triangle', 0.014);
+    const sfxNeutral = () => { playTone(330, 0.09, 'sine', 0.045); playTone(440, 0.11, 'triangle', 0.04, 0.05); };
+    const sfxWaterFlush = () => {
+      playTone(392, 0.2, 'sine', 0.075, 0);
+      playTone(523.25, 0.24, 'sine', 0.07, 0.08);
+      playTone(659.25, 0.28, 'triangle', 0.06, 0.18);
+      playTone(783.99, 0.34, 'sine', 0.055, 0.32);
+      playTone(440, 0.32, 'sine', 0.045, 0.55);
+    };
+    const sfxPrecipitate = () => { playTone(175, 0.15, 'triangle', 0.065); playTone(125, 0.20, 'sawtooth', 0.032, 0.06); };
+    const sfxMission = (combo) => {
+      const b = Math.min(523.25 * Math.pow(1.05, combo - 1), 784);
+      playTone(b, 0.12, 'sine', 0.085, 0);
+      playTone(b * 1.25, 0.14, 'sine', 0.08, 0.06);
+      playTone(b * 1.5, 0.18, 'triangle', 0.075, 0.12);
+    };
+    const sfxStageClear = () => {
+      playTone(523.25, 0.14, 'sine', 0.09, 0);
+      playTone(659.25, 0.14, 'sine', 0.09, 0.09);
+      playTone(783.99, 0.16, 'sine', 0.09, 0.18);
+      playTone(1046.5, 0.32, 'triangle', 0.095, 0.27);
     };
 
-    const canvas = document.getElementById("canvas");
-    const ctx = canvas.getContext("2d");
-    const stageWrap = document.getElementById("stageWrap");
-    const toastEl = document.getElementById("toast");
+    /* ============================================================
+       5. DOM & GAME STATE
+       ============================================================ */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const stageBadge = document.getElementById('stageBadge');
+    const scoreVal = document.getElementById('scoreVal');
+    const comboBadge = document.getElementById('comboBadge');
+    const crystalHudBadge = document.getElementById('crystalHudBadge');
+    const progressText = document.getElementById('progressText');
+    const distinctText = document.getElementById('distinctText');
+    const progressFill = document.getElementById('progressFill');
+    const missionBar = document.getElementById('missionBar');
+    const toastBanner = document.getElementById('toastBanner');
+    const toastText = document.getElementById('toastText');
+    const stageMenuBtn = document.getElementById('stageMenuBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const stageModal = document.getElementById('stageModal');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const stageList = document.getElementById('stageList');
+    const unlockAllToggle = document.getElementById('unlockAllToggle');
+    const unlockAllKnob = document.getElementById('unlockAllKnob');
+    const stageClearOverlay = document.getElementById('stageClearOverlay');
+    const clearTitle = document.getElementById('clearTitle');
+    const clearDesc = document.getElementById('clearDesc');
+    const nextStageBtn = document.getElementById('nextStageBtn');
+    const replayStageBtn = document.getElementById('replayStageBtn');
+    const gameOverOverlay = document.getElementById('gameOverOverlay');
+    const finalScore = document.getElementById('finalScore');
+    const finalProgress = document.getElementById('finalProgress');
+    const overlayResetBtn = document.getElementById('overlayResetBtn');
 
-    let width = 360, height = 540, dpr = 1;
-    let stageIndex = 0, unlockedStage = 1, freeUnlock = false;
-    let score = 0, combo = 0, completedCount = 0;
-    let completedSet = new Set();
-    let currentMission = COMPOUNDS[1];
-    let missionSpawnedAt = performance.now();
+    let currentStageIdx = 0;
+    let highestUnlocked = 0;
+    let unlockAll = false;
+    let stageProgress = 0;
+    let completedFormulas = new Set();
 
     let balls = [];
+    let beams = [];
     let shockwaves = [];
     let particles = [];
-    let waterFlush = { active: false, progress: 0, timer: 0 };
+    let floatingTexts = [];
+    let activeMissions = [];
+    let recentDrops = [];
+    let crystalSpawnCount = 0;
+    let aimX = W / 2;
+    let nextIon = null;
+    let dropCooldown = 0;
+    let score = 0;
+    let combo = 1;
+    let comboTimer = 0;
+    let dangerTimer = 0;
+    let isGameOver = false;
+    let isStageClear = false;
+    let nextId = 1;
+    let animTime = 0;
+    let toastTimeout = null;
 
-    let aimX = 180;
-    let nextIonKey = "Na+";
-    let dropCooldownUntil = 0;
-    let clickHistory = [];
-    let lastTime = performance.now();
-    let hintTimer = 0;
+    const WATER_TARGET_LEVEL = 0.90;
+    let waterFlush = {
+      active: false,
+      phase: 'idle',
+      timer: 0,
+      level: 0,
+      dissolvedTriggered: false,
+      bubbles: []
+    };
 
-    function showToast(msg) {
-      toastEl.textContent = msg;
-      toastEl.classList.add("show");
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => toastEl.classList.remove("show"), 1350);
+    function showToast(msg, colorClass = 'text-amber-200', durationMs = 2600) {
+      toastText.textContent = msg;
+      toastText.className = `text-[11px] sm:text-xs font-bold whitespace-nowrap block truncate ${colorClass}`;
+      toastBanner.classList.remove('hidden-toast');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => toastBanner.classList.add('hidden-toast'), durationMs);
     }
 
-    function resize() {
-      const rect = stageWrap.getBoundingClientRect();
-      width = Math.max(240, rect.width);
-      height = Math.max(300, rect.height);
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      aimX = Math.min(Math.max(aimX, 44), width - 44);
-    }
-
-    function getStage() { return STAGES[stageIndex]; }
-
-    function pickMission() {
-      const st = getStage();
-      const candidates = COMPOUNDS.filter(c => st.pool.includes(c.formula));
-      currentMission = candidates[Math.floor(Math.random() * candidates.length)] || COMPOUNDS[1];
-      missionSpawnedAt = performance.now();
-      updateMissionUI();
-    }
-
-    function updateMissionUI() {
-      const st = getStage();
-      document.getElementById("missionCommon").textContent = currentMission.common;
-      document.getElementById("missionChem").textContent = currentMission.name;
-      document.getElementById("missionFormula").textContent = currentMission.formula;
-      const badge = document.getElementById("missionBadge");
-      badge.textContent = st.id === 1 ? "第 1 關・化學式常駐" : `第 ${st.id} 關・5秒後隱藏式`;
-    }
-
-    function updateFormulaVisibility(now) {
-      const el = document.getElementById("missionFormula");
-      if (getStage().id === 1) {
-        el.classList.remove("blink", "hidden-formula");
-        return;
+    function countActiveCrystals() {
+      let c = 0;
+      for (const b of balls) {
+        if (!b.dead && b.isImpurity) c++;
       }
-      const elapsed = now - missionSpawnedAt;
-      if (elapsed < 5000) {
-        el.classList.add("blink");
-        el.classList.remove("hidden-formula");
+      return c;
+    }
+
+    function updateHUD() {
+      const st = STAGES[currentStageIdx];
+      const remaining = Math.max(0, st.goalCount - stageProgress);
+      const pct = clamp((stageProgress / st.goalCount) * 100, 0, 100);
+
+      stageBadge.textContent = `第${st.num}關・${st.name}`;
+      scoreVal.textContent = score;
+
+      if (remaining > 0) {
+        progressText.textContent = `過關進度：${stageProgress} / ${st.goalCount} 項（還需 ${remaining} 項）`;
       } else {
-        el.classList.remove("blink");
-        el.classList.add("hidden-formula");
+        const distLeft = Math.max(0, st.requiredDistinct - completedFormulas.size);
+        progressText.textContent = distLeft > 0
+          ? `項數已滿！還差 ${distLeft} 種不同化合物`
+          : `過關進度：${stageProgress} / ${st.goalCount} 項（完成！）`;
       }
+
+      distinctText.textContent = `種類 ${completedFormulas.size}/${st.requiredDistinct}`;
+      progressFill.style.width = `${pct}%`;
+
+      const activeCrystals = countActiveCrystals();
+      crystalHudBadge.textContent = `結晶 ${activeCrystals}`;
+      if (activeCrystals > 0) {
+        crystalHudBadge.className = 'px-1.5 py-0.5 rounded-lg bg-rose-500/20 border border-rose-400/55 text-rose-200 text-[10px] font-black whitespace-nowrap';
+      } else {
+        crystalHudBadge.className = 'px-1.5 py-0.5 rounded-lg bg-slate-800/95 border border-slate-500/60 text-slate-200 text-[10px] font-extrabold whitespace-nowrap';
+      }
+
+      if (combo > 1) {
+        comboBadge.textContent = `x${combo}`;
+        comboBadge.classList.remove('hidden');
+      } else {
+        comboBadge.classList.add('hidden');
+      }
+    }
+
+    function createMissionObj(formulaKey) {
+      const comp = COMPOUNDS[formulaKey];
+      const isAdvanced = currentStageIdx >= 1;
+      return {
+        ...comp,
+        flash: false,
+        showFormula: true,
+        fadingFormula: false,
+        spawnedAt: performance.now(),
+        isAdvanced
+      };
+    }
+
+    function renderMissionBar() {
+      missionBar.innerHTML = activeMissions.map(m => {
+        const line1 = m.common || m.name;
+        const line2 = m.name;
+        const line3Classes = m.showFormula
+          ? (m.isAdvanced ? (m.fadingFormula ? 'formula-fadeout' : 'formula-blink') : '')
+          : 'hidden';
+        return `
+          <div class="mission-card rounded-2xl px-1.5 py-1.5 flex flex-col items-center justify-center text-center min-h-[64px] ${m.flash ? 'mission-flash' : ''}">
+            <div class="text-sm sm:text-[15px] font-black text-white leading-tight tracking-tight">${line1}</div>
+            <div class="text-[10px] sm:text-[11px] font-bold text-amber-300 leading-tight mt-0.5">${line2}</div>
+            <div class="text-[9.5px] font-semibold text-sky-200 leading-tight mt-0.5 ${line3Classes}">${m.formula}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function pickNewMission(exclude = []) {
+      const st = STAGES[currentStageIdx];
+      const candidates = st.missions.filter(f => !exclude.includes(f));
+      const f = candidates[Math.floor(Math.random() * candidates.length)] || st.missions[0];
+      return createMissionObj(f);
+    }
+
+    function initMissions() {
+      const st = STAGES[currentStageIdx];
+      const shuffled = [...st.missions].sort(() => Math.random() - 0.5);
+      activeMissions = shuffled.slice(0, 3).map(f => createMissionObj(f));
+      renderMissionBar();
     }
 
     function pickIon() {
-      let posCount = 0, negCount = 0;
+      const st = STAGES[currentStageIdx];
+      const pool = st.ions;
+
+      let posCharge = 0;
+      let negCharge = 0;
       for (const b of balls) {
-        if (b.kind === "ion") {
-          const m = ION_META[b.key];
-          if (m.charge > 0) posCount += m.charge;
-          else negCount += -m.charge;
-        }
+        if (b.dead || b.neutral || b.isImpurity || b.isWater) continue;
+        if (b.q > 0) posCharge += b.q;
+        else if (b.q < 0) negCharge += Math.abs(b.q);
       }
-      const keys = Object.keys(ION_META);
-      let total = 0;
-      const weighted = keys.map(k => {
-        const m = ION_META[k];
-        let w = ION_SPAWN_WEIGHTS[k] || 1.0;
-        if (posCount - negCount >= 3 && m.charge < 0) w *= 2.1;
-        if (negCount - posCount >= 3 && m.charge > 0) w *= 2.1;
-        total += w;
-        return { k, w };
+
+      const diff = negCharge - posCharge;
+      let posProb = 0.5;
+      if (diff !== 0) {
+        posProb = clamp(0.5 + diff * 0.085, 0.16, 0.84);
+      }
+      const wantPositive = Math.random() < posProb;
+
+      const needed = new Set();
+      activeMissions.forEach(m => {
+        const rec = RECIPES.find(r => r.compound === m.formula);
+        if (rec) Object.keys(rec.counts).forEach(k => { if (pool.includes(k)) needed.add(k); });
       });
-      let r = Math.random() * total;
-      for (const item of weighted) {
-        r -= item.w;
-        if (r <= 0) return item.k;
+
+      const polarPool = pool.filter(id => wantPositive ? ION_DEFS[id].q > 0 : ION_DEFS[id].q < 0);
+      const polarNeeded = Array.from(needed).filter(id => wantPositive ? ION_DEFS[id].q > 0 : ION_DEFS[id].q < 0);
+
+      let chosenList = polarPool.length > 0 ? polarPool : pool;
+      if (polarNeeded.length > 0 && Math.random() < 0.72) {
+        chosenList = polarNeeded;
+      } else if (needed.size > 0 && polarPool.length === 0 && Math.random() < 0.72) {
+        chosenList = Array.from(needed);
       }
-      return keys[0];
+
+      return ION_DEFS[chosenList[Math.floor(Math.random() * chosenList.length)]];
     }
 
-    function createIonBall(key, x, y) {
-      const meta = ION_META[key];
-      const absC = Math.abs(meta.charge);
-      const radius = 32 + (absC - 1) * 3.5;
+    function makeBall(x, y, data, opts = {}) {
+      const isNeutral = Boolean(opts.neutral);
+      const isImpurity = Boolean(opts.isImpurity);
+      const isWater = Boolean(opts.isWater);
+      const isPulsingHCO3 = Boolean(opts.isPulsingHCO3);
+      const q = (isNeutral || isImpurity || isWater) ? 0 : data.q;
+      const r = isImpurity ? 33 : isNeutral ? 39 : 32 + Math.min(7, Math.abs(q) * 2.4);
       return {
-        id: Math.random().toString(36).slice(2, 9),
-        kind: "ion",
-        key,
-        charge: meta.charge,
-        radius,
-        x, y,
-        vx: (Math.random() - 0.5) * 28,
-        vy: 30,
-        pulse: key === "HCO3-" ? 0 : -1
+        id: nextId++,
+        chemId: data.id,
+        formulaKey: opts.formulaKey || data.formula || data.id,
+        x: clamp(x, LEFT_WALL + r, RIGHT_WALL - r),
+        y: clamp(y, TOP_CLAMP + r, FLOOR_Y - r),
+        vx: opts.vx ?? (Math.random() - 0.5) * 0.25,
+        vy: opts.vy ?? 0,
+        r,
+        q,
+        base: data.base || '',
+        sup: data.sup || '',
+        label: data.sym || data.formula,
+        subLabel: opts.subLabel || '',
+        scaleX: 1,
+        scaleY: 1,
+        neutral: isNeutral,
+        isImpurity,
+        isWater,
+        isPulsingHCO3,
+        isTargetPop: Boolean(opts.isTargetPop),
+        popTimer: opts.popTimer || 0,
+        mergeCD: opts.mergeCD ?? 0.14,
+        dead: false
       };
     }
 
-    function createCompoundBall(compound, x, y) {
-      return {
-        id: Math.random().toString(36).slice(2, 9),
-        kind: "compound",
-        compound,
-        radius: 39,
-        x, y,
-        vx: (Math.random() - 0.5) * 35,
-        vy: -40
-      };
+    function startStage(idx) {
+      currentStageIdx = idx;
+      balls = [];
+      beams = [];
+      shockwaves = [];
+      particles = [];
+      floatingTexts = [];
+      recentDrops = [];
+      crystalSpawnCount = 0;
+      completedFormulas = new Set();
+      stageProgress = 0;
+      combo = 1;
+      comboTimer = 0;
+      dangerTimer = 0;
+      dropCooldown = 0;
+      isGameOver = false;
+      isStageClear = false;
+      waterFlush = { active: false, phase: 'idle', timer: 0, level: 0, dissolvedTriggered: false, bubbles: [] };
+      stageClearOverlay.classList.add('hidden');
+      gameOverOverlay.classList.add('hidden');
+      stageModal.classList.add('hidden');
+      initMissions();
+      nextIon = pickIon();
+      updateHUD();
+      showToast(`第 ${STAGES[idx].num} 關：${STAGES[idx].name}`, 'text-sky-200');
     }
 
-    function spawnPrecipitateCrystal(x, y) {
-      balls.push({
-        id: Math.random().toString(36).slice(2, 9),
-        kind: "crystal",
-        radius: 33,
-        x: Math.min(Math.max(x, 38), width - 38),
-        y: Math.min(Math.max(y, 50), height - 38),
-        vx: 0,
-        vy: 15
+    function renderStageModal() {
+      stageList.innerHTML = STAGES.map((st, idx) => {
+        const unlocked = unlockAll || idx <= highestUnlocked;
+        const active = idx === currentStageIdx;
+        return `
+          <button type="button" data-stage-idx="${idx}" ${unlocked ? '' : 'disabled'}
+            class="w-full p-3 rounded-2xl border text-left flex items-center justify-between transition ${
+              active
+                ? 'bg-sky-500/20 border-sky-400 text-white'
+                : unlocked
+                  ? 'bg-slate-800/80 border-slate-700 hover:bg-slate-800 text-slate-100'
+                  : 'bg-slate-900/60 border-slate-800 text-slate-500 cursor-not-allowed'
+            }">
+            <div>
+              <div class="text-sm font-black">第 ${st.num} 關・${st.name}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${st.desc}</div>
+            </div>
+            <span class="text-xs font-black px-2 py-1 rounded-xl ${
+              active ? 'bg-sky-500/30 text-sky-200' : unlocked ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-500'
+            }">
+              ${active ? '進行中' : unlocked ? '進入' : '🔒'}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      stageList.querySelectorAll('button[data-stage-idx]').forEach(btn => {
+        btn.addEventListener('click', () => startStage(Number(btn.dataset.stageIdx)));
       });
-      combo = 0;
-      dropCooldownUntil = performance.now() + PHYSICS.crystalCooldownMs;
-      showToast("連點過快！析出頑固結晶");
+
+      unlockAllToggle.className = `relative w-12 h-6 rounded-full transition-colors p-0.5 ${unlockAll ? 'bg-emerald-500' : 'bg-slate-700'}`;
+      unlockAllKnob.className = `block w-5 h-5 rounded-full bg-white shadow transform transition-transform ${unlockAll ? 'translate-x-6' : 'translate-x-0'}`;
     }
 
+    function spawnParticles(x, y, color, count = 16) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 1.3 + Math.random() * 3.8;
+        particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.8, r: 2.5 + Math.random() * 3.5, life: 1, color });
+      }
+    }
+
+    function spawnFloatingText(x, y, text, color = '#fde047') {
+      floatingTexts.push({ x, y, text, color, life: 1.0 });
+    }
+
+    /* ============================================================
+       6. PROMINENT H₂O WATER FLUSH & DISSOLUTION ANIMATION
+          (Precipitate crystals are strictly immune to dissolution)
+       ============================================================ */
     function triggerWaterFlush() {
+      sfxWaterFlush();
       waterFlush.active = true;
-      waterFlush.progress = 0;
+      waterFlush.phase = 'rising';
       waterFlush.timer = 0;
-      showToast("水波沖洗中！溶解可溶鹽類");
-      setTimeout(() => {
-        balls = balls.filter(b => {
-          if (b.kind === "crystal") return true;
-          if (b.kind === "compound") return !b.compound.soluble;
-          return true;
+      waterFlush.level = Math.max(waterFlush.level, 0.05);
+      waterFlush.dissolvedTriggered = false;
+      waterFlush.bubbles = [];
+      for (let i = 0; i < 36; i++) {
+        waterFlush.bubbles.push({
+          x: LEFT_WALL + 10 + Math.random() * (RIGHT_WALL - LEFT_WALL - 20),
+          y: FLOOR_Y - Math.random() * 180,
+          r: 2.5 + Math.random() * 6.5,
+          speed: 1.1 + Math.random() * 2.0
         });
-      }, 420);
+      }
+      showToast('水波沖洗中！溶解可溶鹽類', 'text-sky-200', 3000);
     }
 
-    function tryReactions() {
-      for (let i = 0; i < balls.length; i++) {
-        const a = balls[i];
-        if (a.kind !== "ion") continue;
-        for (let j = i + 1; j < balls.length; j++) {
-          const b = balls[j];
-          if (b.kind !== "ion") continue;
-          if (a.charge * b.charge >= 0) continue; // 僅限異號反應
-          const dx = b.x - a.x, dy = b.y - a.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist < PHYSICS.magneticRadius && dist > 0.001) {
-            const pull = PHYSICS.magneticForce * (1 - dist / PHYSICS.magneticRadius);
-            a.vx += (dx / dist) * pull * 0.016;
-            a.vy += (dy / dist) * pull * 0.016;
-            b.vx -= (dx / dist) * pull * 0.016;
-            b.vy -= (dy / dist) * pull * 0.016;
+    function dissolveSolubleBalls() {
+      let washedCount = 0;
+      for (const b of balls) {
+        if (b.dead || b.isImpurity || b.isTargetPop) continue;
+        if (b.isWater) {
+          b.dead = true;
+          spawnParticles(b.x, b.y, '#7dd3fc', 16);
+          continue;
+        }
+        if (b.neutral) {
+          const comp = COMPOUNDS[b.formulaKey];
+          if (comp && comp.soluble) {
+            b.dead = true;
+            washedCount++;
+            spawnParticles(b.x, b.y, '#bae6fd', 16);
+            spawnFloatingText(b.x, b.y - 6, '溶解沖走', '#7dd3fc');
           }
-          if (dist <= a.radius + b.radius + 4) {
-            const match = COMPOUNDS.find(c => {
-              if (c.ions.length !== 2) return false;
-              const pair = [a.key, b.key].sort().join("|");
-              const target = [...c.ions].sort().join("|");
-              return pair === target;
-            });
-            if (match) {
-              const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-              balls.splice(j, 1);
-              balls.splice(i, 1);
-              const compBall = createCompoundBall(match, mx, my);
-              balls.push(compBall);
-              shockwaves.push({ x: mx, y: my, r: 12, maxR: 92, alpha: 0.85 });
-              for (let k = 0; k < 12; k++) {
-                const ang = (Math.PI * 2 * k) / 12;
-                particles.push({ x: mx, y: my, vx: Math.cos(ang) * 110, vy: Math.sin(ang) * 110, life: 0.55 });
-              }
-              combo += 1;
-              score += 100 * Math.min(combo, 5);
-              if (match.formula === "H2O") triggerWaterFlush();
-              if (match.formula === currentMission.formula) {
-                completedCount += 1;
-                completedSet.add(match.formula);
-                score += 250;
-                showToast(`完成任務：${match.common}！`);
-                checkStageClear();
-                pickMission();
-              }
-              return;
-            }
+        }
+      }
+      updateHUD();
+      if (washedCount > 0) {
+        showToast(`水波沖洗完成！已溶解 ${washedCount} 顆可溶鹽類（結晶保留）`, 'text-sky-300', 2600);
+      }
+    }
+
+    function updateWaterFlush(dt) {
+      if (!waterFlush.active) return;
+      waterFlush.timer += dt;
+
+      const surfaceY = FLOOR_Y - waterFlush.level * (FLOOR_Y - TOP_CLAMP);
+      for (const wb of waterFlush.bubbles) {
+        wb.y -= wb.speed * (dt * 60);
+        if (wb.y < surfaceY + 6) {
+          wb.y = FLOOR_Y - 6;
+          wb.x = LEFT_WALL + 10 + Math.random() * (RIGHT_WALL - LEFT_WALL - 20);
+        }
+      }
+
+      if (waterFlush.phase === 'rising') {
+        waterFlush.level = Math.min(WATER_TARGET_LEVEL, waterFlush.level + dt * 1.15);
+        if (waterFlush.level >= WATER_TARGET_LEVEL) {
+          waterFlush.phase = 'hold';
+          waterFlush.timer = 0;
+          if (!waterFlush.dissolvedTriggered) {
+            waterFlush.dissolvedTriggered = true;
+            dissolveSolubleBalls();
           }
+        }
+      } else if (waterFlush.phase === 'hold') {
+        if (waterFlush.timer >= 1.1) {
+          waterFlush.phase = 'draining';
+          waterFlush.timer = 0;
+        }
+      } else if (waterFlush.phase === 'draining') {
+        waterFlush.level = Math.max(0, waterFlush.level - dt * 0.95);
+        if (waterFlush.level <= 0) {
+          waterFlush.active = false;
+          waterFlush.phase = 'idle';
         }
       }
     }
 
-    function checkStageClear() {
-      const st = getStage();
-      if (completedCount >= st.goalCount && completedSet.size >= st.requiredDistinct) {
-        if (stageIndex + 1 < STAGES.length) {
-          unlockedStage = Math.max(unlockedStage, stageIndex + 2);
-          stageIndex += 1;
-          completedCount = 0;
-          completedSet.clear();
-          balls = balls.filter(b => b.kind === "crystal");
-          showToast(`恭喜通過！進入第 ${stageIndex + 1} 關`);
-          pickMission();
-        } else {
-          showToast("全關卡制霸！分數保留中");
+    /* ============================================================
+       7. STRICT WHITELIST SYNTHESIS & STUBBORN PRECIPITATES
+       ============================================================ */
+    function completeCompound(compoundFormula, consumedBalls) {
+      const comp = COMPOUNDS[compoundFormula];
+      if (!comp) return;
+
+      let cx = 0, cy = 0, cvx = 0, cvy = 0;
+      for (const b of consumedBalls) {
+        if (b.isImpurity) continue; // Guard: crystals never consumed
+        b.dead = true;
+        cx += b.x; cy += b.y;
+        cvx += b.vx; cvy += b.vy;
+      }
+      cx /= consumedBalls.length;
+      cy /= consumedBalls.length;
+      cvx = clamp(cvx / consumedBalls.length, -MAX_VEL, MAX_VEL);
+      cvy = clamp((cvy / consumedBalls.length) * 0.35 - 0.8, -MAX_VEL, MAX_VEL);
+
+      shockwaves.push({ x: cx, y: cy, r: 16, maxR: 124, life: 0.30 });
+
+      const isH2O = compoundFormula === 'H₂O';
+      const missionIdx = activeMissions.findIndex(m => m.formula === compoundFormula);
+
+      if (missionIdx !== -1) {
+        const pts = 300 * combo;
+        score += pts;
+        stageProgress++;
+        completedFormulas.add(compoundFormula);
+        sfxMission(combo);
+        spawnParticles(cx, cy, isH2O ? '#38bdf8' : '#fde047', 22);
+        spawnParticles(cx, cy, '#34d399', 12);
+        spawnFloatingText(cx, cy - 12, `${comp.formula} +${pts}`, isH2O ? '#7dd3fc' : '#fde047');
+        combo = Math.min(8, combo + 1);
+        comboTimer = 5.0;
+
+        const st = STAGES[currentStageIdx];
+        const reachedCount = stageProgress >= st.goalCount;
+        const reachedDistinct = completedFormulas.size >= st.requiredDistinct;
+
+        if (reachedCount && reachedDistinct) {
+          isStageClear = true;
+          if (currentStageIdx + 1 > highestUnlocked && currentStageIdx + 1 < STAGES.length) {
+            highestUnlocked = currentStageIdx + 1;
+          }
+          sfxStageClear();
+          const isLast = currentStageIdx === STAGES.length - 1;
+          clearTitle.textContent = isLast ? '全關卡制霸！' : '過關！解鎖下一關';
+          clearDesc.textContent = isLast
+            ? `恭喜完成全部 4 關！總分 ${score} 分`
+            : `已完成第 ${st.num} 關（${st.name}），準備挑戰「${STAGES[currentStageIdx + 1].name}」！`;
+          nextStageBtn.classList.toggle('hidden', isLast);
+          stageClearOverlay.classList.remove('hidden');
+        } else if (reachedCount && !reachedDistinct) {
+          showToast(`已達 ${st.goalCount} 項，再合成 ${st.requiredDistinct - completedFormulas.size} 種不同目標過關`, 'text-amber-300');
+        } else if (!isH2O) {
+          showToast(`🎯 完成 ${comp.common || comp.name}（${comp.name}）+${pts}`, 'text-emerald-300');
+        }
+
+        const popBall = makeBall(cx, cy, { id: comp.formula, formula: comp.formula, q: 0 }, {
+          neutral: true,
+          isWater: isH2O,
+          isTargetPop: true,
+          popTimer: 0.34,
+          subLabel: '達成!',
+          formulaKey: comp.formula,
+          vx: 0,
+          vy: -0.5
+        });
+        applySquash(popBall, 1.10, 0.90);
+        balls.push(popBall);
+
+        const used = activeMissions.map(m => m.formula);
+        const nextM = pickNewMission(used);
+        nextM.flash = true;
+        activeMissions[missionIdx] = nextM;
+        renderMissionBar();
+        setTimeout(() => {
+          if (activeMissions[missionIdx]) {
+            activeMissions[missionIdx].flash = false;
+            renderMissionBar();
+          }
+        }, 480);
+      } else {
+        score += 10;
+        sfxNeutral();
+        spawnParticles(cx, cy, isH2O ? '#7dd3fc' : '#f8fafc', 10);
+        spawnFloatingText(cx, cy - 8, `${comp.formula} +10`, isH2O ? '#7dd3fc' : '#f8fafc');
+        if (!isH2O) {
+          showToast(`合成 ${comp.common || comp.name}（${comp.name}）留場 +10`, 'text-slate-100');
+        }
+
+        const solid = makeBall(cx, cy, { id: comp.formula, formula: comp.formula, q: 0 }, {
+          neutral: true,
+          isWater: isH2O,
+          subLabel: comp.common || comp.name,
+          formulaKey: comp.formula,
+          vx: cvx,
+          vy: cvy
+        });
+        applySquash(solid, 1.09, 0.91);
+        balls.push(solid);
+      }
+
+      if (isH2O) {
+        triggerWaterFlush();
+      }
+      updateHUD();
+    }
+
+    function tryWhitelistReaction(a, b) {
+      if (a.dead || b.dead || a.neutral || b.neutral || a.isImpurity || b.isImpurity) return false;
+      if (a.mergeCD > 0 || b.mergeCD > 0) return false;
+      if (!canReactBidirectional(a.chemId, b.chemId)) return false;
+
+      const orderedRecipes = [...RECIPES].sort((r1, r2) => {
+        const m1 = activeMissions.some(m => m.formula === r1.compound) ? 0 : 1;
+        const m2 = activeMissions.some(m => m.formula === r2.compound) ? 0 : 1;
+        return m1 - m2;
+      });
+
+      for (const rec of orderedRecipes) {
+        const req = rec.counts;
+        if (!req[a.chemId] || !req[b.chemId]) continue;
+
+        const rem = { ...req };
+        rem[a.chemId]--;
+        rem[b.chemId]--;
+
+        const neededEntries = Object.entries(rem).filter(([, cnt]) => cnt > 0);
+        if (neededEntries.length === 0) {
+          completeCompound(rec.compound, [a, b]);
+          return true;
+        }
+
+        const anchorX = (a.x + b.x) / 2;
+        const anchorY = (a.y + b.y) / 2;
+        const pullRadius = (a.r + b.r) * 2.4;
+        const pickedExtras = [];
+        const usedIds = new Set([a.id, b.id]);
+
+        let possible = true;
+        for (const [chemId, cnt] of neededEntries) {
+          const candidates = balls
+            .filter(c => !c.dead && !c.neutral && !c.isImpurity && !usedIds.has(c.id) && c.mergeCD <= 0 && c.chemId === chemId)
+            .map(c => ({ ball: c, dist: Math.hypot(c.x - anchorX, c.y - anchorY) }))
+            .filter(item => item.dist <= pullRadius)
+            .sort((x, y) => x.dist - y.dist);
+
+          if (candidates.length < cnt) {
+            possible = false;
+            break;
+          }
+          for (let k = 0; k < cnt; k++) {
+            pickedExtras.push(candidates[k].ball);
+            usedIds.add(candidates[k].ball.id);
+          }
+        }
+
+        if (possible) {
+          for (const ex of pickedExtras) {
+            beams.push({ x1: anchorX, y1: anchorY, x2: ex.x, y2: ex.y, life: 0.25 });
+          }
+          completeCompound(rec.compound, [a, b, ...pickedExtras]);
+          return true;
         }
       }
+
+      if ((a.chemId === 'CO32-' && b.chemId === 'H+') || (a.chemId === 'H+' && b.chemId === 'CO32-')) {
+        a.dead = true;
+        b.dead = true;
+        const hco3 = makeBall((a.x + b.x) / 2, (a.y + b.y) / 2, ION_DEFS['HCO3-'], {
+          isPulsingHCO3: true,
+          subLabel: '中間態',
+          mergeCD: 0.22,
+          vx: (a.vx + b.vx) * 0.35,
+          vy: (a.vy + b.vy) * 0.35 - 0.7
+        });
+        applySquash(hco3, 1.09, 0.91);
+        balls.push(hco3);
+        spawnParticles(hco3.x, hco3.y, '#38bdf8', 10);
+        showToast('CO₃²⁻ + H⁺ → 中間態 HCO₃⁻', 'text-sky-200');
+        return true;
+      }
+
+      return false;
+    }
+
+    function clampBallToBeaker(b) {
+      b.x = clamp(b.x, LEFT_WALL + b.r, RIGHT_WALL - b.r);
+      b.y = clamp(b.y, TOP_CLAMP + b.r, FLOOR_Y - b.r);
+    }
+
+    function updateMissionTimers() {
+      if (currentStageIdx < 1) return;
+      const now = performance.now();
+      let dirty = false;
+      for (const m of activeMissions) {
+        if (!m.isAdvanced || !m.showFormula) continue;
+        const elapsed = now - m.spawnedAt;
+        if (elapsed >= FORMULA_VISIBLE_MS) {
+          m.showFormula = false;
+          dirty = true;
+        } else if (elapsed >= FORMULA_VISIBLE_MS - 450 && !m.fadingFormula) {
+          m.fadingFormula = true;
+          dirty = true;
+        }
+      }
+      if (dirty) renderMissionBar();
     }
 
     function stepPhysics(dt) {
-      for (const b of balls) {
-        if (b.kind === "ion" && b.key === "HCO3-") b.pulse = (b.pulse + dt * 3.2) % (Math.PI * 2);
-        b.vy += PHYSICS.gravity * dt;
-        b.vx *= PHYSICS.friction;
-        b.vy *= PHYSICS.friction;
-        b.x += b.vx * dt;
-        b.y += b.vy * dt;
+      if (isGameOver || isStageClear) return;
+      animTime += dt;
 
-        if (b.x - b.radius < 4) { b.x = 4 + b.radius; b.vx = Math.abs(b.vx) * PHYSICS.restitution; }
-        if (b.x + b.radius > width - 4) { b.x = width - 4 - b.radius; b.vx = -Math.abs(b.vx) * PHYSICS.restitution; }
-        if (b.y + b.radius > height - 4) { b.y = height - 4 - b.radius; b.vy = -Math.abs(b.vy) * PHYSICS.restitution; }
+      updateMissionTimers();
+      updateWaterFlush(dt);
+
+      if (dropCooldown > 0) dropCooldown = Math.max(0, dropCooldown - dt);
+      if (comboTimer > 0) {
+        comboTimer -= dt;
+        if (comboTimer <= 0) {
+          combo = 1;
+          updateHUD();
+        }
       }
 
-      // 圓形防壓扁碰撞迭代
-      for (let iter = 0; iter < 3; iter++) {
+      for (let s = 0; s < SUB_STEPS; s++) {
         for (let i = 0; i < balls.length; i++) {
           for (let j = i + 1; j < balls.length; j++) {
             const a = balls[i], b = balls[j];
-            const dx = b.x - a.x, dy = b.y - a.y;
-            const minDist = a.radius + b.radius;
+            if (a.dead || b.dead || a.neutral || b.neutral || a.isImpurity || b.isImpurity) continue;
+            if (!canReactBidirectional(a.chemId, b.chemId)) continue;
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
             const dist = Math.hypot(dx, dy);
-            if (dist < minDist && dist > 0.0001) {
-              const overlap = (minDist - dist) * 0.5;
+            const maxD = (a.r + b.r) * 1.85;
+            if (dist > 1 && dist < maxD) {
+              const pull = (1 - dist / maxD) * 0.11;
               const nx = dx / dist, ny = dy / dist;
+              a.vx += nx * pull; a.vy += ny * pull;
+              b.vx -= nx * pull; b.vy -= ny * pull;
+            }
+          }
+        }
+
+        for (const b of balls) {
+          if (b.dead) continue;
+          if (b.mergeCD > 0) b.mergeCD = Math.max(0, b.mergeCD - dt / SUB_STEPS);
+
+          if (b.isTargetPop) {
+            b.popTimer -= dt / SUB_STEPS;
+            b.y += b.vy;
+            b.scaleX = clamp(b.scaleX + (1.10 - b.scaleX) * 0.1, SCALE_MIN, SCALE_MAX);
+            b.scaleY = clamp(b.scaleY + (1.10 - b.scaleY) * 0.1, SCALE_MIN, SCALE_MAX);
+            if (b.popTimer <= 0) b.dead = true;
+            clampBallToBeaker(b);
+            continue;
+          }
+
+          b.vy += GRAVITY_PER_SUBSTEP;
+          b.vx *= b.isImpurity ? 0.975 : 0.991;
+          b.vy *= 0.997;
+          b.vx = clamp(b.vx, -MAX_VEL, MAX_VEL);
+          b.vy = clamp(b.vy, -MAX_VEL, MAX_VEL);
+
+          b.x += b.vx;
+          b.y += b.vy;
+
+          if (b.x - b.r <= LEFT_WALL) {
+            b.x = LEFT_WALL + b.r;
+            const ivx = Math.abs(b.vx);
+            if (ivx > SQUASH_THRESHOLD) { sfxBounce(ivx); applySquash(b, 0.90, 1.10); }
+            b.vx = ivx * RESTITUTION_HORIZONTAL;
+            if (Math.abs(b.vx) < 0.2) b.vx = 0;
+          } else if (b.x + b.r >= RIGHT_WALL) {
+            b.x = RIGHT_WALL - b.r;
+            const ivx = Math.abs(b.vx);
+            if (ivx > SQUASH_THRESHOLD) { sfxBounce(ivx); applySquash(b, 0.90, 1.10); }
+            b.vx = -ivx * RESTITUTION_HORIZONTAL;
+            if (Math.abs(b.vx) < 0.2) b.vx = 0;
+          }
+
+          if (b.y + b.r >= FLOOR_Y) {
+            b.y = FLOOR_Y - b.r;
+            const ivy = Math.abs(b.vy);
+            if (ivy > SQUASH_THRESHOLD) { sfxBounce(ivy); applySquash(b, 1.10, 0.90); }
+            b.vy = -ivy * (b.isImpurity ? 0.28 : RESTITUTION_VERTICAL);
+            if (Math.abs(b.vy) < 0.55) b.vy = 0;
+          } else if (b.y - b.r <= TOP_CLAMP) {
+            b.y = TOP_CLAMP + b.r;
+            b.vy = Math.abs(b.vy) * 0.45;
+          }
+
+          clampBallToBeaker(b);
+        }
+
+        for (let i = 0; i < balls.length; i++) {
+          for (let j = i + 1; j < balls.length; j++) {
+            const a = balls[i], b = balls[j];
+            if (a.dead || b.dead || a.isTargetPop || b.isTargetPop) continue;
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const dist = Math.hypot(dx, dy);
+            const minD = a.r + b.r;
+
+            if (dist < minD) {
+              if (tryWhitelistReaction(a, b)) continue;
+
+              const nx = dist > 0.001 ? dx / dist : 1;
+              const ny = dist > 0.001 ? dy / dist : 0;
+              const overlap = (minD - dist) * 0.5;
               a.x -= nx * overlap; a.y -= ny * overlap;
               b.x += nx * overlap; b.y += ny * overlap;
+
+              const rvx = b.vx - a.vx;
+              const rvy = b.vy - a.vy;
+              const velAlong = rvx * nx + rvy * ny;
+              if (velAlong < 0) {
+                const rest = Math.abs(nx) * RESTITUTION_HORIZONTAL + Math.abs(ny) * RESTITUTION_VERTICAL;
+                const imp = -(1 + rest) * velAlong * 0.5;
+                a.vx -= imp * nx; a.vy -= imp * ny;
+                b.vx += imp * nx; b.vy += imp * ny;
+
+                if (Math.abs(velAlong) > SQUASH_THRESHOLD) {
+                  applySquash(a, 1.09, 0.91);
+                  applySquash(b, 1.09, 0.91);
+                }
+              }
+
+              clampBallToBeaker(a);
+              clampBallToBeaker(b);
             }
           }
         }
       }
 
-      tryReactions();
-
-      shockwaves = shockwaves.filter(s => {
-        s.r += 240 * dt;
-        s.alpha -= 1.8 * dt;
-        return s.alpha > 0 && s.r < s.maxR;
-      });
-
-      particles = particles.filter(p => {
-        p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
-        return p.life > 0;
-      });
-
-      if (waterFlush.active) {
-        waterFlush.timer += dt;
-        if (waterFlush.timer < 0.55) waterFlush.progress = waterFlush.timer / 0.55;
-        else if (waterFlush.timer < 1.35) waterFlush.progress = 1;
-        else if (waterFlush.timer < 1.95) waterFlush.progress = 1 - (waterFlush.timer - 1.35) / 0.6;
-        else { waterFlush.active = false; waterFlush.progress = 0; }
+      for (const b of balls) {
+        if (b.dead || b.isTargetPop) continue;
+        b.scaleX += (1 - b.scaleX) * 0.25;
+        b.scaleY += (1 - b.scaleY) * 0.25;
+        if (Math.abs(b.scaleX - 1) < 0.004) b.scaleX = 1;
+        if (Math.abs(b.scaleY - 1) < 0.004) b.scaleY = 1;
       }
+
+      balls = balls.filter(b => !b.dead);
+      beams = beams.filter(bm => (bm.life -= dt) > 0);
+      shockwaves = shockwaves.filter(sw => {
+        sw.r += (sw.maxR - sw.r) * 0.22;
+        sw.life -= dt;
+        return sw.life > 0;
+      });
+
+      for (const p of particles) {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.09; p.life -= 0.032;
+      }
+      particles = particles.filter(p => p.life > 0);
+
+      for (const t of floatingTexts) {
+        t.y -= 0.7; t.life -= 0.02;
+      }
+      floatingTexts = floatingTexts.filter(t => t.life > 0);
+
+      const anyHigh = balls.some(b => !b.isTargetPop && b.mergeCD <= 0 && b.y - b.r < DANGER_Y && Math.abs(b.vy) < 1.1);
+      if (anyHigh) {
+        dangerTimer += dt;
+        if (dangerTimer >= 2.8) {
+          isGameOver = true;
+          finalScore.textContent = score;
+          finalProgress.textContent = `${stageProgress}/${STAGES[currentStageIdx].goalCount}`;
+          gameOverOverlay.classList.remove('hidden');
+        }
+      } else {
+        dangerTimer = Math.max(0, dangerTimer - dt * 1.4);
+      }
+    }
+
+    /* ============================================================
+       8. RENDERING (LARGE BUBBLES + CRYSTAL FACETS + VALENCE)
+       ============================================================ */
+    function drawCrystalFacets(r) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a1 = (Math.PI / 3) * i - Math.PI / 2;
+        const a2 = (Math.PI / 3) * (i + 1) - Math.PI / 2;
+        const x1 = Math.cos(a1) * (r - 6);
+        const y1 = Math.sin(a1) * (r - 6);
+        const x2 = Math.cos(a2) * (r - 6);
+        const y2 = Math.sin(a2) * (r - 6);
+        ctx.moveTo(0, 0);
+        ctx.lineTo(x1, y1);
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+      }
+      ctx.stroke();
+      ctx.restore();
     }
 
     function drawBubble(b) {
+      const style = getChargeStyle(b.neutral ? 0 : b.q, b.isImpurity, b.isWater);
       ctx.save();
-      if (b.kind === "crystal") {
-        // 頑固析出結晶：霜狀虛線外框與六角切面
-        ctx.beginPath();
-        ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(226, 232, 240, 0.34)";
-        ctx.fill();
-        ctx.setLineDash([6, 5]);
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = "#f8fafc";
-        ctx.stroke();
-        ctx.setLineDash([]);
+      ctx.translate(b.x, b.y);
+      ctx.scale(b.scaleX, b.scaleY);
 
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "900 13px 'Noto Sans TC', sans-serif";
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText("析出", b.x, b.y - 7);
-        ctx.font = "700 11px 'Noto Sans TC', sans-serif";
-        ctx.fillText("結晶", b.x, b.y + 9);
-        ctx.restore();
-        return;
+      if (b.isTargetPop) {
+        ctx.globalAlpha = Math.max(0, b.popTimer / 0.34);
+        ctx.shadowColor = b.isWater ? '#38bdf8' : '#fde047';
+        ctx.shadowBlur = 24;
       }
 
-      if (b.kind === "compound") {
-        ctx.beginPath();
-        ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
-        ctx.fillStyle = b.compound.soluble ? "rgba(52, 211, 153, 0.34)" : "rgba(251, 191, 36, 0.34)";
-        ctx.fill();
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = b.compound.soluble ? "#6ee7b7" : "#fde047";
-        ctx.stroke();
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "900 14px 'Noto Sans TC', sans-serif";
-        ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        ctx.fillText(b.compound.formula, b.x, b.y);
-        ctx.restore();
-        return;
-      }
+      const grad = ctx.createRadialGradient(-b.r * 0.32, -b.r * 0.32, b.r * 0.08, 0, 0, b.r);
+      grad.addColorStop(0, style.rim);
+      grad.addColorStop(0.32, style.core);
+      grad.addColorStop(1, style.edge);
 
-      // 三階玻璃泡泡配色
-      let fill = "rgba(56, 189, 248, 0.34)", stroke = "#7dd3fc";
-      if (b.charge < 0) { fill = "rgba(251, 113, 133, 0.34)"; stroke = "#fda4af"; }
-      if (b.key === "HCO3-") {
-        const glow = 0.5 + 0.5 * Math.sin(b.pulse || 0);
-        stroke = `rgba(253, 224, 71, ${0.65 + 0.35 * glow})`;
-      }
-
+      ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
-      ctx.fillStyle = fill;
+      ctx.arc(0, 0, b.r, 0, Math.PI * 2);
       ctx.fill();
-      ctx.lineWidth = 2.6;
-      ctx.strokeStyle = stroke;
+
+      if (b.isImpurity) {
+        drawCrystalFacets(b.r);
+        ctx.lineWidth = 3.4;
+        ctx.strokeStyle = '#334155';
+        ctx.stroke();
+        ctx.save();
+        ctx.setLineDash([6, 3]);
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(0, 0, b.r - 4.2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.lineWidth = b.neutral ? 2.8 : 2.2;
+        ctx.strokeStyle = b.neutral ? '#cbd5e1' : style.rim;
+        ctx.stroke();
+      }
+
+      if (b.isPulsingHCO3) {
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.lineDashOffset = -animTime * 18;
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, b.r + 3 + Math.sin(animTime * 8) * 1.2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+      ctx.lineWidth = Math.max(2.2, b.r * 0.095);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, 0, b.r * 0.72, Math.PI * 1.15, Math.PI * 1.52);
       ctx.stroke();
+      ctx.restore();
 
-      // 高光
-      ctx.beginPath();
-      ctx.arc(b.x - b.radius * 0.32, b.y - b.radius * 0.32, b.radius * 0.22, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(255,255,255,0.42)";
-      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
 
-      const meta = ION_META[b.key];
-      const baseSize = Math.round(b.radius * 0.56);
-      const supSize = Math.round(baseSize * 0.74);
+      if (b.sup && !b.neutral && !b.isImpurity && !b.isWater) {
+        const baseLen = b.base.length;
+        const baseFs = baseLen >= 6 ? 13 : baseLen >= 4 ? 17.5 : baseLen === 3 ? 20 : 22.5;
+        const supFs = Math.round(baseFs * 0.74);
 
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.font = `900 ${baseSize}px 'Noto Sans TC', sans-serif`;
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = "rgba(6, 15, 30, 0.85)";
-      ctx.strokeText(meta.label, b.x - 5, b.y + 2);
-      ctx.fillStyle = "#ffffff";
-      ctx.fillText(meta.label, b.x - 5, b.y + 2);
+        ctx.font = `900 ${baseFs}px 'Inter', 'Noto Sans TC', sans-serif`;
+        const baseW = ctx.measureText(b.base).width;
 
-      ctx.font = `900 ${supSize}px 'Noto Sans TC', sans-serif`;
-      const sx = b.x + b.radius * 0.44;
-      const sy = b.y - b.radius * 0.38;
-      ctx.strokeText(meta.sup, sx, sy);
-      ctx.fillStyle = b.charge > 0 ? "#bae6fd" : "#fecdd3";
-      ctx.fillText(meta.sup, sx, sy);
+        ctx.font = `900 ${supFs}px 'Inter', 'Noto Sans TC', sans-serif`;
+        const supW = ctx.measureText(b.sup).width;
+
+        const gap = 2;
+        const totalW = baseW + gap + supW;
+        const startX = -totalW / 2;
+        const baseY = b.subLabel ? -4 : 2;
+        const supY = baseY - baseFs * 0.44;
+
+        ctx.textAlign = 'left';
+        ctx.font = `900 ${baseFs}px 'Inter', 'Noto Sans TC', sans-serif`;
+        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = style.stroke;
+        ctx.strokeText(b.base, startX, baseY);
+        ctx.fillStyle = style.text;
+        ctx.fillText(b.base, startX, baseY);
+
+        const supX = startX + baseW + gap;
+        ctx.font = `900 ${supFs}px 'Inter', 'Noto Sans TC', sans-serif`;
+        ctx.lineWidth = 3.6;
+        ctx.strokeStyle = style.stroke;
+        ctx.strokeText(b.sup, supX, supY);
+        ctx.fillStyle = style.text;
+        ctx.fillText(b.sup, supX, supY);
+
+        if (b.subLabel) {
+          ctx.textAlign = 'center';
+          ctx.font = `800 10.5px 'Noto Sans TC', sans-serif`;
+          ctx.lineWidth = 2.6;
+          ctx.strokeStyle = style.stroke;
+          ctx.strokeText(b.subLabel, 0, 14);
+          ctx.fillStyle = style.text;
+          ctx.fillText(b.subLabel, 0, 14);
+        }
+      } else {
+        ctx.textAlign = 'center';
+        const len = b.label.length;
+        const fs = b.isImpurity ? 16.5 : (len > 7 ? 13 : len > 5 ? 15.5 : len > 3 ? 18.5 : 22);
+        const yOff = b.subLabel ? -7 : 0;
+
+        ctx.font = `900 ${fs}px 'Inter', 'Noto Sans TC', sans-serif`;
+        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = style.stroke;
+        ctx.strokeText(b.label, 0, yOff);
+        ctx.fillStyle = style.text;
+        ctx.fillText(b.label, 0, yOff);
+
+        if (b.subLabel) {
+          ctx.font = `900 11.5px 'Noto Sans TC', sans-serif`;
+          ctx.lineWidth = 2.8;
+          ctx.strokeStyle = style.stroke;
+          ctx.strokeText(b.subLabel, 0, 12.5);
+          ctx.fillStyle = style.text;
+          ctx.fillText(b.subLabel, 0, 12.5);
+        }
+      }
+
       ctx.restore();
     }
 
-    function draw(now) {
-      ctx.clearRect(0, 0, width, height);
+    function drawWaterWaveOverlay() {
+      if (!waterFlush.active || waterFlush.level <= 0.001) return;
+      const waterH = waterFlush.level * (FLOOR_Y - TOP_CLAMP);
+      const surfaceY = FLOOR_Y - waterH;
 
-      // 瞄準線與預覽球
       ctx.save();
-      ctx.setLineDash([5, 6]);
-      ctx.strokeStyle = "rgba(186, 230, 253, 0.35)";
-      ctx.beginPath(); ctx.moveTo(aimX, 42); ctx.lineTo(aimX, height - 10); ctx.stroke();
-      ctx.setLineDash([]);
-      const preview = createIonBall(nextIonKey, aimX, 40);
-      drawBubble(preview);
+      ctx.beginPath();
+      ctx.rect(LEFT_WALL, TOP_CLAMP, RIGHT_WALL - LEFT_WALL, FLOOR_Y - TOP_CLAMP);
+      ctx.clip();
+
+      const grad = ctx.createLinearGradient(0, surfaceY, 0, FLOOR_Y);
+      grad.addColorStop(0, 'rgba(125, 211, 252, 0.62)');
+      grad.addColorStop(0.5, 'rgba(56, 189, 248, 0.48)');
+      grad.addColorStop(1, 'rgba(2, 132, 199, 0.60)');
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(LEFT_WALL, FLOOR_Y);
+      for (let x = LEFT_WALL; x <= RIGHT_WALL; x += 10) {
+        const wave = Math.sin(x * 0.05 + animTime * 8.5) * 8 + Math.cos(x * 0.03 - animTime * 6) * 3.5;
+        ctx.lineTo(x, surfaceY + wave);
+      }
+      ctx.lineTo(RIGHT_WALL, FLOOR_Y);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(240, 249, 255, 0.95)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      for (let x = LEFT_WALL; x <= RIGHT_WALL; x += 10) {
+        const wave = Math.sin(x * 0.05 + animTime * 8.5) * 8 + Math.cos(x * 0.03 - animTime * 6) * 3.5;
+        if (x === LEFT_WALL) ctx.moveTo(x, surfaceY + wave);
+        else ctx.lineTo(x, surfaceY + wave);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+      for (const wb of waterFlush.bubbles) {
+        if (wb.y > surfaceY + 8) {
+          ctx.beginPath();
+          ctx.arc(wb.x, wb.y, wb.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
       ctx.restore();
+    }
+
+    function drawBeaker() {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.42)';
+      ctx.fillRect(LEFT_WALL, TOP_CLAMP, RIGHT_WALL - LEFT_WALL, FLOOR_Y - TOP_CLAMP);
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.85)';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(LEFT_WALL - 5, TOP_CLAMP);
+      ctx.lineTo(LEFT_WALL - 5, FLOOR_Y + 5);
+      ctx.lineTo(RIGHT_WALL + 5, FLOOR_Y + 5);
+      ctx.lineTo(RIGHT_WALL + 5, TOP_CLAMP);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(241, 245, 249, 0.48)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(LEFT_WALL, TOP_CLAMP + 2);
+      ctx.lineTo(LEFT_WALL, FLOOR_Y);
+      ctx.lineTo(RIGHT_WALL, FLOOR_Y);
+      ctx.lineTo(RIGHT_WALL, TOP_CLAMP + 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      drawBeaker();
+
+      ctx.save();
+      ctx.setLineDash([7, 6]);
+      const pulse = dangerTimer > 0.1 ? (0.55 + 0.45 * Math.sin(animTime * 14)) : 0.35;
+      ctx.lineWidth = dangerTimer > 0.1 ? 3 : 2;
+      ctx.strokeStyle = `rgba(248, 113, 113, ${pulse})`;
+      ctx.beginPath();
+      ctx.moveTo(LEFT_WALL + 4, DANGER_Y);
+      ctx.lineTo(RIGHT_WALL - 4, DANGER_Y);
+      ctx.stroke();
+      ctx.restore();
+
+      for (const sw of shockwaves) {
+        ctx.save();
+        ctx.globalAlpha = clamp(sw.life / 0.30, 0, 1) * 0.55;
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (const bm of beams) {
+        ctx.save();
+        ctx.globalAlpha = clamp(bm.life / 0.25, 0, 1);
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 3.5;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(bm.x1, bm.y1);
+        ctx.lineTo(bm.x2, bm.y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (!isGameOver && !isStageClear && nextIon) {
+        const previewR = 32 + Math.min(7, Math.abs(nextIon.q) * 2.4);
+        const clampedX = clamp(aimX, LEFT_WALL + previewR, RIGHT_WALL - previewR);
+        const previewY = 64;
+
+        ctx.save();
+        ctx.setLineDash([4, 6]);
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.28)';
+        ctx.beginPath();
+        ctx.moveTo(clampedX, previewY + previewR);
+        ctx.lineTo(clampedX, FLOOR_Y - 2);
+        ctx.stroke();
+        ctx.restore();
+
+        drawBubble({
+          x: clampedX, y: previewY, r: previewR, q: nextIon.q,
+          base: nextIon.base, sup: nextIon.sup,
+          scaleX: 1, scaleY: 1, label: nextIon.sym,
+          neutral: false, isImpurity: false, isWater: false, isPulsingHCO3: false, isTargetPop: false
+        });
+      }
 
       for (const b of balls) drawBubble(b);
 
-      // 震波（不溶解結晶）
-      for (const s of shockwaves) {
-        ctx.save();
-        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(125, 211, 252, ${s.alpha})`;
-        ctx.lineWidth = 3; ctx.stroke();
-        ctx.restore();
-      }
+      drawWaterWaveOverlay();
 
-      // 粒子
       for (const p of particles) {
         ctx.save();
-        ctx.fillStyle = `rgba(254, 240, 138, ${Math.max(0, p.life * 1.8)})`;
-        ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-      }
-
-      // H2O 淺藍色水波沖洗動畫
-      if (waterFlush.active) {
-        const h = height * 0.9 * waterFlush.progress;
-        const yBase = height - h;
-        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
         ctx.beginPath();
-        ctx.moveTo(0, height);
-        for (let x = 0; x <= width; x += 12) {
-          const wave = Math.sin(x * 0.045 + now * 0.012) * 8;
-          ctx.lineTo(x, yBase + wave);
-        }
-        ctx.lineTo(width, height);
-        ctx.closePath();
-        ctx.fillStyle = "rgba(56, 189, 248, 0.36)";
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fill();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = "rgba(186, 230, 253, 0.85)";
-        ctx.stroke();
         ctx.restore();
       }
 
-      if (hintTimer > 0) {
-        hintTimer -= 0.016;
+      for (const t of floatingTexts) {
         ctx.save();
-        ctx.fillStyle = "rgba(254, 240, 138, 0.92)";
-        ctx.font = "800 13px 'Noto Sans TC', sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(`目標組成：${currentMission.ions.join(" + ")}`, width / 2, height - 16);
+        ctx.globalAlpha = Math.max(0, t.life);
+        ctx.fillStyle = t.color;
+        ctx.font = `900 14px 'Inter', 'Noto Sans TC', sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(t.text, t.x, t.y);
         ctx.restore();
       }
-
-      // HUD 更新
-      const st = getStage();
-      let pos = 0, neg = 0, crystals = 0;
-      for (const b of balls) {
-        if (b.kind === "crystal") crystals += 1;
-        else if (b.kind === "ion") {
-          if (b.charge > 0) pos += b.charge;
-          else neg += -b.charge;
-        }
-      }
-      document.getElementById("hudStage").textContent = `${st.id} / ${STAGES.length}`;
-      document.getElementById("hudScore").textContent = score;
-      document.getElementById("hudCombo").textContent = combo;
-      document.getElementById("hudCrystal").textContent = crystals;
-      document.getElementById("hudCharge").textContent = `+${pos}/-${neg}`;
-
-      const remain = Math.max(0, st.goalCount - completedCount);
-      document.getElementById("progressText").textContent = `過關進度：${completedCount} / ${st.goalCount} 項（還需 ${remain} 項）`;
-      document.getElementById("distinctText").textContent = `種類：${completedSet.size} / ${st.requiredDistinct}`;
-      document.getElementById("progressFill").style.width = `${Math.min(100, (completedCount / st.goalCount) * 100)}%`;
     }
 
-    function loop(now) {
-      const dt = Math.min(0.033, (now - lastTime) / 1000);
-      lastTime = now;
-      updateFormulaVisibility(now);
-      stepPhysics(dt);
-      draw(now);
-      requestAnimationFrame(loop);
-    }
-
-    function handleDrop(clientX) {
-      const now = performance.now();
-      if (now < dropCooldownUntil) return;
+    /* ============================================================
+       9. INPUT, RESTORED ANTI-SPAM PRECIPITATE MECHANISM & LOOP
+       ============================================================ */
+    function mapPointerX(clientX) {
       const rect = canvas.getBoundingClientRect();
-      const x = Math.min(Math.max(clientX - rect.left, 40), width - 40);
-      aimX = x;
+      const canvasAspect = W / H;
+      const rectAspect = rect.width / rect.height;
+      let renderW = rect.width;
+      let offsetX = 0;
+      if (rectAspect > canvasAspect) {
+        renderW = rect.height * canvasAspect;
+        offsetX = (rect.width - renderW) / 2;
+      }
+      const logicalX = ((clientX - rect.left - offsetX) / renderW) * W;
+      aimX = clamp(logicalX, LEFT_WALL + 32, RIGHT_WALL - 32);
+    }
 
-      clickHistory = clickHistory.filter(c => now - c.t <= PHYSICS.crystalWindowMs);
-      const near = clickHistory.filter(c => Math.hypot(c.x - x, c.y - 44) <= PHYSICS.crystalRadiusPx);
-      clickHistory.push({ x, y: 44, t: now });
+    function spawnPrecipitateCrystal(dropX, dropY) {
+      crystalSpawnCount++;
+      combo = 1;
+      comboTimer = 0;
+      dropCooldown = PENALTY_COOLDOWN_SEC;
+      sfxPrecipitate();
 
-      if (near.length >= 1) {
-        spawnPrecipitateCrystal(x, 66);
+      const crystal = makeBall(dropX, dropY, { id: 'PRECIPITATE', formula: '析出', q: 0 }, {
+        isImpurity: true,
+        subLabel: '結晶',
+        vx: (Math.random() - 0.5) * 0.35,
+        vy: 0.45,
+        mergeCD: 0.35
+      });
+      applySquash(crystal, 1.09, 0.91);
+      balls.push(crystal);
+      shockwaves.push({ x: crystal.x, y: crystal.y, r: 10, maxR: 62, life: 0.24 });
+      spawnParticles(crystal.x, crystal.y, '#e2e8f0', 16);
+      spawnFloatingText(crystal.x, crystal.y - 14, '析出結晶!', '#fda4af');
+      showToast(`⚠️ 連點析出（第 ${crystalSpawnCount} 顆結晶）！不參與反應且不被水波溶解`, 'text-rose-300', 2900);
+      updateHUD();
+    }
+
+    canvas.addEventListener('pointermove', (e) => mapPointerX(e.clientX));
+    canvas.addEventListener('pointerdown', (e) => { mapPointerX(e.clientX); getAudioCtx(); });
+    canvas.addEventListener('pointerup', (e) => {
+      if (isGameOver || isStageClear || dropCooldown > 0) return;
+      mapPointerX(e.clientX);
+
+      const nowMs = performance.now();
+      // Prune clicks outside the 580ms anti-spam window
+      recentDrops = recentDrops.filter(d => nowMs - d.time <= SPAM_WINDOW_MS);
+      // Count recent rapid clicks within 44px radius
+      const nearDrops = recentDrops.filter(d => Math.abs(d.x - aimX) <= SPAM_RADIUS_PX);
+
+      // Record this click so chained rapid clicks continue triggering crystals
+      recentDrops.push({ x: aimX, time: nowMs });
+
+      if (nearDrops.length >= SPAM_TRIGGER_COUNT - 1) {
+        spawnPrecipitateCrystal(aimX, 94);
         return;
       }
 
-      balls.push(createIonBall(nextIonKey, x, 42));
-      nextIonKey = pickIon();
-    }
-
-    canvas.addEventListener("pointermove", e => {
-      const rect = canvas.getBoundingClientRect();
-      aimX = Math.min(Math.max(e.clientX - rect.left, 40), width - 40);
-    });
-    canvas.addEventListener("pointerup", e => handleDrop(e.clientX));
-
-    document.getElementById("btnHint").addEventListener("click", () => { hintTimer = 2.6; });
-    document.getElementById("btnReset").addEventListener("click", () => {
-      balls = []; shockwaves = []; particles = []; combo = 0; completedCount = 0; completedSet.clear();
-      clickHistory = []; pickMission(); showToast("已重新開始本關");
+      balls.push(makeBall(aimX, 64, nextIon, { vx: (Math.random() - 0.5) * 0.25 }));
+      sfxDrop();
+      nextIon = pickIon();
+      dropCooldown = 0.22;
+      updateHUD();
     });
 
-    const stageModal = document.getElementById("stageModal");
-    const stageGrid = document.getElementById("stageGrid");
-    const freeToggle = document.getElementById("freeUnlockToggle");
+    resetBtn.addEventListener('click', () => startStage(currentStageIdx));
+    overlayResetBtn.addEventListener('click', () => startStage(currentStageIdx));
+    replayStageBtn.addEventListener('click', () => startStage(currentStageIdx));
+    nextStageBtn.addEventListener('click', () => {
+      if (currentStageIdx + 1 < STAGES.length) startStage(currentStageIdx + 1);
+    });
 
-    function renderStageModal() {
-      stageGrid.innerHTML = "";
-      STAGES.forEach((st, idx) => {
-        const locked = !freeUnlock && st.id > unlockedStage;
-        const btn = document.createElement("button");
-        btn.className = `stage-item ${locked ? "locked" : ""}`;
-        btn.disabled = locked;
-        btn.innerHTML = `<div>第 ${st.id} 關</div><div style="font-size:11px;color:#9eb8d6;">目標 ${st.goalCount} 項／${st.requiredDistinct} 種</div>`;
-        btn.addEventListener("click", () => {
-          stageIndex = idx; completedCount = 0; completedSet.clear();
-          balls = balls.filter(b => b.kind === "crystal");
-          pickMission(); stageModal.classList.remove("open");
-        });
-        stageGrid.appendChild(btn);
-      });
+    stageMenuBtn.addEventListener('click', () => { renderStageModal(); stageModal.classList.remove('hidden'); });
+    closeModalBtn.addEventListener('click', () => stageModal.classList.add('hidden'));
+    unlockAllToggle.addEventListener('click', () => { unlockAll = !unlockAll; renderStageModal(); });
+
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      stepPhysics(dt);
+      draw();
+      requestAnimationFrame(loop);
     }
 
-    document.getElementById("btnStages").addEventListener("click", () => { renderStageModal(); stageModal.classList.add("open"); });
-    document.getElementById("btnCloseModal").addEventListener("click", () => stageModal.classList.remove("open"));
-    freeToggle.addEventListener("change", () => { freeUnlock = freeToggle.checked; renderStageModal(); });
-
-    window.addEventListener("resize", resize);
-    resize();
-    nextIonKey = pickIon();
-    pickMission();
-    requestAnimationFrame(loop);
-  })();
+    window.onload = function () {
+      startStage(0);
+      requestAnimationFrame(loop);
+    };
   </script>
 </body>
 </html>
